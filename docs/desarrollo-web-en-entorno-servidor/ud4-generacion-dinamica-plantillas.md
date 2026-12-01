@@ -279,9 +279,15 @@ foreach ($salidas as $s) {
 }
 ```
 
+Tres piezas de este guion vuelven en todos los de la unidad, y las tres las conoces:
+
+- **`__DIR__`** es la carpeta del fichero en el que está escrito (UD2). `__DIR__ . '/auth.php'` es «el `auth.php` que está junto a mí», se lance el servidor desde donde se lance.
+- **`requiere_rol(…)`** es la puerta de la UD3: si quien pide la página no ha entrado o no tiene uno de esos roles, corta ahí. Si pasa, devuelve sus datos, que se guardan en `$yo`.
+- **`$salidas = require …`** carga el fichero de datos y se queda con lo que devuelve: `datos/salidas.php` termina en un `return` con el array de las doce salidas.
+
 Vestirla de HTML dentro del mismo fichero es lo que hiciste en `registro.php`: PHP arriba y marcas abajo. Vale para una página suelta. En una aplicación, ese fichero hace tres trabajos (abrir la puerta, preparar los datos y pintar), y cada retoque de aspecto obliga a tocar el fichero que protege el acceso. Esta unidad separa el tercero. El **guion de página** abre la puerta y prepara; la **plantilla**, en otro fichero, pinta lo que le dan.
 
-**La tentación: dos ficheros unidos con `include`.** Es lo primero que se le ocurre a cualquiera, y funciona. Para ver qué problema tiene, usa una plantilla que no pinta nada útil: dice qué variables tiene a la vista. `get_defined_vars()` devuelve todas las variables que existen en ese punto.
+**La tentación: dos ficheros unidos con `include`.** Es lo primero que se le ocurre a cualquiera, y funciona. Para ver qué problema tiene, usa una plantilla que no pinta nada útil: dice qué variables tiene a la vista. `get_defined_vars()` devuelve todas las variables que existen en ese punto. Lo hace en un array: cada clave es el nombre de una variable y cada valor, lo que guarda. La plantilla solo quiere los nombres, y por eso encadena tres funciones que se leen de dentro afuera: `get_defined_vars()` da el array, `array_keys()` se queda con las claves y `implode(', ', …)` las une en un solo texto, separadas por comas.
 
 ```php
 <?php declare(strict_types=1); // plantillas/espia.php — plantilla de pruebas: dice qué variables tiene a la vista ?>
@@ -305,9 +311,39 @@ http://localhost:3000/ud4/espia-include.php
 Veo: _GET, _POST, _COOKIE, _FILES, yo, salidas, _SERVER, ahora, _SESSION
 ```
 
-Nueve variables. Dos son las que querías pasar, `yo` y `salidas`. Las otras siete no las ha pasado nadie: las superglobales y `$ahora`, que es una variable interna de `sesion.php`. Una plantilla incluida así **lo ve todo**: hoy `$ahora`, mañana el array de usuarios con sus hashes. Y al revés: nadie sabe qué necesita esa plantilla sin leerla entera.
+Nueve variables. Dos son las que querías pasar, `yo` y `salidas`. Las otras siete, 9 − 2, no las ha pasado nadie. Seis son las **superglobales**: los arrays que PHP rellena por su cuenta en cada petición y que existen en cualquier punto del programa (`$_GET`, `$_POST`, `$_COOKIE`, `$_FILES`, `$_SERVER` y `$_SESSION`, de la UD2 y la UD3). La séptima es `$ahora`, una variable interna de `sesion.php`, que `auth.php` carga. Una plantilla incluida así **lo ve todo**: hoy `$ahora`, mañana el array de usuarios con sus hashes. El motivo es cómo trabaja `include`: ejecuta el fichero **en ese punto**, como si su contenido estuviera escrito ahí, y por tanto con todas las variables que haya en ese punto. Y al revés: nadie sabe qué necesita esa plantilla sin leerla entera.
 
-**Una función es una frontera.** Lo aprendiste en el apartado 6 de la UD2: dentro de una función solo existen sus variables. Si el `require` de la plantilla se ejecuta dentro de una función, la plantilla solo verá lo que haya dentro. Primera versión:
+**Una función es una frontera.** Lo aprendiste en el apartado 6 de la UD2: dentro de una función solo existen sus variables. Si el `require` de la plantilla se ejecuta dentro de una función, la plantilla solo verá lo que haya dentro. Antes de usarla, míralo en pequeño. Este guion tiene una variable fuera de la función y, dentro, un array que se convierte en variables:
+
+```php
+<?php
+declare(strict_types=1);
+// frontera.php — qué variables hay dentro de una función, antes y después de extract()
+$fuera = 'no me verás';
+
+function prueba(): void {
+    $datos = ['yo' => 'Elena Pueyo', 'plazas' => 20];
+    echo 'Antes:   ', implode(', ', array_keys(get_defined_vars())), "\n";
+    extract($datos);
+    echo 'Después: ', implode(', ', array_keys(get_defined_vars())), "\n";
+    echo "$yo, $plazas plazas\n";
+}
+
+prueba();
+```
+
+```
+$ php frontera.php
+Antes:   datos
+Después: datos, yo, plazas
+Elena Pueyo, 20 plazas
+```
+
+- **Antes:** dentro de la función solo existe `$datos`. `$fuera` está en el guion, pero la función no la ve: esa es la frontera.
+- **`extract($datos)`** recorre el array y crea una variable por cada clave, con su valor: de `'yo' => 'Elena Pueyo'` sale `$yo`, y de `'plazas' => 20`, `$plazas`.
+- **Después:** existen las dos nuevas y **sigue existiendo `$datos`**. Guarda ese detalle: es el problema que aparece enseguida.
+
+Con esas dos piezas — una función que hace de frontera y `extract()` que crea las variables — se escribe `render()`. Primera versión:
 
 ```php
 <?php
@@ -320,14 +356,20 @@ function render(string $plantilla, array $datos = []): void {
 }
 ```
 
-`extract()` es nueva: convierte cada clave de un array en una variable con ese nombre, de modo que `['yo' => …]` crea `$yo`. El guion carga `plantillas.php`, sustituye su `include` por `render('espia', ['yo' => $yo, 'salidas' => $salidas]);` y la espía contesta:
+Línea a línea:
+
+- **`function render(string $plantilla, array $datos = []): void`**. Recibe el nombre de la plantilla y un array con sus datos. `= []` hace el segundo opcional: una plantilla que no necesita datos se pinta con `render('normas')`. `: void` dice que la función no devuelve nada: imprime.
+- **`extract($datos);`** convierte cada clave del array en una variable con ese nombre, como acabas de ver: `['yo' => …]` crea `$yo`.
+- **`require __DIR__ . '/plantillas/' . $plantilla . '.php';`** monta la ruta pegando cuatro trozos con el punto. Con `render('espia', …)` queda `…/plantillas/espia.php`. Y como el `require` está **dentro** de la función, la plantilla se ejecuta ahí dentro: ve las variables de la función y ninguna de fuera.
+
+El guion carga `plantillas.php`, sustituye su `include` por `render('espia', ['yo' => $yo, 'salidas' => $salidas]);` y la espía contesta:
 
 ```
 http://localhost:3000/ud4/espia.php
 Veo: plantilla, datos, yo, salidas
 ```
 
-Mejor: `$ahora` ya no está. Pero hay dos variables que tampoco has pasado, `plantilla` y `datos`: los parámetros de la propia función. Parece inofensivo hasta que un dato se llama igual. El club elige el diseño de su cartel:
+Mejor: `$ahora` ya no está, y las superglobales tampoco salen en la lista. Pero hay dos variables que tampoco has pasado, `plantilla` y `datos`: los parámetros de la propia función, que dentro de ella son variables como las demás. Es lo que viste en `frontera.php`, donde `$datos` seguía ahí. Parece inofensivo hasta que un dato se llama igual. El club elige el diseño de su cartel:
 
 ```php
 <?php
@@ -352,14 +394,20 @@ Stack trace:
   thrown in /ruta/plantillas.php on line 7
 ```
 
-El dato `plantilla` ha pisado a la variable `$plantilla` de la función **antes** del `require`, y `render()` ha ido a buscar un fichero que se llama como el dato. El remedio habitual es peor, porque no avisa. Cambia la línea por `extract($datos, EXTR_SKIP);`, que no pisa lo que ya existe, y repite:
+La primera línea del error dice qué fichero ha buscado, `cartel de otoño.php`, y la última, dónde: la línea 7 de `plantillas.php`, que es el `require`. Paso a paso:
+
+1. `render('cartel', ['plantilla' => 'cartel de otoño'])` empieza con `$plantilla = 'cartel'`.
+2. `extract($datos)` encuentra la clave `plantilla` y crea la variable `$plantilla` con el valor `'cartel de otoño'`. Ya existía una con ese nombre: la sustituye.
+3. El `require` monta la ruta con `$plantilla`, que ahora vale `'cartel de otoño'`, y ese fichero no existe.
+
+El dato `plantilla` ha pisado a la variable `$plantilla` de la función **antes** del `require`, y `render()` ha ido a buscar un fichero que se llama como el dato. El remedio habitual es peor, porque no avisa. Cambia la línea por `extract($datos, EXTR_SKIP);` y repite. `EXTR_SKIP` es una constante de PHP que se pasa como segundo argumento y significa «si ya existe una variable con ese nombre, sáltate esa clave»:
 
 ```
 $ php cartel.php
 <p>Diseño elegido: cartel</p>
 ```
 
-El diseño elegido era «cartel de otoño»; la página dice «cartel», que es el nombre de la plantilla. El dato se ha descartado en silencio.
+El diseño elegido era «cartel de otoño»; la página dice «cartel», que es el nombre de la plantilla. El dato se ha descartado en silencio. Ya no hay error: `$plantilla` conserva el `'cartel'` del parámetro, el fichero se encuentra y la plantilla imprime esa variable creyendo que es su dato. Un fallo que avisa se arregla; este llega al visitante.
 
 **La versión definitiva: que no haya nada que pisar.** El arreglo no es buscar nombres raros para los parámetros, sino que la función que hace el `require` **no tenga ninguna variable**. Este es el fichero `plantillas.php` con el que trabajarás toda la unidad (su primera función, `e()`, se explica enseguida):
 
@@ -385,7 +433,37 @@ function incluir_aislado(): void {
 }
 ```
 
-`incluir_aislado()` no declara parámetros a propósito. Recibe la ruta y los datos, pero los lee con `func_get_arg(n)`, que devuelve el argumento número *n* de la llamada sin darle nombre. Dentro no existe ninguna variable hasta que `extract` crea las de los datos. Las mismas dos pruebas:
+Son tres funciones, y las dos últimas se reparten el trabajo de la primera versión:
+
+- **`render()`** monta la ruta del fichero, igual que antes, pero ya no hace el `require`: se lo encarga a `incluir_aislado()`, a la que pasa dos cosas, la ruta y los datos. Las variables `$plantilla` y `$datos` se quedan aquí, en una función que no ejecuta ninguna plantilla.
+- **`incluir_aislado()`** es la que ejecuta la plantilla. Sus paréntesis están vacíos.
+
+Una función sin parámetros declarados también recibe lo que se le pasa. Míralo suelto:
+
+```php
+<?php
+declare(strict_types=1);
+// sin-nombres.php — una función sin parámetros con nombre también recibe sus argumentos
+
+function sin_nombres(): void {
+    echo 'Variables dentro: ', count(get_defined_vars()), "\n";
+    echo 'Argumento 0: ', func_get_arg(0), "\n";
+    echo 'Argumento 1: ', func_get_arg(1), "\n";
+}
+
+sin_nombres('plantillas/cartel.php', 'cartel de otoño');
+```
+
+```
+$ php sin-nombres.php
+Variables dentro: 0
+Argumento 0: plantillas/cartel.php
+Argumento 1: cartel de otoño
+```
+
+Dentro no hay ninguna variable, cero, y aun así los dos argumentos han llegado: `func_get_arg(0)` devuelve el primero y `func_get_arg(1)`, el segundo. Se numeran desde cero, como las posiciones de un array.
+
+`incluir_aislado()` no declara parámetros a propósito. Recibe la ruta y los datos, pero los lee con `func_get_arg(n)`, que devuelve el argumento número *n* de la llamada sin darle nombre. Dentro no existe ninguna variable hasta que `extract` crea las de los datos. Sus dos líneas, en orden: `extract(func_get_arg(1))` toma el segundo argumento, el array de datos, y crea sus variables; `require func_get_arg(0)` toma el primero, la ruta, y ejecuta la plantilla. Los comentarios que empiezan por `/**` encima de cada función son su documentación: una línea que dice qué hace, y que muchos editores enseñan al escribir su nombre. Las mismas dos pruebas:
 
 ```
 http://localhost:3000/ud4/espia.php
@@ -459,7 +537,7 @@ HTTP/1.1 302 Found
 Location: login.php
 ```
 
-La página todavía no es un documento HTML completo, sin `<html>` ni `<head>`: eso lo pone el layout del apartado 4. Y una pregunta que conviene hacerse ya: `plantillas/` está dentro de la carpeta que se sirve, así que cualquiera puede pedir `plantillas/mis-salidas.php` por su dirección. El servidor la ejecuta sola, sin pasar por la puerta del guion y sin datos; esta se rompe en su primer `e()`, que nadie ha cargado, pero una plantilla sin datos, como las dos del ejemplo siguiente, sale entera. Que el fallo la tape es casualidad, no protección: en el apartado 9 las plantillas saldrán de la carpeta servida.
+La página todavía no es un documento HTML completo, sin `<html>` ni `<head>`: eso lo pone el layout del apartado 4. Y una pregunta que conviene hacerse ya. `plantillas/` está dentro de la carpeta que se sirve, así que cualquiera puede pedir `plantillas/mis-salidas.php` por su dirección. El servidor la ejecuta **sola**: sin pasar por la puerta del guion y sin datos. Esta en concreto se rompe en su primer `e()`, porque nadie ha cargado `plantillas.php`. Pero una plantilla que no usa datos, como las dos del ejemplo siguiente, sale entera. Que el fallo la tape es casualidad, no protección: en el apartado 9 las plantillas saldrán de la carpeta servida.
 
 **El nombre de la plantilla lo escribe siempre el programador.** `render()` monta una ruta con el nombre que recibe. Si ese nombre llega de la petición, quien escribe la URL elige qué fichero se ejecuta. Esta página pinta `portada` o `normas`, dos plantillas de dos líneas (un `<h1>` y un párrafo cada una), según el parámetro `p`:
 
@@ -470,6 +548,8 @@ declare(strict_types=1);
 require __DIR__ . '/plantillas.php';
 render($_GET['p'] ?? 'portada');
 ```
+
+`$_GET['p'] ?? 'portada'` es la lectura de la UD2: el valor de `p` en la dirección o, si no viene, `'portada'`. Ese valor va **directo** a `render()`.
 
 Para verlo, crea **fuera de tu repositorio**, en una carpeta `privado/` junto a la carpeta del repositorio, el fichero `notas-junta.php` con una línea de texto. Primero, la página como se pensó:
 
@@ -493,7 +573,13 @@ http://localhost:3000/ud4/pagina.php?p=../../../privado/notas-junta
 Notas de la junta: revisar las cuotas pendientes antes de la asamblea.
 ```
 
-Por su dirección, el fichero no existe: está fuera de la carpeta que el servidor sirve. Por `?p=` sale entero, porque `../../../` sube desde `plantillas/` hasta fuera del repositorio y `require` ejecuta cualquier fichero `.php` al que llegue la ruta. La regla no tiene matices: **a `render()` se le pasa un nombre escrito en el código, nunca un dato de la petición**. Si la URL tiene que elegir página, elige entre nombres que has escrito tú, con el `match` de la UD2:
+Por su dirección, el fichero no existe: está fuera de la carpeta que el servidor sirve. Por `?p=` sale entero. `render()` ha montado esta ruta:
+
+```
+…/ud4/plantillas/../../../privado/notas-junta.php
+```
+
+En una ruta, `..` significa «la carpeta de arriba». El primero sube de `plantillas/` a `ud4/`; el segundo, de `ud4/` a la raíz del repositorio; el tercero, fuera del repositorio, donde está `privado/`. Y `require` ejecuta cualquier fichero `.php` al que llegue la ruta: no sabe qué carpeta se sirve y cuál no. La regla no tiene matices: **a `render()` se le pasa un nombre escrito en el código, nunca un dato de la petición**. Si la URL tiene que elegir página, elige entre nombres que has escrito tú, con el `match` de la UD2:
 
 ```php
 <?php
@@ -506,6 +592,8 @@ $plantilla = match ($_GET['p'] ?? 'portada') {
 };
 render($plantilla);
 ```
+
+El `match` compara el valor de `p` con lo que hay a la izquierda de cada flecha y devuelve lo de la derecha. Solo puede devolver dos textos, `'normas'` y `'portada'`, y los dos están escritos en el código. Lo que llega de la dirección se usa para **elegir**, nunca para montar la ruta. Por eso la petición del fichero de fuera, que no coincide con nada, cae en `default` y pinta la portada:
 
 ```
 view-source:http://localhost:3000/ud4/pagina-cerrada.php?p=../../../privado/notas-junta
@@ -537,7 +625,7 @@ Stack trace:
   thrown in /ruta/tipo.php on line 4
 ```
 
-Por eso `e()` declara `string|int|float|null`, un **tipo unión** (vale cualquiera de los cuatro), y convierte a texto antes de escapar: `e($s['plazas'])` funciona sin pensar. Se imprime en tres sitios y cada uno tiene su trampa. Tres datos con veneno:
+El mensaje lo dice entero: el argumento número 1 tiene que ser de tipo `string` y ha recibido un `int`. Por eso `e()` declara `string|int|float|null`, un **tipo unión**: la barra se lee «o», y vale cualquiera de los cuatro. Dentro, `(string) $valor` lo convierte a texto antes de escapar: el entero `25` pasa a ser el texto `'25'`, y `null`, un texto vacío. Así `e($s['plazas'])` funciona sin pensar. Se imprime en tres sitios y cada uno tiene su trampa. Tres datos con veneno:
 
 ```php
 <?php
@@ -550,6 +638,8 @@ render('escape-demo', [
     'plazas' => 25,
 ]);
 ```
+
+Los tres datos: un nombre con una etiqueta HTML dentro, otro con comillas dobles y una comilla simple, y un número. En `'O\'Hara'`, la barra delante de la comilla es de PHP y no forma parte del dato: le dice que esa comilla es una letra más y no el final del texto.
 
 ```php
 <?php declare(strict_types=1); // plantillas/escape-demo.php — recibe: $salida, $socia, $plazas ?>
@@ -643,7 +733,9 @@ El parcial de la UD2 era un trozo fijo: una cabecera que se incluía igual en to
     </li>
 ```
 
-Tres detalles. El comentario dice qué recibe y qué es **opcional**. `$libres` es un cálculo de presentación y se hace una sola vez, arriba. Y lo opcional se lee con `??`: como la tarjeta solo recibe lo que le pasan, una variable que no le llega sencillamente no existe, y `$con_inscritos ?? false` le da su valor por defecto.
+La sintaxis es la de la UD2 para mezclar PHP y HTML: `<?php if (…): ?>`, `<?php else: ?>` y `<?php endif; ?>` abren, parten y cierran una condición, y el HTML que queda entre ellas solo se envía si toca. La segunda línea es distinta de las demás: es PHP que **no imprime nada**. Calcula `$libres` y la deja preparada para las líneas de abajo.
+
+Tres detalles. El comentario dice qué recibe y qué es **opcional**. `$libres` es un cálculo de presentación y se hace una sola vez, arriba. Y lo opcional se lee con `??`: como la tarjeta solo recibe lo que le pasan, una variable que no le llega sencillamente no existe, y `$con_inscritos ?? false` le da su valor por defecto. Dicho de otro modo: si quien llama no pasa `con_inscritos`, la condición vale `false` y el `<small>` no se pinta.
 
 **Un parcial se comprueba solo.** Antes de usarlo en una página, píntalo en el terminal desde un guion de prueba, con los datos justos:
 
@@ -671,7 +763,27 @@ $ php prueba-tarjeta.php
     </li>
 ```
 
-Los dos casos están elegidos para pasar por las dos ramas (completa y con plazas), con lo opcional encendido en uno y con un `&` en un nombre para ver el escape. Si la tarjeta usara algo que no le pasas, aquí saltaría un `Undefined variable`.
+Los dos casos están elegidos para pasar por las dos ramas, con lo opcional encendido en uno y con un `&` en un nombre para ver el escape. En el primero, 10 plazas − 10 inscritos = 0 libres: «COMPLETA», y sin línea de inscritos porque no se pidió. En el segundo, 10 − 4 = 6 libres, el `&` llega como `&amp;` y aparece el `<small>`.
+
+Si la tarjeta usara algo que no le pasas, aquí saltaría un `Undefined variable`. Compruébalo quitándole lo que necesita:
+
+```php
+<?php
+declare(strict_types=1);
+// prueba-tarjeta-sin-dato.php — qué pasa si al parcial no le llega lo que necesita
+require __DIR__ . '/plantillas.php';
+render('parciales/tarjeta', ['con_inscritos' => true]);
+```
+
+Las dos primeras líneas de lo que sale, de veinte:
+
+```
+$ php prueba-tarjeta-sin-dato.php
+PHP Warning:  Undefined variable $salida in /ruta/plantillas/parciales/tarjeta.php on line 2
+PHP Warning:  Trying to access array offset on null in /ruta/plantillas/parciales/tarjeta.php on line 2
+```
+
+El aviso dice qué variable falta, en qué fichero y en qué línea. Y más abajo, entre los avisos, la tarjeta se pinta igual y dice «COMPLETA», sin que lo sea: con los datos mal, una plantilla no se para, pinta algo falso. Por eso se prueba sola antes de ponerla en una página.
 
 Ahora las dos páginas. El calendario público es nuevo (el de la UD3, con su botón de inscripción, volverá más adelante ya vestido), y la página de los monitores cambia su tabla por tarjetas:
 
@@ -695,6 +807,8 @@ render('calendario', ['salidas' => $salidas]);
 <?php endforeach; ?>
 </ul>
 ```
+
+Lo nuevo está en la línea del bucle: **una plantilla llama a `render()`**. Puede hacerlo porque `render()` es una función como otra cualquiera, y cada llamada abre su propia frontera. En `['salida' => $s]`, la izquierda es el nombre que verá la tarjeta y la derecha, la variable del bucle. La tarjeta recibe `$salida` y nada más: no ve `$salidas` ni `$s`, que son de la plantilla del calendario.
 
 ![Captura de Chrome: el título «Calendario de otoño» y una lista de doce salidas; cada una con su nombre en negrita, la fecha, la dificultad y, en cursiva, las plazas libres o la palabra COMPLETA](figuras/ud4-cap-08-calendario-tarjetas.png)
 
@@ -755,14 +869,7 @@ view-source:http://localhost:3000/ud4/mis-salidas.php
 | `/ud4/mis-salidas.php` | `<small>` | 12 |
 | `/ud4/calendario.php` | `<small>` | 0 |
 
-Doce líneas de inscritos en la página de los monitores y ninguna en la pública, con una sola plantilla de tarjeta. La prueba de que es una sola: cambia en `tarjeta.php` la palabra «dificultad» por «nivel» y cuenta en las dos páginas, con `Ctrl+F`.
-
-| Dirección, tras `http://localhost:3000` | Busca con `Ctrl+F` | Coincidencias |
-|---|---|---|
-| `/ud4/calendario.php` | `, nivel ` | 12 |
-| `/ud4/mis-salidas.php` | `, nivel ` | 12 |
-
-Un cambio, dos páginas. La tentación contraria, copiar el HTML de la tarjeta en las dos plantillas, funciona el primer día y se paga en el primer retoque, cuando una de las dos copias se queda atrás.
+Doce líneas de inscritos en la página de los monitores y ninguna en la pública, con una sola plantilla de tarjeta: cualquier retoque en `tarjeta.php` se ve en las dos páginas. La tentación contraria, copiar el HTML de la tarjeta en las dos plantillas, funciona el primer día y se paga en el primer retoque, cuando una de las dos copias se queda atrás.
 
 **Error típico: el parcial que vive de prestado.** Con el `include` de la UD2, un parcial ve las variables de quien lo incluye, y es fácil escribirlo apoyándose en una que «ya estaba ahí»:
 
@@ -805,7 +912,7 @@ view-source:http://localhost:3000/ud4/acoplado.php
     <li>Cañón de Añisclo (alta)</li>
 ```
 
-Pide ahora la segunda, `acoplado.php?p=b`. La página se llena de avisos. El primero se repite 24 veces, dos por cada salida:
+Pide ahora la segunda, `acoplado.php?p=b`. La página se llena de avisos. El primero se repite 24 veces, dos por cada una de las 12 salidas, porque el parcial usa `$s` dos veces: para el nombre y para la dificultad.
 
 ```
 Warning: Undefined variable $s in /ruta/plantillas/parciales/tarjeta-acoplada.php on line 2
@@ -838,6 +945,17 @@ Para verlo hay que lanzar el servidor como estará en producción: con los error
 ```
 php -d display_errors=0 -d log_errors=1 -d output_buffering=4096 -S localhost:3000 -t .
 ```
+
+La orden, pieza a pieza:
+
+| Pieza | Qué hace |
+|---|---|
+| `-d nombre=valor` | Cambia una directiva de configuración de PHP solo para esta ejecución |
+| `display_errors=0` | Los errores no se escriben en la página |
+| `log_errors=1` | Los errores se anotan en el registro, que aquí es la terminal donde está el servidor |
+| `output_buffering=4096` | PHP guarda la salida, hasta 4.096 bytes, antes de enviarla al navegador |
+| `-S localhost:3000` | Lanza el servidor de PHP en esa dirección, como en la UD2 |
+| `-t .` | La carpeta que se sirve: el punto es la carpeta en la que estás |
 
 Las direcciones no cambian. Pide las dos páginas con la pestaña Red abierta. La primera:
 
@@ -878,7 +996,19 @@ En la terminal del servidor, que ahora sí es una terminal:
 [Thu Nov 19 10:48:13 2026] PHP Fatal error:  Uncaught Error: Failed opening required '/ruta/plantillas/parciales/pie.php' (include_path='.:/usr/share/php') in /ruta/plantillas/con-require.php:3
 ```
 
-Con `include`, el visitante recibe un `200` y una página a la que le falta un trozo sin que nada lo delate: el aviso solo está en el registro del servidor. Con `require`, la página se corta donde falta la pieza y el código es `500`. Que la página siga o se corte no depende de la configuración; el código sí, de dos directivas. Con `display_errors=1`, como en desarrollo, el mensaje sale dentro de la página y el código es `200` en los dos casos. Y con `output_buffering=0`, el `<h1>` ya ha viajado con su `200` cuando llega el fallo: la página se corta igual, pero el código no cambia (el búfer de salida es asunto del apartado 4). Para una pieza sin la que la página no tiene sentido interesa que la página se detenga: un fallo que se ve. Por eso `incluir_aislado()` usa `require`, y por eso en esta unidad las plantillas no llaman a `include` directamente: piden sus parciales con `render()`. Cuando termines, para ese servidor con `Ctrl+C` y vuelve a lanzar PHP Server.
+Son dos mensajes de distinta gravedad. `include` deja un `Warning`, un aviso: PHP lo anota y **sigue**. `require` deja un `Fatal error`: PHP **se detiene** en esa línea.
+
+- **Con `include`**, el visitante recibe un `200` y una página a la que le falta un trozo sin que nada lo delate. El aviso solo está en el registro del servidor.
+- **Con `require`**, la página se corta donde falta la pieza y el código es `500`.
+
+Que la página siga o se corte no depende de la configuración. El código de estado sí, y de dos directivas:
+
+- Con `display_errors=1`, como en desarrollo, el mensaje sale dentro de la página y el código es `200` en los dos casos.
+- Con `output_buffering=0`, PHP envía cada trozo en cuanto lo imprime. Cuando llega el fallo, el `<h1>` ya ha viajado con su `200`: la página se corta igual, pero el código ya no puede cambiar. El búfer de salida es asunto del apartado 4.
+
+Para una pieza sin la que la página no tiene sentido interesa que la página se detenga: un fallo que se ve. Por eso `incluir_aislado()` usa `require`, y por eso en esta unidad las plantillas no llaman a `include` directamente: piden sus parciales con `render()`.
+
+Cuando termines, para ese servidor con `Ctrl+C` y vuelve a lanzar PHP Server.
 
 **Ejercicios del apartado.**
 
