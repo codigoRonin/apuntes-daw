@@ -40,7 +40,7 @@
 
 Toda la unidad usa la misma base de datos: **TiendaDAW**, una tienda online de ejemplo. Es un dominio pequeño, elegido para que el esquema no te distraiga de las consultas. En esta unidad no basta con leer: cada consulta hay que ejecutarla, romperla y arreglarla.
 
-**Antes de empezar** necesitas MySQL Server y MySQL Workbench instalados y una conexión que funcione: la [guía de instalación de MySQL Server y MySQL Workbench](../recursos/instalacion-mysql-workbench.md) lo explica paso a paso y termina con una comprobación. Después, abre una pestaña de consulta en Workbench, pega este guion **entero** y ejecútalo completo, sin seleccionar nada. Su primera línea le dice al servidor que el guion está escrito en UTF-8, para que las tildes y las eñes de los datos se guarden bien sea cual sea el programa desde el que lo cargues. Las dos siguientes crean la base de datos `tiendadaw` y la eligen como base de trabajo; son sentencias de definición de datos, que estudiaremos en la UD5 y que aquí usamos como herramienta. Puedes ejecutar el guion tantas veces como quieras: cada vez deja la base de datos como al principio, con sus cuatro tablas (borra también la tabla `pedidos_hist`, que crearás en el apartado 10).
+**Antes de empezar** necesitas MySQL Server y MySQL Workbench instalados y una conexión que funcione: la [guía de instalación de MySQL Server y MySQL Workbench](../recursos/instalacion-mysql-workbench.md) lo explica paso a paso y termina con una comprobación. Después, abre una pestaña de consulta en Workbench, pega este guion **entero** y ejecútalo completo, sin seleccionar nada: con el primer botón del rayo de la barra de la pestaña, como explica el apartado 5 de la guía. Su primera línea le dice al servidor que el guion está escrito en UTF-8, para que las tildes y las eñes de los datos se guarden bien sea cual sea el programa desde el que lo cargues. Las dos siguientes crean la base de datos `tiendadaw` y la eligen como base de trabajo; son sentencias de definición de datos, que estudiaremos en la UD5 y que aquí usamos como herramienta. Puedes ejecutar el guion tantas veces como quieras: cada vez deja la base de datos como al principio, con sus cuatro tablas (borra también la tabla `pedidos_hist`, que crearás en el apartado 10).
 
 ```sql
 SET NAMES utf8mb4;
@@ -769,7 +769,7 @@ Este es el error silencioso más caro de la unidad: no da mensaje de error, simp
 
 - **E5.** Clientes dados de alta en 2026 (usa `BETWEEN` con fechas literales en formato `'AAAA-MM-DD'`).
 - **E6.** Productos de la categoría Periféricos que cuesten entre 20 y 80 euros.
-- **E7.** Clientes cuyo email NO termina en `@example.org`.
+- **E7.** Clientes cuyo email NO termina en `@example.org`. Con estos datos no sale ninguna fila: Workbench enseña la rejilla vacía. Comprueba que tu consulta da ese resultado y explica en una línea por qué es el correcto.
 - **E8.** Predice cuántas filas devuelve `SELECT nombre FROM clientes WHERE provincia <> 'Huesca';` con nuestros datos. Ejecútala, comprueba tu predicción y explica el resultado.
 - **E9.** Escribe la consulta que devuelve los clientes que no son de Huesca, contando también a los de provincia desconocida.
 
@@ -914,6 +914,15 @@ Resultado:
 | ANA PERALTA  |             15 | Ana Peralta <ana@example.org>    | ana@         |
 +--------------+----------------+----------------------------------+--------------+
 ```
+
+Qué hace cada una, leída en la primera fila:
+
+| Función | Qué hace | En la fila de Lucía |
+|---|---|---|
+| `UPPER(texto)` | Devuelve el texto en mayúsculas (`LOWER` lo pasa a minúsculas) | `LUCÍA ARANDA` |
+| `LENGTH(texto)` | Devuelve la longitud del texto (con una sorpresa que verás justo debajo) | `17` |
+| `CONCAT(a, b, …)` | Une en un solo texto todos los valores que le pases, en orden. Los trozos fijos van entre comillas simples | `Lucía Aranda <lucia@example.org>` |
+| `SUBSTRING(texto, desde, cuántos)` | Devuelve un trozo del texto: empieza en la posición `desde` (la primera letra es la **1**, no la 0) y toma `cuántos` caracteres. Sin el tercer valor, llega hasta el final | `luci` |
 
 Una sorpresa de `LENGTH`: cuenta **bytes**, no letras, y las vocales con tilde y la ñ ocupan dos. Para contar caracteres está `CHAR_LENGTH`:
 
@@ -1080,7 +1089,7 @@ Todavía no ha pasado un año, y solo `TIMESTAMPDIFF` lo dice: la división da c
 
 Las funciones de fecha varían entre SGBD más que ninguna otra parte del SQL (lo que aquí es `DATEDIFF`, en PostgreSQL es una resta de fechas). Concepto estable, sintaxis a consultar en el manual del SGBD que toque.
 
-Un matiz de rendimiento que os pedirán explicar en 2.º: aplicar funciones a una columna **dentro del WHERE** (`WHERE YEAR(alta) = 2026`) impide al SGBD usar índices sobre esa columna. La versión eficiente es el rango: `WHERE alta BETWEEN '2026-01-01' AND '2026-12-31'`. De momento, quédate con la idea; la desarrollaremos en el apartado 10 de esta misma unidad, con una tabla lo bastante grande como para *medir* la diferencia.
+Un matiz de rendimiento: aplicar funciones a una columna **dentro del WHERE** (`WHERE YEAR(alta) = 2026`) impide al SGBD usar índices sobre esa columna. La versión eficiente es el rango: `WHERE alta BETWEEN '2026-01-01' AND '2026-12-31'`. De momento, quédate con la idea; la desarrollaremos en el apartado 10 de esta misma unidad, con una tabla lo bastante grande como para *medir* la diferencia.
 
 ### Ejercicios del apartado
 
