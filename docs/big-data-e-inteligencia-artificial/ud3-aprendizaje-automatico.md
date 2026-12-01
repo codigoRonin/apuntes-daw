@@ -245,9 +245,11 @@ VIV-005,Sádaba,piso,52,1,1,61,3,sí,bueno,E,sí,6,240,20,anuncio005@example.org
 
 ### Apartado 2.2. El estimador: `fit`, `predict`, `score`
 
-En scikit-learn todo modelo es un **estimador**: un objeto que se crea con sus opciones, se entrena con `fit(X, y)`, predice con `predict(X)` y se autoevalúa con `score(X, y)`. `X` es siempre una **tabla** de características — un `DataFrame` con una o más columnas, nunca una `Series` suelta — e `y` es la columna objetivo. Da igual que el estimador sea una regresión lineal, un árbol o una red neuronal: los tres métodos se llaman igual y hacen lo mismo.
+En scikit-learn, a todo modelo se le llama **estimador**. Es un objeto con el que siempre se hace lo mismo: lo **creas** con sus opciones, lo **entrenas** con `fit(X, y)`, le pides **predicciones** con `predict(X)` y le pides que **se ponga nota** con `score(X, y)`. Da igual que sea una regresión lineal, un árbol o una red neuronal: los tres métodos se llaman igual y hacen lo mismo.
 
-Para verlo sin que el algoritmo distraiga, el estimador más simple que existe: `DummyRegressor`, que ignora `X` y predice siempre la media de `y`. Parece una broma y es una herramienta seria — es la **línea base** del apartado 7: si tu modelo no la supera, no has aprendido nada.
+`X` es la tabla de **características**, las columnas que el modelo mira para predecir. `y` es el **objetivo**, la columna que quieres predecir. `X` es siempre una tabla, aunque tenga una sola columna; `y`, una columna suelta.
+
+Para ver esa gramática sin que el algoritmo distraiga, el estimador más simple que existe: `DummyRegressor`. No mira las características: calcula la media de `y` y responde siempre eso. Parece una broma y es una herramienta seria. Es la **línea base**, la nota mínima con la que se compara cualquier modelo de verdad: si el tuyo no la supera, no ha aprendido nada (apartado 7).
 
 ```python
 from sklearn.dummy import DummyRegressor
@@ -268,13 +270,86 @@ print(modelo.get_params())
 {'constant': None, 'quantile': None, 'strategy': 'mean'}
 ```
 
-Tres cosas que valen para todos los estimadores. `predict` devuelve un *array* de NumPy, una predicción por fila de la tabla que le pasas, en el mismo orden. `score` devuelve la métrica por defecto del estimador — en los de regresión, el **coeficiente de determinación** R² del apartado 3.3, que para "predecir la media" vale exactamente 0,0: ese es el suelo contra el que se mide todo lo demás. Y `get_params` enseña los **hiperparámetros**: las opciones que tú fijas al crear el estimador y que el entrenamiento no cambia (aquí, la estrategia); en el apartado 5 los ajustarás. Los **parámetros aprendidos**, los que sí calcula `fit`, se guardan en atributos con guion bajo final — `coef_`, `intercept_`, `tree_`, `cluster_centers_` — y no existen hasta que llamas a `fit`: pedirlos antes es uno de los errores del apartado 9.
+**Lo nuevo del código.**
 
-Fíjate en el doble corchete de `v[["superficie_m2"]]`: con uno solo obtendrías una `Series` y `fit` te diría que espera una tabla de dos dimensiones. Es el tropiezo más frecuente del primer día.
+- `DummyRegressor(strategy="mean")` **crea** el estimador y todavía no ha visto ningún dato. `strategy="mean"` es la opción elegida: «responde con la media».
+- `modelo.fit(X, y)` lo **entrena**. Este aprende una sola cosa: la media de `y`.
+- Las tres últimas líneas le piden el precio de las tres primeras viviendas, su nota y las opciones con las que se creó.
+
+**La salida.** La primera línea son las tres predicciones, una por fila y en el mismo orden: `predict` devuelve siempre un *array* de NumPy, una lista de números. Son iguales porque este estimador responde siempre lo mismo: 527,58 €, la media de los 320 precios.
+
+La segunda línea, `0.0`, es la nota. En los estimadores de regresión, `score` devuelve el **coeficiente de determinación**, **R²**: un número que compara los errores de tu modelo con los que cometerías respondiendo siempre la media.
+
+| R² | Qué significa |
+|---|---|
+| 1 | Acierta todos los precios |
+| Entre 0 y 1 | Se equivoca menos que quien responde siempre la media; mejor cuanto más cerca de 1 |
+| 0 | Se equivoca lo mismo que quien responde siempre la media |
+| Menos de 0 | Se equivoca **más** que quien responde siempre la media |
+
+Nuestro estimador responde la media, así que su R² es exactamente 0: **ese es el suelo** contra el que se mide todo lo demás. Cómo se calcula está en el apartado 3.3.
+
+La tercera línea es un diccionario con las opciones del estimador: la que escribimos y otras dos que solo se usan con otras estrategias.
+
+**Lo que eliges tú y lo que aprende `fit`.** Dentro de un estimador hay dos clases de cosas.
+
+- Los **hiperparámetros** son las opciones que fijas tú al crearlo. El entrenamiento no las cambia. Son lo que enseña `get_params()`; en el apartado 5 los ajustarás.
+- Los **parámetros aprendidos** los calcula `fit` a partir de los datos. Se guardan en atributos cuyo nombre **termina en guion bajo** y **no existen hasta que llamas a `fit`**.
+
+Este estimador guarda lo que aprende, la media, en `constant_`:
+
+```python
+nuevo = DummyRegressor(strategy="mean")
+print(hasattr(nuevo, "constant_"))
+nuevo.fit(X, y)
+print(hasattr(nuevo, "constant_"))
+print(nuevo.constant_)
+```
+
+```
+False
+True
+[[527.578125]]
+```
+
+`hasattr` pregunta si un objeto tiene un atributo con ese nombre. Antes de `fit`, no; después, sí, y dentro está la media. La opción `constant` del diccionario, sin guion bajo, es otra cosa: un hiperparámetro. En otros estimadores verás `coef_` e `intercept_` (apartado 3), `tree_` (apartado 4) o `cluster_centers_` (apartado 6). Pedir uno de ellos antes de entrenar es uno de los errores del apartado 9.
+
+**Los dos corchetes de `v[["superficie_m2"]]`.** No es un «doble corchete»: son **dos corchetes distintos, uno dentro de otro**. El de fuera es el de seleccionar en la tabla, `v[...]`. El de dentro es el de una **lista de Python**, `["superficie_m2"]`, que aquí tiene un solo nombre. Y lo que devuelve la selección depende de lo que pongas dentro:
+
+- un **nombre suelto**, `v["superficie_m2"]`, devuelve esa columna: una `Series`;
+- una **lista de nombres**, `v[["superficie_m2"]]`, devuelve una tabla con esas columnas: un `DataFrame`, **aunque la lista tenga un solo nombre**.
+
+```python
+print(type(v["superficie_m2"]).__name__, v["superficie_m2"].shape)
+print(type(v[["superficie_m2"]]).__name__, v[["superficie_m2"]].shape)
+```
+
+```
+Series (320,)
+DataFrame (320, 1)
+```
+
+La primera son 320 valores sin columnas; la segunda, 320 filas y 1 columna. Por eso `X` lleva los dos corchetes e `y` uno solo. En el apartado 2.3 verás `X = v[caracteristicas]`, con un solo corchete a la vista: es exactamente lo mismo, con la lista escrita aparte y guardada en una variable.
+
+Si te equivocas, `DummyRegressor` no protesta: como no mira `X`, entrena igual con una `Series`. Cualquier estimador que sí use las características se para. Este es el mensaje de la regresión lineal del apartado 3:
+
+```python
+from sklearn.linear_model import LinearRegression
+
+LinearRegression().fit(v["superficie_m2"], y)
+```
+
+```
+ValueError: Expected a 2-dimensional container but got <class 'pandas.Series'> instead. Pass a DataFrame containing a single row (i.e. single sample) or a single column (i.e. single feature) instead.
+```
+
+Esperaba una tabla y ha recibido una `Series`. Es el tropiezo más frecuente del primer día: cuando lo veas, falta la lista.
 
 ### Apartado 2.3. Dividir: entrenamiento y prueba
 
-`train_test_split` reparte al azar las filas en dos conjuntos y devuelve cuatro objetos: las características y el objetivo de entrenamiento, y las de prueba. La proporción habitual es un 20-25 % para prueba.
+Un modelo no se examina con los datos con los que ha estudiado: no sabrías si ha aprendido o si se los sabe de memoria. Por eso las filas se separan antes en dos montones: **entrenamiento**, con el que aprende, y **prueba**, que se aparta para ponerle nota con viviendas que no ha visto.
+
+`train_test_split` hace ese reparto **al azar** y devuelve **cuatro** objetos, porque parte dos cosas, `X` e `y`, en dos trozos cada una. La proporción habitual para prueba es un 20-25 %.
 
 ```python
 from sklearn.model_selection import train_test_split
@@ -295,9 +370,19 @@ print(X_ent.index[:5].tolist())
 [273, 45, 234, 40, 277]
 ```
 
-240 filas para entrenar, 80 para probar, y los índices originales conservados: la fila 273 del fichero es la primera del entrenamiento. Dos detalles que no son de estilo, son de rigor:
+**Lo nuevo del código.**
 
-**La semilla.** `random_state=26` fija el azar: cada vez que ejecutes la celda obtendrás **la misma división**, y también la obtendrá quien corrija tu entrega. Sin semilla, dos ejecuciones consecutivas de la misma llamada dan repartos distintos:
+- `X = v[caracteristicas]` es la selección con una lista de nombres del apartado 2.2, ahora con once: devuelve una tabla.
+- `test_size=0.25` manda a prueba el 25 % de las filas. `random_state=26` fija el azar; lo vemos enseguida.
+- Los cuatro nombres de la izquierda reciben los cuatro objetos, **siempre en este orden**: características de entrenamiento, características de prueba, objetivo de entrenamiento y objetivo de prueba. Si los escribes en otro orden, Python no avisa: entrenarás con lo que no era.
+
+**La salida.** La tabla tiene 320 viviendas. El 25 % de 320 son 80, que van a prueba; las otras 320 − 80 = 240 se quedan para entrenar. `(240, 11)` son 240 filas y las 11 características; `(240,)`, con la coma y nada detrás, son 240 valores sin columnas: el precio.
+
+La segunda línea son los números de fila originales de las cinco primeras viviendas de entrenamiento. Están **barajadas** — no ha cogido las 240 primeras — y **conservan su número**: la fila 273 del fichero es la primera del entrenamiento. `y` se baraja igual que `X`, así que cada vivienda sigue con su precio.
+
+Dos detalles que no son de estilo, son de rigor:
+
+**La semilla.** Un ordenador no tira dados: fabrica números que parecen al azar a partir de un número de arranque, la **semilla**. Con la misma semilla salen los mismos números. `random_state=26` es esa semilla: cada vez que ejecutes la celda obtendrás **la misma división**, y también la obtendrá quien corrija tu entrega. Sin semilla, dos ejecuciones consecutivas de la misma llamada dan repartos distintos:
 
 ```python
 a, _, _, _ = train_test_split(X, y, test_size=0.25)
@@ -306,12 +391,24 @@ print(a.index[:5].tolist(), b.index[:5].tolist())
 ```
 
 ```
-[37, 299, 108, 5, 193] [152, 81, 150, 51, 204]
+[41, 315, 245, 185, 224] [53, 81, 252, 182, 250]
+```
+
+El guion bajo, `_`, es un nombre de variable que por costumbre significa «esto no me interesa»: aquí solo queremos el primer objeto. A ti te saldrán otras dos listas, distintas cada vez. Con la semilla puesta, en cambio:
+
+```python
+c, _, _, _ = train_test_split(X, y, test_size=0.25, random_state=26)
+d, _, _, _ = train_test_split(X, y, test_size=0.25, random_state=26)
+print(c.index[:5].tolist(), d.index[:5].tolist())
+```
+
+```
+[273, 45, 234, 40, 277] [273, 45, 234, 40, 277]
 ```
 
 Y con repartos distintos, métricas distintas, y una cifra en tu `DECISIONES.md` que nadie puede reproducir — ni tú mañana. La semilla de esta unidad es **26**; en tus entregas puedes usar la que quieras, siempre la misma, siempre escrita. Todo lo que tenga azar en scikit-learn (la división, el árbol cuando empata, k-medias al elegir los centros iniciales) acepta `random_state`, y en esta unidad se pone **siempre**.
 
-**La estratificación.** En clasificación, un reparto al azar puede dejar el conjunto de prueba con una proporción de clases distinta de la real, y con 80 filas eso pasa. `stratify=y` obliga a que las dos partes conserven la proporción:
+**La estratificación.** Hasta aquí predecíamos un número, el precio: regresión. Ahora, una categoría: si la vivienda se alquiló rápido, «sí» o «no». Eso es **clasificación**, y cada categoría posible es una **clase**. Aquí un reparto al azar puede dejar la prueba con una proporción de clases distinta de la real, y con 80 filas eso pasa. **Estratificar** es obligar a que las dos partes conserven la proporción, y se pide con `stratify`:
 
 ```python
 yc = v["alquilada_rapido"]
@@ -328,7 +425,15 @@ print(yc_pru_s.value_counts(normalize=True).round(3).to_dict())
 {'sí': 0.65, 'no': 0.35}
 ```
 
-Sin estratificar, la prueba tiene un 70 % de «sí» (24 filas de «no» en vez de 28); estratificando, el 65 % real. Cuatro filas parecen poco, pero en la matriz de confusión del apartado 4 cada «no» cuenta: en clasificación, `stratify` se pone siempre.
+Las dos llamadas hacen el mismo reparto, con la misma semilla; la segunda añade `stratify=yc`. De cada una nos quedamos con el cuarto objeto, el objetivo de prueba. Las tres líneas son las proporciones en la tabla entera, en la prueba sin estratificar y en la estratificada. Con los recuentos delante se lee mejor:
+
+| | «sí» | «no» | Total | Proporción de «no» |
+|---|---|---|---|---|
+| Tabla entera | 209 | 111 | 320 | 111 ÷ 320 = 0,347 |
+| Prueba sin estratificar | 56 | 24 | 80 | 24 ÷ 80 = 0,30 |
+| Prueba estratificada | 52 | 28 | 80 | 28 ÷ 80 = 0,35 |
+
+Sin estratificar, la prueba tiene un 30 % de «no»: el 30 % de 80 son 24 viviendas. Estratificando tiene el 35 % real, que son 28. La diferencia son 28 − 24 = **4 viviendas**. Parecen poco, pero los «no» son los que escasean. En el apartado 4 medirás los aciertos de cada clase por separado, con la **matriz de confusión**, una tabla que cuenta cuántas veces acierta el modelo en cada clase y con cuál la confunde; ahí, lo que sepas de los «no» saldrá de esas pocas filas. Con 24, un solo fallo mueve la cifra un 4,2 % (1 ÷ 24); con 28, un 3,6 % (1 ÷ 28). En clasificación, `stratify` se pone siempre.
 
 ### Apartado 2.4. Preprocesar dentro del modelo: `ColumnTransformer` y `Pipeline`
 
