@@ -318,6 +318,84 @@ Resultado:
 +----------------------+--------+----------------+
 ```
 
+`ROUND(valor, 2)` redondea un número a dos decimales. Es una **función**: en el apartado 4 verás la familia completa. Aquí basta con saber que la usamos para que el precio con IVA no salga con una ristra de decimales.
+
+**Operadores aritméticos.** Una columna calculada es una expresión, y las expresiones numéricas se escriben con estos operadores:
+
+| Operador | Qué hace | Ejemplo | Resultado |
+|---|---|---|---|
+| `+` | Suma | `precio + 5` (teclado, 79.90) | 84.90 |
+| `-` | Resta | `precio - 5` (teclado) | 74.90 |
+| `*` | Multiplica | `precio * 1.21` (teclado) | 96.6790 |
+| `/` | Divide, siempre con decimales | `7 / 2` | 3.5000 |
+| `DIV` | Divide y se queda con la parte entera | `7 DIV 2` | 3 |
+| `%` o `MOD` | El resto de la división entera | `7 % 2` o `7 MOD 2` | 1 |
+
+Los operandos pueden ser columnas, números escritos a mano o ambas cosas. Por ejemplo: la tienda recibe los productos en cajas de 12 unidades y quiere saber cuántas cajas completas tiene de cada uno y cuántas unidades sueltas le quedan:
+
+```sql
+SELECT nombre,
+       stock,
+       stock DIV 12 AS cajas,
+       stock % 12   AS sueltas
+FROM productos;
+```
+
+Resultado:
+
+```
++----------------------+-------+-------+---------+
+| nombre               | stock | cajas | sueltas |
++----------------------+-------+-------+---------+
+| Teclado mecánico 60% |    12 |     1 |       0 |
+| Ratón inalámbrico    |    40 |     3 |       4 |
+| Monitor 27" QHD      |     5 |     0 |       5 |
+| Hub USB-C 7 puertos  |     0 |     0 |       0 |
+| Alfombrilla XL       |    60 |     5 |       0 |
+| Webcam 1080p         |     8 |     0 |       8 |
++----------------------+-------+-------+---------+
+```
+
+Compruébalo en una fila: el ratón tiene 40 unidades; 40 entre 12 da 3 cajas (36 unidades) y sobran 4.
+
+**El orden de las operaciones.** Como en matemáticas, `*`, `/`, `DIV` y `%` se hacen antes que `+` y `-`. Si quieres otro orden, usa paréntesis. Puedes probarlo sin tabla: en MySQL, un `SELECT` sin `FROM` calcula la expresión y devuelve una fila.
+
+```sql
+SELECT 10 + 2 * 3   AS sin_parentesis,
+       (10 + 2) * 3 AS con_parentesis;
+```
+
+Resultado:
+
+```
++----------------+----------------+
+| sin_parentesis | con_parentesis |
++----------------+----------------+
+|             16 |             36 |
++----------------+----------------+
+```
+
+Ante la duda, pon paréntesis: no cambian nada si sobran y dejan clara tu intención.
+
+**Dos sorpresas que conviene conocer.** Dividir entre cero no da error en MySQL: da `NULL`. Y cualquier operación en la que uno de los valores sea `NULL` (un dato que falta) también da `NULL`:
+
+```sql
+SELECT 10 / 0    AS entre_cero,
+       10 + NULL AS con_null;
+```
+
+Resultado:
+
+```
++------------+----------+
+| entre_cero | con_null |
++------------+----------+
+|       NULL |     NULL |
++------------+----------+
+```
+
+La consulta se ejecuta, pero Workbench deja en el panel de salida (*Output*) un aviso (*warning*) con el código 1365, *Division by 0*. Si una columna calculada te sale `NULL` donde esperabas un número, busca un cero en un divisor o un dato vacío. El caso `NULL` se trata a fondo en el apartado 2.
+
 El alias solo existe en el resultado: no modifica la tabla ni se guarda en ningún sitio. Si el alias lleva espacios, necesita comillas invertidas en MySQL (`` AS `precio con IVA` ``), pero evítalo: los alias con espacios dan problemas al consumirlos desde código.
 
 Cuidado con las comas. Como `AS` es opcional, MySQL toma por alias cualquier palabra que siga a una columna sin una coma por medio. Si te dejas la coma entre `nombre` y `precio`:
