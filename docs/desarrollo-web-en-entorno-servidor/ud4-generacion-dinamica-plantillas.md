@@ -178,7 +178,7 @@ http://localhost:3000/ud4/filtro.php?dificultad=marte
 Filtro aplicado: todas
 ```
 
-«marte» no está entre las opciones, pero ha llegado al servidor igual; es el `in_array` de la línea 7 el que lo descarta. Lo que la página ofrece es una propuesta de uso, no una regla.
+«marte» no está entre las opciones, pero ha llegado al servidor igual; es el `in_array` de la línea 7 el que lo descarta. `in_array($pedida, $validas, true)` pregunta si el valor está en la lista; el `true` del final exige que además sea del mismo tipo, sin conversiones. Si no está, el filtro se queda en `'todas'`. Lo que la página ofrece es una propuesta de uso, no una regla.
 
 **El mismo filtro, hecho en el navegador.** La versión contraria: el servidor envía siempre las doce salidas, cada una con su dificultad en un atributo, y un JavaScript esconde las que no tocan. Los dos ficheros se te dan escritos.
 
@@ -223,7 +223,7 @@ Abre `filtro-cliente.php` en el navegador con la pestaña Red a la vista y elige
 
 *Captura 4 de la UD4. El mismo filtro, hecho en el navegador: cuatro salidas a la vista y la dirección sin cambiar. `http://localhost:3000/ud4/filtro-cliente.php`*
 
-Lo que cuesta se ve en la misma pestaña Red. Al cargar la página hay dos filas, `/ud4/filtro-cliente.php`, `/ud4/filtro.js`; compáralas con la de `filtro.php?dificultad=alta`. En el código fuente de `filtro-cliente.php`, `Ctrl+F` con `<li` encuentra 12.
+Lo que cuesta se ve en la misma pestaña Red. Hazle la cuenta cuando tengas la tabla delante: 1.094 + 604 = 1.698 bytes para ver lo mismo que `filtro.php` envía en 579. Al cargar la página hay dos filas, `/ud4/filtro-cliente.php`, `/ud4/filtro.js`; compáralas con la de `filtro.php?dificultad=alta`. En el código fuente de `filtro-cliente.php`, `Ctrl+F` con `<li` encuentra 12.
 
 | Fila de la pestaña Red | Estado | Tamaño del recurso |
 |---|---|---|
@@ -1108,7 +1108,7 @@ segundo
 8 bytes guardados
 ```
 
-«segundo» se imprimió antes y salió después: estuvo guardado en `$guardado` hasta que el guion quiso. Con esa herramienta, `plantillas.php` gana dos funciones. `render()` no cambia, así que todas las llamadas de los apartados 2 y 3 siguen valiendo:
+«segundo» se imprimió antes y salió después: estuvo guardado en `$guardado` hasta que el guion quiso. Y los 8 bytes son los de «segundo», siete letras, más el salto de línea. Con esa herramienta, `plantillas.php` gana dos funciones. `render()` no cambia, así que todas las llamadas de los apartados 2 y 3 siguen valiendo:
 
 ```php
 /** Devuelve como texto lo que la plantilla habría enviado: la pinta con un búfer de salida abierto. */
@@ -1165,6 +1165,13 @@ El layout es una plantilla más, con su contrato en la primera línea, y el men�
 <?php declare(strict_types=1); // plantillas/parciales/enlace-menu.php — recibe: $pagina (nombre del guion, sin .php), $texto, $actual (bool) ?>
         <a href="<?= e($pagina) ?>.php"<?php if ($actual): ?> aria-current="page"<?php endif; ?>><?= e($texto) ?></a>
 ```
+
+Tres líneas del layout y una del parcial piden lectura:
+
+- **El `foreach` del menú** recorre un array escrito ahí mismo: cada clave es el nombre de un guion, sin `.php`, y cada valor, el texto del enlace. En cada vuelta, `$pagina` es la clave y `$texto`, el valor.
+- **`'actual' => $pagina === $activa`** no pasa un texto: pasa el resultado de una comparación, `true` o `false`. Solo es `true` en la vuelta en que el enlace es el de la página que se está pintando.
+- **`<?= $contenido ?>`** es el hueco: ahí cae el HTML que `render_pagina()` capturó. Va sin `e()`, y enseguida verás por qué.
+- En el parcial, **`<?php if ($actual): ?> aria-current="page"<?php endif; ?>`** es una condición metida en mitad de una etiqueta: el atributo solo se escribe si `$actual` es `true`.
 
 En el guion cambia la última línea. El calendario es una página pública, así que su guion carga la sesión solo para saber si hay alguien y pasárselo al layout:
 
@@ -1299,7 +1306,12 @@ El documento empieza donde debe, se abre una vez, se cierra una vez y marca una 
 
 En su código fuente, la primera línea es `<h1>Calendario de otoño</h1>`; `Ctrl+F` con `class="tarjeta"` encuentra 24, y el `<!doctype` está en la línea 64 (la pestaña de «Ver código fuente» numera las líneas).
 
-La primera línea ya no es el `<!doctype`, que aparece en la línea 64, y hay 24 tarjetas en vez de 12. El contenido sale dos veces. El búfer sigue abierto con el contenido dentro; el layout, que lleva su copia, se pinta detrás y cae en ese mismo búfer; y al terminar el guion PHP lo envía todo en ese orden: el contenido suelto y, después, el documento. En la pantalla es una lista repetida; la primera de las cuatro comprobaciones dice qué ha pasado.
+La primera línea ya no es el `<!doctype`, que aparece en la línea 64, y hay 24 tarjetas en vez de 12: 12 × 2. El contenido sale dos veces. Paso a paso:
+
+1. `capturar()` abre el búfer y la plantilla se pinta dentro.
+2. `ob_get_contents()` devuelve una copia de lo guardado, pero **el búfer sigue abierto y con el contenido dentro**.
+3. `render_pagina()` pinta el layout, que lleva esa copia en su hueco. Como el búfer sigue abierto, el layout cae también en él, detrás.
+4. Al terminar el guion, PHP envía el búfer entero, en ese orden: el contenido suelto y, después, el documento. En la pantalla es una lista repetida; la primera de las cuatro comprobaciones dice qué ha pasado.
 
 **Error típico: el layout que busca en vez de recibir.** La línea «Has entrado como…» necesita al usuario, y pasarle `yo` desde cada guion parece un trámite. La tentación es que el layout lo coja él mismo de la sesión:
 
@@ -1525,7 +1537,7 @@ Y en Blade:
 Léelas buscando las cuatro piezas:
 
 - **No hay ni un `e()`.** En los dos motores, `{{ … }}` escapa por defecto. En Blade lo hace con la misma `htmlspecialchars` que tu ayudante.
-- **Twig no es PHP.** Las variables van sin `$`, a un campo se llega con un punto (`salida.nombre`) y en la plantilla no se puede ejecutar código PHP. **Blade sí lo es**: admite cualquier expresión de PHP, y cada plantilla se compila a PHP normal y se guarda en caché.
+- **Twig no es PHP.** Las variables van sin `$`, a un campo se llega con un punto (`salida.nombre`) y en la plantilla no se puede ejecutar código PHP. **Blade sí lo es**: admite cualquier expresión de PHP, y cada plantilla se traduce una vez a PHP normal y esa traducción se guarda, para no repetirla en cada petición.
 - **La lista vacía viene hecha**: `{% else %}` dentro del `for` en Twig, y `@forelse` con `@empty` en Blade.
 - **El layout va al revés que el tuyo.** La página dice de quién **hereda** (`extends`) y rellena **bloques** con nombre (`block` en Twig, `@section` en Blade).
 
@@ -1579,7 +1591,11 @@ Pieza a pieza:
 | Valor por defecto | `$x ?? false` | `x ?? false` | `$x ?? false` |
 | Comentario que no llega al navegador | `<?php // … ?>` | `{# … #}` | `{{-- … --}}` |
 
-**Lo que da un motor y lo que cuesta.** La diferencia que más pesa es el escape. En una plantilla PHP, olvidar `e()` no da ningún error, y por eso necesitas la búsqueda del apartado 2. Con Twig o Blade, el olvido deja el dato escapado; el riesgo cambia de sitio y pasa a ser **escribir** el `|raw` o el `{!! !!}`. La segunda diferencia va en sentido contrario y conviene saberla antes de usarlos: en los dos motores, un parcial incluido **ve por defecto las variables de quien lo incluye**. Es el parcial que vive de prestado del apartado 3, ahora como comportamiento de serie. Los dos traen también la forma aislada (`include_only` en Twig, que su propia documentación recomienda, y `@includeIsolated` en Blade); tu `render()` aísla siempre. El coste: otra sintaxis que aprender, una dependencia que se instala con Composer y, en Twig, renunciar a PHP dentro de la plantilla, que también es una ventaja porque obliga a dejar la lógica en el guion.
+**Lo que da un motor y lo que cuesta.** Tres cosas, y cada una tira hacia un lado.
+
+- **El escape, a favor del motor.** Es la diferencia que más pesa. En una plantilla PHP, olvidar `e()` no da ningún error, y por eso necesitas la búsqueda del apartado 2. Con Twig o Blade, el olvido deja el dato escapado. El riesgo cambia de sitio y pasa a ser **escribir** el `|raw` o el `{!! !!}`.
+- **Los parciales, a favor de lo tuyo.** Conviene saberlo antes de usarlos: en los dos motores, un parcial incluido **ve por defecto las variables de quien lo incluye**. Es el parcial que vive de prestado del apartado 3, ahora como comportamiento de serie. Los dos traen también la forma aislada: `include_only` en Twig, que su propia documentación recomienda, y `@includeIsolated` en Blade. Tu `render()` aísla siempre.
+- **El coste.** Otra sintaxis que aprender y una dependencia que se instala con Composer, el gestor de paquetes de PHP. En Twig, además, renunciar a PHP dentro de la plantilla; eso también es una ventaja, porque obliga a dejar la lógica en el guion.
 
 **Error típico: quitar el escape para arreglar un `&amp;`.** Es un error que se repite con cualquier motor, y se reproduce con el tuyo. Un nombre con un `&` y una etiqueta, y dos plantillas de una línea: `titulo`, que imprime `<?= e($nombre) ?>`, y `titulo-crudo`, que imprime `<?= $nombre ?>`.
 
@@ -1633,7 +1649,7 @@ Las respuestas se contrastan con la documentación oficial, no con un tutorial: 
 
 ## Apartado 6. Páginas que responden: filtro, orden y paginación con GET
 
-Las páginas del club pintan siempre lo mismo. Una página con **interacción** es otra cosa: el visitante elige y la página responde a lo que ha elegido. La interacción más repetida de la web es un listado que se filtra, se ordena y se reparte en páginas, y va con GET por las dos razones que ya conoces: pedir no cambia nada en el servidor (apartado 9 de la UD2) y la dirección guarda la elección, de modo que se puede enviar o guardar en un marcador (apartado 1). Todo el estado de esta página vive en su URL: `?q=…&dificultad=…&orden=…&pagina=…`.
+Las páginas del club pintan siempre lo mismo. Una página con **interacción** es otra cosa: el visitante elige y la página responde a lo que ha elegido. La interacción más repetida de la web es un listado que se filtra, se ordena y se reparte en páginas. Va con GET por las dos razones que ya conoces. Pedir no cambia nada en el servidor (apartado 9 de la UD2). Y la dirección guarda la elección, de modo que se puede enviar o guardar en un marcador (apartado 1). Todo el estado de esta página vive en su URL: `?q=…&dificultad=…&orden=…&pagina=…`.
 
 El guion del calendario pasa a tener cuatro pasos, uno por línea. Las funciones que llama están en un fichero nuevo, `club.php`, y el apartado las recorre en ese orden:
 
@@ -1691,7 +1707,7 @@ function leer_filtros(array $get): array {
 
 - Las dos constantes son **listas cerradas**: cada valor que la aplicación admite, con el texto que verá el visitante.
 - `texto()` devuelve un parámetro como texto recortado. Usa `is_string()`, que dice si un valor es un texto, porque un parámetro puede llegar como lista: con `?q[]=a`, PHP entrega en `$_GET['q']` un array, y `trim()` de un array es un `TypeError`. Con `texto()`, lo que no es un texto se trata como si no hubiera llegado.
-- `leer_filtros()` cambia por su valor por defecto todo lo que no esté en la lista. Lo que sale de ella ya no es un dato de la petición: es una clave que has escrito tú.
+- `leer_filtros()` cambia por su valor por defecto todo lo que no esté en la lista. Lo que sale de ella ya no es un dato de la petición: es una clave que has escrito tú. La comprobación es `array_key_exists($dificultad, DIFICULTADES)`, que pregunta si ese texto es una de las **claves** del array; con `? … : …` se queda con el valor si lo es y con el valor por defecto si no.
 
 Pide un filtro y un orden que ningún desplegable ofrece:
 
@@ -1742,6 +1758,7 @@ function ordenar_salidas(array $salidas, string $orden): array {
 }
 ```
 
+- En `filtrar_salidas()`, cada condición tiene dos mitades unidas por `||`, «o». `$q === '' || …` se lee «no se ha buscado nada, **o** el nombre contiene lo buscado»: con la caja vacía, todas pasan. La de la dificultad es igual. Y una salida entra en el resultado solo si pasa las dos, por el `&&`.
 - `mb_stripos($texto, $buscado)` devuelve la posición de la primera aparición, sin distinguir mayúsculas, o `false` si no está. Se compara con `!== false` por la misma razón que el `filter_var` de la UD2: la posición `0` es un valor «falso», y quien busca «peña» encuentra «Peña Oroel» justo ahí, en la posición 0.
 - `usort($array, 'nombre')` ordena un array llamando a esa función con dos elementos cada vez. La función contesta con un número, y para eso sirve `<=>`: da `-1`, `0` o `1` según el primero sea menor, igual o mayor que el segundo. Las fechas escritas como `AAAA-MM-DD` se ordenan bien comparadas como texto.
 - En `por_libres`, `$b` va delante de `$a`: así salen primero las que tienen más plazas. Las que empatan conservan el orden que traían.
@@ -1793,7 +1810,7 @@ http://localhost:3000/ud4/calendario.php?orden=precio
 Uncaught TypeError: usort(): Argument #2 ($callback) must be a valid callback
 ```
 
-Con `libres` funciona, y por eso pasa las pruebas. Con `precio`, que el desplegable no ofrece pero cualquiera escribe en la URL, la página se rompe: con los errores ocultos sería un `500` en blanco. Y lo grave no es el error, sino lo que significa: quien escribe la dirección ha elegido qué función se ejecuta. Aquí solo puede romper una página. Cuando lo que se monta con el dato es una consulta SQL, el mismo descuido es la inyección que viste asomar en el apartado 9 de la UD3. Es la regla del nombre de plantilla del apartado 2, otra vez: **lo que decide qué código se ejecuta lo escribe el programador**.
+Con `libres` funciona, y por eso pasa las pruebas. El mensaje habla de un *callback*: es el nombre que recibe una función que se le pasa a otra para que la llame, como la de comparar que recibe `usort`. Y `'por_precio'` no es ninguna función. Con `precio`, que el desplegable no ofrece pero cualquiera escribe en la URL, la página se rompe: con los errores ocultos sería un `500` en blanco. Y lo grave no es el error, sino lo que significa: quien escribe la dirección ha elegido qué función se ejecuta. Aquí solo puede romper una página. Cuando lo que se monta con el dato es una consulta SQL, el mismo descuido es la inyección que viste asomar en el apartado 9 de la UD3. Es la regla del nombre de plantilla del apartado 2, otra vez: **lo que decide qué código se ejecuta lo escribe el programador**.
 
 **El formulario recuerda lo que se eligió.** La plantilla pinta el formulario con los valores actuales, la lista y el paginador:
 
@@ -1822,6 +1839,8 @@ Con `libres` funciona, y por eso pasa las pruebas. Con `precio`, que el desplega
 ```
 
 El campo de búsqueda se repuebla como en `registro.php`: `value` con `e()`. Un desplegable no tiene `value` que rellenar: se repuebla marcando una opción con `selected`. Como hay dos desplegables, y habrá más, es un parcial:
+
+El parcial recorre `$opciones` con `foreach ($opciones as $valor => $texto)`: la clave es lo que viajará en la petición y el valor, lo que lee el visitante. En cada opción compara su clave con `$elegida` y, si coinciden, escribe `selected` dentro de la etiqueta. `isset($primera)` pregunta si le han pasado esa variable: solo entonces pinta la opción inicial sin valor.
 
 ```php
 <?php declare(strict_types=1); // plantillas/parciales/desplegable.php — recibe: $nombre, $opciones (valor => texto), $elegida (texto); opcional: $primera (texto de una opción inicial sin valor) ?>
@@ -1946,7 +1965,7 @@ function paginar(array $elementos, string $pedida, int $por_pagina): array {
 ```
 
 - `ceil()` redondea hacia arriba: 12 salidas de 5 en 5 son 2,4 páginas, es decir, 3. `max(1, …)` se queda con el mayor de los dos, para que una lista vacía tenga una página y no cero.
-- `array_slice($array, $desde, $cuantos)` devuelve un trozo del array sin tocar el original. La página 2 empieza en la posición 5.
+- `array_slice($array, $desde, $cuantos)` devuelve un trozo del array sin tocar el original. El punto de partida es `($pagina - 1) * $por_pagina`: para la página 2, (2 − 1) × 5 = 5. La página 2 empieza en la posición 5, que es la sexta salida, porque las posiciones se cuentan desde cero.
 - El número de página llega de la petición, así que pasa por `filter_var`. Lo que no es un entero, o es menor que 1, se convierte en la página 1; lo que se pasa del final, en la última.
 
 Del código fuente del calendario sin filtros, el resumen y el paginador:
@@ -2175,8 +2194,32 @@ function atributos_salida(): array {
 
 - Las **cotas** son constantes: cada número está escrito una sola vez, y los mensajes se montan con ellas.
 - `leer_salida()` recoge todo como texto con `texto()`, menos la casilla. Una casilla solo viaja si está marcada; desmarcada, no llega con un «no»: no llega. Por eso se lee con `isset()`.
-- `fecha_valida()` comprueba primero la forma, con el `preg_match` que ya usó `registro.php`, y después que la fecha exista: `checkdate(mes, día, año)` dice si ese día está en el calendario. El 30 de febrero tiene buena forma y no existe.
+- `fecha_valida()` comprueba primero la forma, con el `preg_match` que ya usó `registro.php`, y después que la fecha exista: `checkdate(mes, día, año)` dice si ese día está en el calendario. El 30 de febrero tiene buena forma y no existe. El patrón `/^\d{4}-\d{2}-\d{2}$/` se lee así: `^` es el principio del texto y `$`, el final; `\d{4}` son cuatro cifras, y `\d{2}`, dos; los guiones son guiones. Después, `explode('-', $fecha)` parte el texto por los guiones en tres trozos — año, mes y día —, y `(int)` convierte cada uno en número, porque `checkdate` no admite textos.
+- `mb_strlen()` cuenta **caracteres**, no bytes: «Añisclo» tiene 7 caracteres y ocupa 8 bytes, porque la `ñ` ocupa dos.
+- La fecha se compara con sus cotas como texto, `$datos['fecha'] < FECHA_MIN`. Vale por lo que viste en el apartado 6: escritas como `AAAA-MM-DD`, las fechas se ordenan bien comparadas como texto.
 - `validar_salida()` devuelve los errores con la clave de su campo. Si un campo tiene dos reglas (la fecha), se queda con el primer fallo de ese campo.
+
+`fecha_valida()` se puede probar sola, desde el terminal, antes de ponerla en un formulario:
+
+```php
+<?php
+declare(strict_types=1);
+// fechas.php — fecha_valida(), sola, con tres fechas: una buena, una que no existe y una mal escrita
+require __DIR__ . '/club.php';
+
+foreach (['2027-02-14', '2027-02-30', '14/02/2027'] as $fecha) {
+    echo str_pad($fecha, 12), fecha_valida($fecha) ? 'válida' : 'NO válida', "\n";
+}
+```
+
+```
+$ php fechas.php
+2027-02-14  válida
+2027-02-30  NO válida
+14/02/2027  NO válida
+```
+
+La primera pasa las dos comprobaciones. La segunda tiene buena forma y no existe: la descarta `checkdate`. La tercera es una fecha de verdad, pero escrita de otra manera: la descarta el patrón, antes de llegar a `checkdate`.
 
 **Un parcial para el campo.** Etiqueta, control, valor y error son siempre las mismas cuatro cosas:
 
@@ -2191,7 +2234,13 @@ function atributos_salida(): array {
     </p>
 ```
 
-El `foreach` del `<input>` escribe los atributos que le lleguen, cada uno con su valor. El guion es el de un formulario que se envía a sí mismo, con la puerta de la UD3 y `render_pagina()` al final:
+El `foreach` del `<input>` escribe los atributos que le lleguen, cada uno con su valor. Si `$atributos` es `['required' => 'required', 'minlength' => 3, 'maxlength' => 60]`, la etiqueta termina en ` required="required" minlength="3" maxlength="60"`. Y `$atributos ?? []` hace que, si no llega ninguno, el bucle recorra un array vacío y no escriba nada.
+
+El guion es el de un formulario que se envía a sí mismo, con la puerta de la UD3 y `render_pagina()` al final. Tiene tres recorridos posibles:
+
+1. **Se pide el formulario (GET).** El `if` no se cumple. Se pinta con `$datos` vacío y sin errores.
+2. **Se envía con errores (POST).** `leer_salida()` recoge lo enviado y `validar_salida()` devuelve errores. Como `$errores` no está vacío, no hay redirección: se llega al `render_pagina()` del final con lo que se envió y sus errores, y el formulario vuelve relleno.
+3. **Se envía bien (POST).** `$errores` es `[]`: se guarda el mensaje, se redirige y `exit` corta el guion. El `render_pagina()` no se ejecuta.
 
 ```php
 <?php
@@ -2268,7 +2317,19 @@ HTTP/1.1 403 Forbidden
 
 Déjalo con el nombre vacío, escribe 500 plazas y pulsa «Publicar». No sale ninguna petición. El navegador se para en el primer campo que no cumple y lo dice en un globo: «Completa este campo». Si rellenas el nombre, se para en las plazas: «El valor debe ser inferior o igual a 40». Es la mitad de la regla que le toca al navegador, y vuelve al final del apartado. Pero tiene una consecuencia para quien prueba: **desde el formulario no se puede enviar lo que el servidor tiene que rechazar**. Para probar la validación del servidor hay que saltarse el formulario, y este es el primer sitio de la unidad donde `curl` sigue haciendo falta.
 
-`curl` no tiene tu sesión del navegador: necesita la suya. Desde `ud4/`, crea un tarro de cookies entrando como monitora, como en la UD3. Hace falta también el token del formulario, que cambia en cada sesión. En vez de copiarlo a mano, guárdalo en una variable de la terminal: `TOKEN=$( … )` guarda lo que imprime la orden de dentro, el `grep -o` se queda con las 64 cifras del token y, desde entonces, `$TOKEN` lo escribe donde haga falta. El primer envío lleva dos errores, el nombre vacío y 500 plazas:
+`curl` no tiene tu sesión del navegador: necesita la suya. Desde `ud4/`, crea un tarro de cookies entrando como monitora, como en la UD3. Hace falta también el token del formulario, que cambia en cada sesión. En vez de copiarlo a mano, guárdalo en una variable de la terminal. Las tres órdenes, por piezas:
+
+| Pieza | Qué hace |
+|---|---|
+| `-s` | Sin barra de progreso: solo la respuesta |
+| `-c monitora.txt` | Guarda en ese fichero, el tarro, las cookies que lleguen |
+| `-b monitora.txt` | Envía las cookies del tarro: así `curl` es la monitora |
+| `-d "campo=valor"` | Envía ese campo por POST, como un formulario |
+| `TOKEN=$( … )` | Guarda en la variable `TOKEN` lo que imprime la orden de dentro |
+| `grep -o '[0-9a-f]\{64\}'` | Se queda solo con el trozo que coincide: 64 cifras hexadecimales seguidas, el token |
+| `$TOKEN` | Escribe el valor guardado donde haga falta |
+
+El primer envío lleva dos errores, el nombre vacío y 500 plazas:
 
 ```
 $ curl -s -c monitora.txt -b monitora.txt -d "usuario=elena.pueyo&clave=monitor2026" http://localhost:3000/ud4/login.php
@@ -2296,7 +2357,7 @@ $ curl -s -b monitora.txt -d "csrf=$TOKEN" -d "nombre=" -d "fecha=2027-02-14" -d
 
 *Captura 23 de la UD4. El envío con dos errores, hecho desde el navegador con `novalidate` en el formulario: cada mensaje junto a su campo, y lo demás, como se envió. `http://localhost:3000/ud4/publicar.php`*
 
-La fecha en su `value`, la dificultad con `selected` y la casilla con `checked`. El segundo envío es el que ningún formulario permite y `curl` sí: una dificultad que no está en el desplegable, una fecha que no existe y un nombre con comillas y ángulos.
+La fecha en su `value`, la dificultad con `selected` y la casilla con `checked`. El segundo envío es el que ningún formulario permite y `curl` sí: una dificultad que no está en el desplegable, una fecha que no existe y un nombre con comillas y ángulos. El nombre va con `--data-urlencode` en vez de `-d`: codifica el valor antes de enviarlo, que es lo que haría el navegador con esos caracteres.
 
 ```
 $ curl -s -b monitora.txt -d "csrf=$TOKEN" --data-urlencode 'nombre="><b>x' -d "fecha=2027-02-30" -d "dificultad=extrema" -d "plazas=20" http://localhost:3000/ud4/publicar.php | grep -E 'name="nombre"|class="error"'
@@ -2458,9 +2519,35 @@ function marco(string $titulo, string $activa, ?array $yo): array {
 }
 ```
 
+- `cargar_salidas()` añade a cada salida su `id`. Escribe en `$salidas[$i]` y no en `$s`, y no es un capricho: dentro de un `foreach`, `$s` es una **copia** de cada elemento, y lo que se le añada se pierde al acabar la vuelta. Lo demuestra `copia.php`, debajo de esta lista.
+- `?array $yo`, con la interrogación delante, es un tipo que admite dos cosas: un array o `null`. Es justo lo que vale `$yo`: los datos de quien ha entrado, o `null` si no ha entrado nadie.
 - `rol_de()` convierte «no ha entrado nadie» en un rol más, `visitante`, para que las plantillas no tengan que tratar el `null` como caso aparte.
 - `menu_para()` devuelve solo las entradas de ese rol. El layout ya no lleva la lista escrita: recorre el `$menu` que recibe (`foreach ($menu as $pagina => $texto)`).
 - `marco()` monta lo que pide el layout. Los guiones cambian su última línea por `marco('Calendario', 'calendario', $yo)` y dejan de repetir el array.
+
+```php
+<?php
+declare(strict_types=1);
+// copia.php — dentro de un foreach, la variable del bucle es una copia de cada elemento
+
+$salidas = [['nombre' => 'Ibón de Estanés'], ['nombre' => 'Peña Oroel']];
+
+foreach ($salidas as $i => $s) {
+    $s['id'] = $i;               // cambia la copia
+}
+echo 'Escribiendo en $s:           ', isset($salidas[1]['id']) ? 'la salida 1 tiene id' : 'la salida 1 NO tiene id', "\n";
+
+foreach ($salidas as $i => $s) {
+    $salidas[$i]['id'] = $i;     // cambia el array
+}
+echo 'Escribiendo en $salidas[$i]: ', isset($salidas[1]['id']) ? 'la salida 1 tiene id' : 'la salida 1 NO tiene id', "\n";
+```
+
+```
+$ php copia.php
+Escribiendo en $s:           la salida 1 NO tiene id
+Escribiendo en $salidas[$i]: la salida 1 tiene id
+```
 
 La tarjeta recibe el rol y, solo si quien mira es un socio, el token de su formulario:
 
@@ -2492,7 +2579,7 @@ La tarjeta recibe el rol y, solo si quien mira es un socio, el token de su formu
     </li>
 ```
 
-Los dos últimos bloques son los nuevos. El primero depende de quién mira (`$con_inscritos`). El segundo, de quién mira **y del dato**: un socio ve el botón si quedan plazas y una nota si no quedan; un visitante, un enlace para entrar; un monitor, nada. El mismo calendario pedido por cuatro personas:
+Los dos últimos bloques son los nuevos. El primero depende de quién mira (`$con_inscritos`). El segundo, de quién mira **y del dato**: un socio ve el botón si quedan plazas y una nota si no quedan; un visitante, un enlace para entrar; un monitor, nada. Las tres condiciones forman una cadena `if` … `elseif` … `elseif`: se comprueban en orden y solo se pinta la primera que se cumple. `($rol ?? '')` es el valor por defecto de siempre: si a la tarjeta no le pasan el rol, vale un texto vacío, ninguna condición se cumple y no se pinta ningún bloque. El mismo calendario pedido por cuatro personas:
 
 ![Captura de Chrome: el calendario sin sesión; el menú solo tiene «Calendario», y cada tarjeta con plazas lleva el enlace «Entra para inscribirte»](figuras/ud4-cap-25-calendario-visitante.png)
 
@@ -2529,7 +2616,7 @@ No admite más inscripciones.
 |---|---|---|
 | `/ud4/calendario.php` | `name="salida" value="1"` | 0 |
 
-Pero una petición no necesita botón. Es otro envío que la página no deja hacer, y otra vez toca `curl`, con el tarro y el token de la socia (la receta del apartado 7). La salida 1 es Peña Oroel:
+Pero una petición no necesita botón. Es otro envío que la página no deja hacer, y otra vez toca `curl`, con el tarro y el token de la socia (la receta del apartado 7). Aquí la orden del token termina en `| head -n 1`: la página de la socia lleva un formulario por tarjeta, todos con el mismo token, y `head -n 1` se queda con la primera línea. La salida 1 es Peña Oroel:
 
 ```
 $ curl -s -c socia.txt -b socia.txt -d "usuario=lucia.ramos&clave=ibones2026" http://localhost:3000/ud4/login.php
@@ -2674,7 +2761,7 @@ view-source:http://localhost:3000/ud4/calendario.php?dificultad=alta&fragmento=1
 | `calendario.php?dificultad=alta&fragmento=1` | 879 bytes |
 | `calendario.php?dificultad=alta` | 2057 bytes |
 
-Sin `<html>`, con las cuatro tarjetas y con menos de la mitad de bytes que la página. Y no es «parecido» al trozo de la página: es ese trozo.
+Sin `<html>`, con las cuatro tarjetas y con menos de la mitad de bytes que la página: 879 ÷ 2.057 = 0,43. Y no es «parecido» al trozo de la página: es ese trozo.
 
 Comparar dos respuestas línea a línea no es trabajo de un navegador: se guardan con `curl` y se comparan con `diff`, desde `ud4/`.
 
@@ -2687,7 +2774,7 @@ $ diff fragmento.html pagina.html | grep -c '^>'
 41
 ```
 
-`diff` compara dos ficheros línea a línea. Las líneas que empiezan por `<` solo están en el primero: ninguna. Todo el fragmento está, en el mismo orden, dentro de la página.
+`diff` compara dos ficheros línea a línea. Las líneas que empiezan por `<` solo están en el primero: ninguna. Las que empiezan por `>` solo están en el segundo: 41, que son las del layout y el resto de la página alrededor de la lista. Todo el fragmento está, en el mismo orden, dentro de la página.
 
 Quien pide el fragmento es un JavaScript que **se te da escrito**. No se evalúa ni hay que modificarlo:
 
@@ -2857,6 +2944,8 @@ plantillas/layout.php:22:<?= $contenido
 $ grep -rl "<!doctype" plantillas/
 plantillas/layout.php
 ```
+
+La primera búsqueda es nueva. Su patrón son cuatro alternativas separadas por `|`, «o»: una superglobal (`\$_` seguido de uno de esos cinco nombres), las palabras `require` o `include`, con su `_once` opcional, `filter_var` y `header(`. Al final, `wc -l` cuenta las líneas que han salido.
 
 Cero líneas con superglobales, cargas de ficheros, validaciones o cabeceras; una sola impresión sin `e()`, la del hueco; y un solo `<!doctype`.
 
