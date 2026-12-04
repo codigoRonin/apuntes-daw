@@ -3829,7 +3829,7 @@ Un fichero. El bloque enseña las tres primeras líneas de las quince que salen.
 
 Has escrito un framework. Es pequeño, le faltan cien cosas y no debes usarlo en producción, pero tiene las mismas piezas que los que se usan en las empresas, y por eso ahora puedes leerlos. Este apartado es de **lectura**: no se instala ni se ejecuta nada. Usar un framework de verdad llega al final del curso, con Laravel, cuando haya base de datos.
 
-**Qué es un framework MVC.** Es una aplicación a medio hacer: trae escritas la entrada única, el enrutador, la clase base de los controladores, el motor de vistas, la configuración, la sesión y el acceso a datos, y tú escribes lo que es de tu negocio en los huecos que deja. La diferencia con una librería es quién llama a quién: a una librería la llamas tú; un framework **te llama a ti**, como tu `aplicacion.php` llama a tus acciones.
+**Qué es un framework MVC.** Es una aplicación a medio hacer. Trae escritas las piezas que son iguales en todas: la entrada única, el enrutador, la clase base de los controladores, el motor de vistas, la configuración, la sesión y el acceso a datos. Tú escribes lo que es de tu negocio, en los huecos que deja. La diferencia con una librería es quién llama a quién: a una librería la llamas tú; un framework **te llama a ti**, como tu `aplicacion.php` llama a tus acciones.
 
 **Ejemplo trabajado: el calendario, en Laravel.** Cuatro ficheros de un proyecto Laravel que hiciera lo mismo que tu ruta `/salidas`. Léelos con tu aplicación al lado.
 
@@ -3893,6 +3893,15 @@ class Salida extends Model
 @endsection
 ```
 
+**Cómo se leen.** Fichero a fichero, y siempre contra el tuyo.
+
+- **`routes/web.php`** es tu `rutas.php`. `Route::get(…)` es tu `$enrutador->get(…)`. `Route` es una clase del framework, y sus métodos se llaman con `::`, sin crear ningún objeto, como `ReglasSalida::validar()`. El destino es la misma pareja que usas tú: la clase del controlador y el nombre de la acción. El parámetro de la dirección va entre llaves, `{salida}`. Y `->middleware('auth')`, al final de la tercera ruta, es su puerta. Un *middleware* es una comprobación que se ejecuta antes de la acción, y `auth` exige haber entrado.
+- **`SalidaController.php`** hereda de `Controller`, la clase base del framework. La acción `index()` no lee `$_GET`: recibe la petición como un objeto, `$request`, y le pide el parámetro con `$request->query('dificultad', …)`. De su segundo argumento se ocupa el E31. La sentencia de tres líneas que sigue es una consulta a la base de datos, escrita con métodos encadenados: `where()` filtra, `orderBy()` ordena y `paginate(5)` corta de cinco en cinco. `view('salidas.index', […])` es tu `$this->vista(…)`: elige la vista y le pasa sus datos.
+- **`Salida.php`** hereda de `Model`, la clase de Eloquent, que es la parte de Laravel que habla con la base de datos. No declara propiedades ni constructor: sus datos son las columnas de su tabla. `libres()` es un método escrito a mano, como el de tu clase.
+- **`index.blade.php`** es una plantilla de Blade, el motor del apartado 5 de la UD4. `{{ … }}` imprime escapando, como tu `<?= e(…) ?>`. `@extends('layouts.club')` dice en qué layout va, y entre `@section('contenido')` y `@endsection` está lo que rellena su hueco. `@foreach` es un `foreach`. `{{ $salidas->links() }}` pinta los enlaces de las páginas: es tu `Paginador`.
+
+La tabla lo resume, pieza a pieza:
+
 | En tu aplicación | En Laravel | Qué hace el framework por ti |
 |---|---|---|
 | `publico/index.php` y `aplicacion.php` | `public/index.php` y el arranque del framework | Está escrito; no se toca |
@@ -3906,9 +3915,9 @@ class Salida extends Model
 | `config/config.php` y el fichero local | `config/` y el fichero `.env` | El mismo reparto: lo general se sube, lo de cada equipo no |
 | `pruebas/probar.php` | Las pruebas con PHPUnit y `php artisan test` | Un ejecutor, con informes |
 
-No hay nada en la columna del centro que no puedas explicar con la de la izquierda. Los demás frameworks de PHP, como Symfony, y los de otros lenguajes reparten igual; cambian los nombres. En Symfony, por ejemplo, la ruta se escribe encima de la acción, como un atributo, en lugar de en un fichero aparte.
+No hay nada en la columna del centro que no puedas explicar con la de la izquierda. Dos nombres de la última fila: PHPUnit es la herramienta de pruebas más usada en PHP, y `php artisan` es el programa de terminal de Laravel. Los demás frameworks de PHP, como Symfony, y los de otros lenguajes reparten igual; cambian los nombres.
 
-**Lo que se analiza al elegir.** Un framework ahorra escribir y probar lo que es igual en todas las aplicaciones, y da a un equipo una forma común de trabajar: cualquiera que llegue sabe dónde está cada cosa. A cambio pide aprender sus convenciones, aceptar sus decisiones y seguir sus versiones. Para la web del club, tu MVC basta. Para una aplicación con base de datos, varios desarrolladores y años por delante, no usar uno es reescribirlo peor. Es el análisis de la UD1, que ahora puedes hacer con criterio.
+**Lo que se analiza al elegir.** Un framework ahorra escribir y probar lo que es igual en todas las aplicaciones, y da a un equipo una forma común de trabajar: cualquiera que llegue sabe dónde está cada cosa. A cambio pide aprender sus convenciones, aceptar sus decisiones y seguir sus versiones. Para la web del club, tu MVC basta. Para una aplicación con base de datos, varios desarrolladores y años por delante, no usar uno es reescribirlo peor. Es el análisis del apartado 7 de la UD1, con su rúbrica, que ahora puedes hacer con criterio.
 
 **Dos diferencias que conviene ver.** En el modelo de Laravel de arriba, `Salida` hereda de una clase que sabe de bases de datos: la entidad y su almacén son la misma clase. Tú los separaste con una interfaz. Las dos formas existen y tienen nombre (la de Eloquent se llama *Active Record*); la tuya cuesta más código y deja probar las reglas sin base de datos. Y en ese controlador, el filtro y el orden están escritos en la acción: un framework no impide poner la lógica en el sitio equivocado. La separación la haces tú.
 
@@ -3923,6 +3932,12 @@ No hay nada en la columna del centro que no puedas explicar con la de la izquier
 | Estrategia | Un `if` por cada variante de un comportamiento | Dos registros intercambiables tras un mismo contrato |
 | Método fábrica | Construir un objeto de varias maneras, con un nombre que lo diga | `Formulario::desdeDefinicion()`, `Config::desdeFicheros()` |
 | Compuesto | Tratar igual una pieza y un conjunto de piezas | `Formulario`, un control hecho de controles |
+
+Cuatro de los siete ya tenían nombre en la unidad. Los otros tres salen aquí por primera vez, así que van en una frase cada uno:
+
+- **Estrategia.** Varias maneras de hacer lo mismo, cada una en su clase, detrás de un contrato común. Quien las usa no pregunta cuál le ha tocado. `Inscripciones` llama a `apuntar()`, y le da igual que el registro sea el de la sesión o el de memoria.
+- **Método fábrica.** Un método `static` que construye el objeto por ti, y cuyo nombre dice a partir de qué: `desdeFicheros()`, `desdeDefinicion()`. El constructor sigue ahí, para quien ya tiene las piezas hechas.
+- **Compuesto.** Un objeto que contiene otros de su mismo tipo y se usa igual que uno solo. `Formulario` es un `Control` hecho de controles. Quien llama a `pintar()` no nota la diferencia.
 
 **Cuándo no.** Un patrón añade clases, y cada clase es algo más que leer. Se aplica cuando el problema que resuelve **ya ha aparecido**, no por si acaso. Hay uno famoso que has evitado a propósito, el *Singleton*: una clase de la que solo puede existir un objeto, accesible desde cualquier sitio. Es tentador para la configuración o la sesión, y es una variable global con otro nombre: cualquier clase la usa sin declararlo, y deja de poderse probar con otra. Tú has creado un solo `Config` y lo has **entregado** a quien lo necesita.
 
@@ -4025,6 +4040,8 @@ exit($fallos === 0 ? 0 : 1);
 
 `comprobar()` recibe una frase y una condición. `lanza()` responde si una función lanza una excepción de la clase que se espera: las pruebas de lo que **no** debe poder hacerse importan tanto como las otras. `global` deja que la función use dos variables del guion; es la única vez en la unidad, y solo porque es un guion de pruebas. La última línea termina el programa con un código distinto de cero si algo ha fallado, que es como un programa avisa a otro.
 
+Tres piezas de `lanza()`. Su segundo parámetro es de tipo `callable`: algo que se puede llamar, y aquí siempre es una función `fn`. Dentro la llama, con `$funcion()`. Si no lanza nada, devuelve `false`. Si lanza algo, el `catch (Throwable $e)` lo recoge, sea lo que sea, y `$e instanceof $clase` pregunta si es de la clase que se esperaba. El nombre de esa clase llega en una variable.
+
 ```
 $ php pruebas/probar.php
 Salida
@@ -4054,15 +4071,39 @@ Reglas de publicar y rutas
 19 comprobaciones, 0 fallos
 ```
 
+Se ejecuta desde `ud5/`. Diecinueve comprobaciones en cuatro grupos: 6 + 4 + 4 + 5. Lee una de cada clase.
+
+- «con 3 plazas y 2 inscritos queda 1 libre» comprueba un valor: 3 − 2 = 1.
+- «inscribir en una completa lanza SalidaCompleta» comprueba que algo **no** se puede hacer.
+- «sin filtros devuelve las tres, por fecha» compara una lista entera. `array_map()` aplica una función a cada elemento de un array y devuelve los resultados: aquí cambia cada salida por su identificador. Las tres salidas de prueba son del 7 de febrero, del 17 de enero y del 24 de enero. Por fecha quedan la 2, la 3 y la 1.
+
+Y la prueba de que una prueba sirve es verla fallar. En `Salida::estaCompleta()`, cambia `<= 0` por `< 0` y vuelve a ejecutar. La primera orden se queda con las líneas que fallan y con la última; la segunda pregunta con qué código terminó el programa:
+
+```
+$ php pruebas/probar.php | grep -E 'FALLA|comprobaciones'
+  FALLA  tras inscribir a una persona está completa
+  FALLA  inscribir en una completa lanza SalidaCompleta
+  FALLA  y no cambia los inscritos
+  FALLA  la última plaza se ha ocupado
+19 comprobaciones, 4 fallos
+
+$ php pruebas/probar.php > /dev/null; echo $?
+1
+```
+
+Un signo cambiado, y lo notan cuatro comprobaciones. Tres son del grupo de `Salida`. La cuarta es del grupo de las inscripciones, que usan esa misma regla sin tenerla escrita. `echo $?` enseña el código con el que terminó la última orden: `1`, porque ha habido fallos. Deshaz el cambio y repite: `0 fallos`, y el código vuelve a ser `0`.
+
 **Qué se prueba.** Lo que tiene reglas: el modelo entero y la tabla de rutas. Cada regla, por sus bordes: la última plaza y la siguiente, la fecha que no existe, el nombre con una letra de menos. Fíjate en cómo están escritos los datos de prueba: los crea la propia prueba, en memoria, con los valores justos para que el caso sea evidente. Una prueba que depende del fichero de datos real se rompe el día que alguien publica una salida.
 
 **Lo que no cubren.** Los controladores y las vistas se siguen comprobando en el navegador, con la lista del apartado 10. Por eso importa que sean delgados: cuanto menos hagan, menos queda sin prueba automática.
 
 **Error típico: la prueba que no puede fallar.** Una comprobación como `comprobar('inscribe bien', true)`, o una que compara un valor consigo mismo, sale siempre «bien» y no prueba nada. Antes de fiarte de una prueba nueva, **hazla fallar**: rompe a propósito la regla que comprueba y mira si lo dice.
 
-**Documentar: tres sitios.** El primero es el propio código: nombres que digan lo que hacen y tipos en parámetros y retornos, que ya son documentación que PHP comprueba. El segundo son los comentarios **PHPDoc**, los que empiezan por `/**` encima de una clase o un método. Llevan una frase y, cuando hace falta, etiquetas: `@param` y `@return` para lo que los tipos no alcanzan a decir (qué hay dentro de un array), y `@throws` para las excepciones. Vuelve a `Inscripciones::inscribir()`: su comentario dice qué hace, qué devuelve y las tres maneras en que puede negarse. VS Code enseña ese texto al pasar el ratón por cualquier llamada. Lo que un comentario **no** debe hacer es repetir el código (`// suma uno`): dice el porqué, o lo que no se ve.
+**Documentar: tres sitios.**
 
-El tercero es el `README.md` de la aplicación: para qué sirve, cómo se arranca, cómo se configura y qué direcciones atiende. Esa última parte no se escribe a mano: es la salida de `tabla.php`, que no puede quedarse anticuada porque sale de la misma tabla que usa la aplicación.
+- **El propio código.** Nombres que digan lo que hacen, y tipos en parámetros y retornos, que ya son documentación que PHP comprueba.
+- **Los comentarios PHPDoc**, los que empiezan por `/**` encima de una clase o un método. Llevan una frase y, cuando hace falta, etiquetas: `@param` y `@return` para lo que los tipos no alcanzan a decir (qué hay dentro de un array), y `@throws` para las excepciones. Vuelve a `Inscripciones::inscribir()`: su comentario dice qué hace, qué devuelve y las tres maneras en que puede negarse. VS Code enseña ese texto al pasar el ratón por cualquier llamada. Lo que un comentario **no** debe hacer es repetir el código (`// suma uno`): dice el porqué, o lo que no se ve.
+- **El `README.md` de la aplicación.** Para qué sirve, cómo se arranca, cómo se configura y qué direcciones atiende. Esa última parte no se escribe a mano: es la salida de `tabla.php`, que no puede quedarse anticuada porque sale de la misma tabla que usa la aplicación.
 
 **Cómo se comprueba.** Las pruebas, haciéndolas fallar una vez. La documentación, dándole la carpeta a un compañero: si arranca la aplicación con el `README.md` y sin preguntarte, sirve.
 
@@ -4076,19 +4117,9 @@ El tercero es el `README.md` de la aplicación: para qué sirve, cómo se arranc
 
 ## Apartado 13. Errores frecuentes
 
-Los seis errores de este apartado dicen dónde mirar si se lee su primera línea entera. Las trazas son las del terminal o las de la página, con los errores a la vista.
+Los seis errores de este apartado dicen dónde mirar si se lee su primera línea entera. Las trazas son las del terminal o las de la página, con los errores a la vista. Tres de los seis ya los conoces: aquí solo se recuerdan, con el apartado donde están explicados. Los guiones de `errores/` no están impresos: provocar cada error es el E37.
 
-**Error 1.** **`Class "…" not found`, con un nombre que casi es el bueno.** Una letra de más en el `use` o en el `namespace`:
-
-```
-$ php errores/espacio.php
-Fatal error: Uncaught Error: Class "Club\Modelos\Salida" not found in /ruta/errores/espacio.php:8
-Stack trace:
-#0 {main}
-  thrown in /ruta/errores/espacio.php on line 8
-```
-
-El mensaje da el nombre completo que PHP ha buscado. Compáralo letra a letra con la ruta del fichero: aquí busca en `Modelos`, y la carpeta es `Modelo`. Si el nombre es correcto y falla solo fuera de tu equipo, son las mayúsculas del nombre del fichero (apartado 3).
+**Error 1.** **`Class "…" not found`, con un nombre que casi es el bueno.** Es el error del apartado 3, con sus tres causas. Compara letra a letra el nombre que da el mensaje con la ruta del fichero.
 
 **Error 2.** **`Too few arguments` al crear un controlador.** Una clase nueva que nadie ha enseñado a fabricar, o un constructor al que le has añadido una pieza:
 
@@ -4103,17 +4134,7 @@ Stack trace:
 
 El mensaje dice cuántos argumentos han llegado y cuántos se esperaban. El arreglo está en las fábricas de `aplicacion.php`, no en el controlador.
 
-**Error 3.** **`Call to protected method`, o `Cannot access private property`.** Algo de fuera quiere usar lo que una clase guarda para sí:
-
-```
-$ php errores/protegido.php
-Fatal error: Uncaught Error: Call to protected method Club\Nucleo\Controlador::redirigir() from global scope in /ruta/errores/protegido.php:11
-Stack trace:
-#0 {main}
-  thrown in /ruta/errores/protegido.php on line 11
-```
-
-Casi nunca se arregla haciéndolo público. Pregúntate por qué lo necesita quien lo pide: suele faltar un método que haga ese trabajo dentro de la clase.
+**Error 3.** **`Call to protected method`, o `Cannot access private property`.** Son los intentos del apartado 2. Casi nunca se arregla haciéndolo público: suele faltar un método que haga ese trabajo dentro de la clase.
 
 **Error 4.** **`Cannot instantiate abstract class`.** Se ha puesto en la tabla de rutas, o en una fábrica, la clase base en lugar de una de sus hijas:
 
@@ -4125,6 +4146,8 @@ Stack trace:
   thrown in /ruta/errores/abstracta.php on line 10
 ```
 
+`abstract` es la palabra del apartado 5: de la clase base no se crean objetos. El mensaje da su nombre completo, y el fichero y la línea donde alguien escribió ese `new`. Ahí tiene que ir una de sus hijas.
+
 **Error 5.** **`headers already sent`: algo se ha impreso antes de redirigir.** Un `echo` de depuración olvidado en una acción, o un espacio antes de `<?php` en un fichero de clase:
 
 ```
@@ -4135,7 +4158,7 @@ Warning:  Cannot modify header information - headers already sent by (output sta
 
 El aviso dice **dónde empezó la salida**: fichero y línea. La redirección no se ha hecho, y el visitante se queda en una página a medias. Es otra razón para la norma del apartado 5: un controlador no imprime; devuelve.
 
-**Error 6.** **La página que funciona en `/salidas` y pierde los estilos y los enlaces en `/salidas/2`.** No hay traza. Es una dirección relativa (apartado 5). Se encuentra en la pestaña Red: una fila en rojo, con un `404` y una dirección que no has escrito tú. Toda dirección interna empieza por `/`.
+**Error 6.** **La página que funciona en `/salidas` y pierde los estilos y los enlaces en `/salidas/2`.** Es el enlace relativo del apartado 5. No hay traza: se ve en la pestaña Red, y se arregla empezando la dirección por `/`.
 
 **Ejercicio del apartado.**
 
@@ -4147,9 +4170,23 @@ El aviso dice **dónde empezó la salida**: fichero y línea. La redirección no
 
 Puedes usar un asistente de IA en esta unidad con la regla del módulo: **el uso se declara en el `DECISIONES.md` de cada entrega**, y lo que entregas lo defiendes.
 
-- **Usos razonables aquí**: pedir otra explicación de una idea que se resista (por qué depender de una interfaz, qué gana un objeto que valida en su constructor); que te proponga casos difíciles para tus pruebas; que te ayude a leer una traza del apartado 13; o que te traduzca una pieza tuya a un framework para compararlas, sabiendo que aquí no vas a ejecutar esa traducción.
-- **Lo que debes verificar siempre**: **ejecuta** todo lo que te dé, pásale tus pruebas y las búsquedas de la lista de comprobación. Un asistente tiende a darte el código de un framework, porque es el que más ha visto: busca funciones y clases que **no existen en tu proyecto** (`view()`, `request()`, `Route::`, `$this->render()`), `use` de espacios de nombres que no son los tuyos y piezas que piden Composer. Vigila también lo contrario de esta unidad: reglas escritas en el controlador «para simplificar», `$_SESSION` usado directamente, un *Singleton* para la configuración, o funciones de extensiones que el aula no tiene. Lo que afirme sobre un framework, contrástalo con su documentación oficial (apartado 16): es evidencia con caducidad.
-- **Lo que se te pedirá defender**: la actividad evaluativa se defiende. Tendrás que explicar **por dónde pasa una petición** desde que llega a `index.php` hasta que sale la respuesta, en qué clase vive una regla concreta y por qué ahí, qué habría que tocar para cambiar dónde se guardan los datos, y qué contesta tu aplicación a una dirección escrita a mano con otro perfil. Si el reparto lo hizo un asistente y no sabes por qué un controlador recibe una interfaz, la defensa lo descubre en la primera pregunta.
+- **Usos razonables aquí**:
+    - Pedir otra explicación de una idea que se resista: por qué depender de una interfaz, o qué gana un objeto que valida en su constructor.
+    - Que te proponga casos difíciles para tus pruebas.
+    - Que te ayude a leer una traza del apartado 13.
+    - Que te traduzca una pieza tuya a un framework para compararlas, sabiendo que aquí no vas a ejecutar esa traducción.
+- **Lo que debes verificar siempre**:
+    - **Ejecuta** todo lo que te dé, pásale tus pruebas y las búsquedas de la lista de comprobación.
+    - Un asistente tiende a darte el código de un framework, porque es el que más ha visto. Busca funciones y clases que **no existen en tu proyecto** (`view()`, `request()`, `Route::`, `$this->render()`), `use` de espacios de nombres que no son los tuyos y piezas que piden Composer.
+    - Vigila también lo contrario de esta unidad: reglas escritas en el controlador «para simplificar», `$_SESSION` usado directamente, un *Singleton* para la configuración, o funciones de extensiones que el aula no tiene.
+    - Lo que afirme sobre un framework, contrástalo con su documentación oficial (apartado 16): es evidencia con caducidad.
+- **Lo que se te pedirá defender**: la actividad evaluativa se defiende. Tendrás que explicar cuatro cosas:
+    - **Por dónde pasa una petición**, desde que llega a `index.php` hasta que sale la respuesta.
+    - En qué clase vive una regla concreta, y por qué ahí.
+    - Qué habría que tocar para cambiar dónde se guardan los datos.
+    - Qué contesta tu aplicación a una dirección escrita a mano con otro perfil.
+
+    Si el reparto lo hizo un asistente y no sabes por qué un controlador recibe una interfaz, la defensa lo descubre en la primera pregunta.
 
 <div style="page-break-before: always;"></div>
 
