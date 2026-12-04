@@ -976,11 +976,17 @@ Tres cosas que son norma de la unidad.
 
 ## Apartado 4. Árboles de decisión: clasificar
 
-La segunda pregunta del portal es de clasificación: ¿este anuncio se alquilará en treinta días o menos? La respuesta no es un número sino una de dos categorías, `alquilada_rapido` vale «sí» o «no», y el algoritmo con el que la abordas es el **árbol de decisión**: una cadena de preguntas sobre las columnas — ¿es un piso? ¿está nuevo? ¿tiene más de dieciocho años? — que termina en una clase. Es el modelo más fácil de leer que existe, y por eso es el mejor para aprender a **juzgar** un clasificador, que es lo que este apartado enseña de verdad.
+La segunda pregunta del portal es de clasificación: ¿este anuncio se alquilará en treinta días o menos? La respuesta no es un número sino una de dos categorías, `alquilada_rapido` vale «sí» o «no», y el algoritmo con el que la abordas es el **árbol de decisión**: una cadena de preguntas sobre las columnas — ¿es un piso? ¿está nuevo? ¿tiene más de dieciocho años? — que termina en una clase. Es el modelo más fácil de leer que existe, y por eso es el mejor para aprender a **juzgar** un clasificador, que es lo que este apartado enseña de verdad. Un **clasificador** es un modelo que responde una categoría.
 
 ### Apartado 4.1. Cómo decide un árbol y cómo se lee
 
-El pipeline es el del apartado 2.4 con tres cambios: el objetivo es la categoría, el estimador es `DecisionTreeClassifier`, y entre las características entra `precio_mes` — el precio al que se publicó el anuncio existe cuando hay que predecir, así que es entrada legítima. `max_depth=4` limita a cuatro el número de preguntas encadenadas; en el apartado 5 verás por qué ese límite no es cosmético.
+El pipeline es el del apartado 2.4 con tres cambios:
+
+- El objetivo es la categoría, `alquilada_rapido`.
+- El estimador es `DecisionTreeClassifier`, el árbol de decisión para clasificar.
+- Entre las características entra `precio_mes` — el precio al que se publicó el anuncio existe cuando hay que predecir, así que es entrada legítima.
+
+`max_depth=4` limita a cuatro el número de preguntas encadenadas; en el apartado 5 verás por qué ese límite no es cosmético.
 
 ```python
 import pandas as pd
@@ -1034,11 +1040,39 @@ print(arbol.named_steps["clf"].classes_)
 ['no' 'sí']
 ```
 
-`export_text` imprime el árbol como texto; con `max_depth=2` se ven los dos primeros niveles y las ramas más profundas aparecen truncadas, que es lo sensato con veintiún nodos. Se lee de arriba abajo, cada sangría es una pregunta más.
+**Lo nuevo del código.** El bloque empieza de cero. La carga, las dos listas y el pipeline son los de los apartados 2.1 y 2.4.
 
-**Cómo elige cada pregunta.** En cada paso el árbol prueba todas las preguntas posibles — cada columna, cada punto de corte — y se queda con la que deja a cada lado los grupos más **puros**, es decir, más de una sola clase. Al empezar tiene 83 «no» y 157 «sí» mezclados; la pregunta ganadora, `estado_nuevo`, aparta a un lado 26 anuncios de los que 21 son «no», y deja al otro 214 de los que 152 son «sí». Después repite lo mismo dentro de cada lado, hasta la profundidad que le dejes. Cuando ya no pregunta más, queda una **hoja**, y la hoja responde la clase que más filas tiene: eso es el `class:` de cada línea. La medida de pureza que usa por defecto se llama *gini*; existe otra, *entropy*, y se elige con el hiperparámetro `criterion`.
+- `numericas` tiene ahora seis nombres: se añade `precio_mes`. Con las seis categóricas son doce características.
+- `y = v["alquilada_rapido"]` es el objetivo: una columna de «sí» y «no». Se queda en texto: lo que tiene que ser numérico son las características, no el objetivo de un clasificador.
+- `stratify=y` hace que entrenamiento y prueba conserven la proporción de «sí» y «no» (apartado 2.3).
+- `DecisionTreeClassifier(max_depth=4, random_state=26)` crea el árbol. `random_state` fija el azar con el que desempata cuando dos preguntas son igual de buenas. El paso se llama `"clf"`, de clasificador.
+- `arbol.score(...)`, en un clasificador, no devuelve R². Devuelve la **exactitud**: la fracción de anuncios en los que acierta la clase.
+- `export_text(...)` imprime el árbol como texto. Recibe el árbol ya entrenado, `named_steps["clf"]`, y los nombres de las columnas, para escribir `cat__estado_nuevo` en vez de un número de columna. `decimals=0` escribe los cortes sin decimales y `show_weights=True` añade a cada respuesta final cuántas filas de cada clase la sostienen.
+- `classes_` son las clases en el orden en que el árbol las guarda: primero «no», después «sí».
 
-La raíz pregunta por `estado_nuevo`: para las columnas codificadas, `<= 0` significa «no es de ese estado» y `> 0` «sí lo es». Los `weights` son las filas de entrenamiento de cada clase que llegan a la hoja, en el orden de `classes_` (primero «no», luego «sí»): la hoja `[16, 0]` dice que las dieciséis viviendas nuevas que no son casas se alquilaron **todas** despacio, y la hoja `[0, 15]` que los quince pisos a reformar se alquilaron **todos** rápido. Son dos reglas limpias — lo nuevo se publica caro y tarda; lo barato vuela —, y tienen sentido para el portal. Hay una tercera, escondida en una rama truncada: de las 63 casas y adosados que no son nuevos ni reformados y no están en Uncastillo, 62 se alquilaron rápido.
+**La salida.** La primera línea son dos exactitudes. En entrenamiento, 0,808: acierta 194 de 240. En prueba, 0,775: acierta 62 de 80. La que vale es la segunda, como en el apartado 3.
+
+Después viene el árbol. Cada punto del árbol es un **nodo**: una pregunta o una respuesta final. El primero, arriba del todo, es la **raíz**. Una respuesta final es una **hoja**, y es la línea que lleva `weights`.
+
+`export_text` imprime el árbol como texto; con `max_depth=2` se ven los dos primeros niveles por debajo de la raíz, y las ramas más profundas aparecen truncadas, que es lo sensato con veintiún nodos: diez preguntas y once hojas (`arbol.named_steps["clf"].tree_.node_count` da el 21). `truncated branch of depth 2` quiere decir «por aquí el árbol sigue dos preguntas más, que no se imprimen». Se lee de arriba abajo, cada sangría es una pregunta más. Cada pregunta sale dos veces: una con `<=`, para las filas que la cumplen, y otra con `>`, para las que no.
+
+Sigue un camino con el dedo. `cat__estado_nuevo > 0`: la vivienda es nueva. Dentro, `cat__tipo_casa <= 0`: no es una casa. Y ahí acaba: `weights: [16, 0] class: no`. A un anuncio nuevo que no sea una casa, el árbol le responde «no». Así predice siempre: baja por las preguntas hasta una hoja y responde lo que diga la hoja.
+
+**Cómo elige cada pregunta.** Una pregunta es siempre una columna y un **punto de corte**, el valor que separa las filas en dos lados: «¿la antigüedad es 18 o menos?». En cada paso el árbol prueba todas las preguntas posibles — cada columna, cada punto de corte — y se queda con la que deja a cada lado los grupos más **puros**, es decir, más de una sola clase. Al empezar tiene 83 «no» y 157 «sí» mezclados; la pregunta ganadora, `estado_nuevo`, aparta a un lado 26 anuncios de los que 21 son «no», y deja al otro 214 de los que 152 son «sí»:
+
+| Grupo | Filas | «no» | «sí» | Clase que más hay |
+|---|---|---|---|---|
+| Todo el entrenamiento | 240 | 83 | 157 | «sí»: 157 ÷ 240 = 65 % |
+| Estado nuevo | 26 | 21 | 5 | «no»: 21 ÷ 26 = 81 % |
+| El resto | 214 | 62 | 152 | «sí»: 152 ÷ 214 = 71 % |
+
+Los dos grupos están menos mezclados que el montón de partida: eso es ganar pureza. Después repite lo mismo dentro de cada lado, hasta la profundidad que le dejes. Cuando ya no pregunta más, queda una hoja, y la hoja responde la clase que más filas tiene: eso es el `class:` de cada línea.
+
+La medida de pureza que usa por defecto se llama *gini*: vale 0 cuando en el grupo hay una sola clase y sube cuanto más mezclado está. Existe otra, *entropy*, y se elige con el hiperparámetro `criterion`. No hace falta calcular ninguna de las dos: basta con saber qué premian.
+
+**Cómo se leen las líneas.** La raíz pregunta por `estado_nuevo`: para las columnas codificadas, que solo valen 0 o 1, `<= 0` significa «no es de ese estado» y `> 0` «sí lo es». En las numéricas el corte es un número de verdad: `num__antiguedad_anios <= 18` es «tiene dieciocho años o menos». Y como `tipo` tiene tres valores, `cat__tipo_piso <= 0` es «no es un piso»: es una casa o un adosado.
+
+Los `weights` son las filas de entrenamiento de cada clase que llegan a la hoja, en el orden de `classes_` (primero «no», luego «sí»). La hoja `[16, 0]` dice que las dieciséis viviendas nuevas que no son casas se alquilaron **todas** despacio. La hoja `[0, 15]` dice que los quince pisos a reformar se alquilaron **todos** rápido. Son dos reglas limpias — lo nuevo se publica caro y tarda; lo barato vuela —, y tienen sentido para el portal. Hay una tercera, escondida en una rama truncada: de las 63 casas y adosados que no son nuevos ni reformados y no están en Uncastillo, 62 se alquilaron rápido. La verás si imprimes el árbol entero, quitando `max_depth=2` de `export_text`.
 
 ![Dos primeros niveles del árbol de decisión de profundidad 4: cada nodo muestra la pregunta, las filas que llegan y el reparto entre «no» y «sí»](figuras/ud3-fig03-arbol-decision.png)
 
@@ -1056,13 +1090,30 @@ plot_tree(arbol.named_steps["clf"], feature_names=nombres, class_names=list(arbo
 fig.savefig("figuras/arbol_decision.png", dpi=150)
 ```
 
+**Lo nuevo del código.** La figura se crea y se guarda como en el apartado 3.3. Lo nuevo es `plot_tree`:
+
+- Recibe el árbol entrenado y los nombres de las columnas, igual que `export_text`.
+- `class_names` son los nombres de las clases, para que cada nodo escriba `class = no` o `class = sí`.
+- `max_depth=2` dibuja los mismos niveles que el texto. `impurity=False` quita de cada nodo el valor de *gini*. `fontsize` es el tamaño de la letra y `ax=ax` dice en qué ejes se pinta.
+
+En cada nodo de la figura, `samples` son las filas que llegan, `value` cuántas son de cada clase y `class` la que más hay.
+
 Dos diferencias con el texto impreso. La figura escribe el corte tal como es, `<= 0.5`, donde `export_text` con `decimals=0` lo redondeaba a `<= 0`: es la misma pregunta; y si algún `value` sale con decimales (`[62.0, 152.0]`), son las mismas filas. Y la flecha de la izquierda, rotulada `True` en la raíz, es la de las filas que **cumplen** la condición — aquí, las que *no* son de ese estado —.
 
-Y ahora la lectura crítica. Por la izquierda de la raíz pasan 214 de los 240 anuncios. Las casas y adosados (`[13, 87]`) se resuelven casi solos: es la tercera regla. Los **pisos** (`[49, 65]`) no: la clase va casi a partes iguales y el árbol los reparte con preguntas que no dicen nada al portal — ¿tiene calefacción? — hasta dejar su hoja más poblada, con 72 pisos de los que 44 son «no». Ahí el árbol apenas mejora a una moneda. Con las columnas tal cual, **no puede ver** lo que decide si un piso se alquila rápido: no es el precio ni la superficie, es el precio *en relación con* la superficie y la localidad, y un árbol solo pregunta por una columna cada vez. El apartado 5 lo resuelve.
+**La lectura crítica.** Por la izquierda de la raíz pasan 214 de los 240 anuncios. La segunda pregunta los separa en dos grupos muy distintos:
+
+| Grupo | `value` | Filas | Se alquilaron rápido |
+|---|---|---|---|
+| Casas y adosados | `[13, 87]` | 100 | 87 ÷ 100 = 87 % |
+| Pisos | `[49, 65]` | 114 | 65 ÷ 114 = 57 % |
+
+Las casas y adosados se resuelven casi solos: es la tercera regla. Los **pisos** no: la clase va casi a partes iguales y el árbol los reparte con preguntas que no dicen nada al portal — ¿tiene calefacción? — hasta dejar su hoja más poblada, con 72 pisos de los que 44 son «no». Son 44 ÷ 72 = 61 %: si a todos les respondes «no», fallas con cuatro de cada diez. Ahí el árbol apenas mejora a una moneda.
+
+Con las columnas tal cual, el árbol **no puede ver** lo que decide si un piso se alquila rápido: no es el precio ni la superficie, es el precio *en relación con* la superficie y la localidad, y un árbol solo pregunta por una columna cada vez. El apartado 5 lo resuelve.
 
 ### Apartado 4.2. La matriz de confusión y lo que se calcula con ella
 
-Un 0,775 de exactitud no dice qué se ha equivocado. La **matriz de confusión** sí: cuenta, para cada clase real, cuántas veces el modelo predijo cada clase. Las etiquetas se pasan **explícitas** — sin `labels=`, scikit-learn las ordena alfabéticamente y un día te sorprenderá —, y se lee **fila = realidad, columna = predicción**:
+Un 0,775 de exactitud no dice qué se ha equivocado. La **matriz de confusión** sí: es una tabla que cuenta, para cada clase real, cuántas veces el modelo predijo cada clase. Las etiquetas se pasan **explícitas** — sin `labels=`, scikit-learn las ordena alfabéticamente y un día te sorprenderá —, y se lee **fila = realidad, columna = predicción**:
 
 ```python
 from sklearn.metrics import confusion_matrix, classification_report, accuracy_score
@@ -1088,17 +1139,48 @@ print(classification_report(y_pru, pred_pru, labels=["no", "sí"], digits=2))
 weighted avg       0.80      0.78      0.78        80
 ```
 
-Primera fila: de los 28 anuncios que **de verdad** se alquilaron despacio, el árbol acertó 23 y llamó «rápido» a 5. Segunda fila: de los 52 rápidos, acertó 39 y dio 13 por lentos. La diagonal (23 + 39 = 62) entre el total (80) es la **exactitud**, 0,775. Las otras dos cifras del informe se leen por clase:
+**Lo nuevo del código.** Sigue en la sesión del apartado 4.1: `arbol`, `X_pru` e `y_pru` son los de allí.
+
+- `arbol.predict(X_pru)` devuelve las 80 predicciones, cada una «sí» o «no».
+- `confusion_matrix(y_pru, pred_pru, labels=["no", "sí"])` recibe primero lo real y después lo predicho, como las métricas del apartado 3.3. `labels` fija el orden de filas y columnas: primero «no», después «sí».
+- `accuracy_score` calcula la exactitud. Es el mismo número que `score`.
+- `classification_report` imprime un informe con varias métricas por clase. `digits=2` las deja con dos decimales.
+
+**La salida: la matriz.** Son las dos primeras líneas. Con sus rótulos y sus totales se lee mejor:
+
+| | Predice «no» (lento) | Predice «sí» (rápido) | Total real |
+|---|---|---|---|
+| **Real «no» (lento)** | 23 | 5 | 28 |
+| **Real «sí» (rápido)** | 13 | 39 | 52 |
+| **Total predicho** | 36 | 44 | 80 |
+
+Primera fila: de los 28 anuncios que **de verdad** se alquilaron despacio, el árbol acertó 23 y llamó «rápido» a 5. Segunda fila: de los 52 rápidos, acertó 39 y dio 13 por lentos. Los aciertos están en la diagonal, donde lo real y lo predicho coinciden.
+
+**Tres preguntas.** Una matriz se lee siempre con las mismas tres. Se hacen sobre la clase que te interesa vigilar; aquí, los lentos, «no». Un lento **se escapa** cuando el modelo lo da por rápido: nadie se entera de que va a tardar. Una **falsa alarma** es lo contrario: el modelo avisa de que un anuncio será lento y se alquiló rápido.
+
+| Pregunta | Dónde se mira | Cuenta | Cómo se llama |
+|---|---|---|---|
+| ¿Cuánto acierto? | La diagonal entre el total | (23 + 39) ÷ 80 = 0,775 | Exactitud |
+| ¿Se me escapan? | La fila de los «no» reales | Detecta 23 ÷ 28 = 0,82; se escapan 5 | Sensibilidad |
+| ¿Doy falsas alarmas? | La columna de los «no» predichos | Acierta 23 ÷ 36 = 0,64; 13 falsas alarmas | Precisión |
+
+La diagonal (23 + 39 = 62) entre el total (80) es la **exactitud**, 0,775. Las otras dos cifras del informe se leen por clase:
 
 - **Sensibilidad** (*recall*): de los que son de esa clase, ¿qué fracción detecta el modelo? Para «no», 23 de 28 = **0,82**. Es la métrica de «¿se me escapan?».
 - **Precisión**: de los que el modelo dice que son de esa clase, ¿qué fracción lo es? Para «no», 23 de 36 = **0,64**: de cada tres anuncios que el árbol marca como lentos, uno era rápido. Es la métrica de «¿doy falsas alarmas?».
 - **F1** resume las dos en una cifra, útil cuando no sabes cuál pesa más: `F1 = 2 × precisión × sensibilidad / (precisión + sensibilidad)`. Para «no», 2 × 0,64 × 0,82 / (0,64 + 0,82) = **0,72**. Es una media que castiga el desequilibrio: con una de las dos a cero, F1 es cero por alta que sea la otra.
 
-Las demás cifras del informe: `support` son las filas **reales** de cada clase en la prueba (28 «no» y 52 «sí»); `macro avg` promedia las dos clases dándoles el mismo peso, y `weighted avg` las promedia según sus filas, así que se parece más a la clase grande.
+Las dos se parecen y se confunden. El truco es mirar entre qué se divide. La sensibilidad divide entre lo **real**, el total de la fila: 28. La precisión divide entre lo **predicho**, el total de la columna: 36. Las fórmulas no hay que aprenderlas de memoria; lo que importa es saber hacerle a la matriz las tres preguntas y decir qué responde cada cifra.
 
-Y aquí la pregunta que ningún informe responde por ti: **¿qué le importa al portal?** Los anuncios que se alquilan solos no necesitan nada; los que van a tardar son los que hay que llamar, ajustar de precio, mover a la portada. La clase que importa es «no», y de ella importa **no dejar escapar** ninguno: sensibilidad de «no», 0,82. Que la precisión de «no» sea baja significa alguna llamada de más; que la sensibilidad fuera baja significaría anuncios estancados sin que nadie lo supiera. Cada problema tiene su métrica, y elegirla es una decisión de negocio que se escribe en `DECISIONES.md` antes de entrenar.
+**La salida: el informe.** Cada fila es una clase y cada columna, una métrica: `precision`, `recall` (la sensibilidad) y `f1-score`. En la fila `no` están las tres cifras que acabas de calcular: 0,64, 0,82 y 0,72. La fila `sí` responde a las mismas preguntas mirando la otra clase.
 
-Ahora la trampa. El clasificador tonto que siempre dice «sí»:
+Las demás cifras del informe: `support` son las filas **reales** de cada clase en la prueba (28 «no» y 52 «sí»); `accuracy` es la exactitud, 0,775, redondeada a dos decimales; `macro avg` promedia las dos clases dándoles el mismo peso (en la precisión, la media de 0,64 y 0,89), y `weighted avg` las promedia según sus filas, así que se parece más a la clase grande.
+
+**¿Qué le importa al portal?** Es la pregunta que ningún informe responde por ti. Los anuncios que se alquilan solos no necesitan nada; los que van a tardar son los que hay que llamar, ajustar de precio, mover a la portada. La clase que importa es «no», y de ella importa **no dejar escapar** ninguno: sensibilidad de «no», 0,82.
+
+Que la precisión de «no» sea baja significa alguna llamada de más; que la sensibilidad fuera baja significaría anuncios estancados sin que nadie lo supiera. Cada problema tiene su métrica, y elegirla es una decisión de negocio que se escribe en `DECISIONES.md` antes de entrenar.
+
+**La trampa.** El clasificador tonto que siempre dice «sí»:
 
 ```python
 tonto = DummyClassifier(strategy="most_frequent").fit(X_ent, y_ent)
@@ -1112,9 +1194,21 @@ print(round(tonto.score(X_pru, y_pru), 3))
 0.65
 ```
 
-**Un 65 % de exactitud sin mirar una sola columna**, porque el 65 % de los anuncios son rápidos. Es la **exactitud tramposa**: con clases desequilibradas, la exactitud sola no distingue un modelo de una moneda cargada. Su matriz lo delata — la primera columna está vacía, no detecta ni un lento — y por eso la matriz se enseña siempre junto a la cifra. El árbol sube la exactitud doce puntos y medio, pero lo que de verdad ha ganado el portal está en la primera fila: 23 lentos detectados donde el tonto detectaba cero.
+**Lo nuevo del código.** `DummyClassifier` es el hermano del `DummyRegressor` del apartado 2.2: no mira ninguna columna. Con `strategy="most_frequent"` responde siempre la clase más frecuente del entrenamiento, que es «sí» (157 de 240).
 
-La matriz también se dibuja, y en un informe se lee mejor dibujada. `ConfusionMatrixDisplay.from_predictions` recibe lo mismo que `confusion_matrix` — lo real, lo predicho y las etiquetas en el orden que tú digas — y pinta sobre los ejes que le pases:
+**La salida.** La primera columna de la matriz está a cero: nunca predice «no». Hazle las tres preguntas:
+
+| Pregunta | Clasificador tonto | Árbol |
+|---|---|---|
+| ¿Cuánto acierto? | 52 ÷ 80 = 0,65 | 62 ÷ 80 = 0,775 |
+| ¿Se me escapan? | Los 28 lentos | 5 de 28 |
+| ¿Doy falsas alarmas? | Ninguna: nunca avisa | 13 |
+
+**Un 65 % de exactitud sin mirar una sola columna**, porque el 65 % de los anuncios son rápidos. Es la **exactitud tramposa**: con clases desequilibradas, es decir, con muchas más filas de una clase que de la otra, la exactitud sola no distingue un modelo de una moneda cargada. Su matriz lo delata — la primera columna está vacía, no detecta ni un lento — y por eso la matriz se enseña siempre junto a la cifra.
+
+El árbol sube la exactitud doce puntos y medio (0,775 − 0,65 = 0,125; un punto es una centésima), pero lo que de verdad ha ganado el portal está en la primera fila: 23 lentos detectados donde el tonto detectaba cero.
+
+**La matriz, dibujada.** La matriz también se dibuja, y en un informe se lee mejor dibujada. `ConfusionMatrixDisplay.from_predictions` recibe lo mismo que `confusion_matrix` — lo real, lo predicho y las etiquetas en el orden que tú digas — y pinta sobre los ejes que le pases:
 
 ```python
 import os
@@ -1132,11 +1226,15 @@ fig.savefig("figuras/matriz_confusion.png", dpi=150, bbox_inches="tight")
 
 ![Matriz de confusión del árbol de profundidad 4 en los 80 anuncios de prueba: realidad en filas, predicción en columnas; 23 y 39 en la diagonal, 5 y 13 fuera](figuras/ud3-fig07-matriz-confusion.png)
 
+**Lo nuevo del código.** `ax=ax` son los ejes donde pinta. `colorbar=False` quita la barra lateral que explica los colores, que aquí no aporta. En `savefig`, `bbox_inches="tight"` ajusta el margen para que no se corte ningún rótulo.
+
 Los rótulos de los ejes salen en inglés si no los cambias; con `set_xlabel` y `set_ylabel` quedan como la regla: fila = realidad, columna = predicción. El color solo acompaña: cuanto más claro, más anuncios; la lectura está en las cuatro cifras.
 
 ### Apartado 4.3. Utilizar el modelo: predicción y probabilidad
 
-El árbol no solo devuelve la clase: `predict_proba` devuelve, para cada fila, la proporción de cada clase en la hoja donde cae — una **probabilidad estimada**, en el orden de `classes_`. Los ocho anuncios nuevos no tienen precio publicado todavía; la pregunta natural del portal es «si los publicamos al precio orientativo del apartado 3, ¿se alquilarán rápido?», así que se toma ese precio como `precio_mes` (el fichero `resultados/precios_orientativos.csv` lo escribió el código del apartado 3.4: si has empezado un cuaderno nuevo para este apartado, ejecútalo antes):
+El árbol no solo devuelve la clase. `predict_proba` devuelve, para cada fila, la proporción de cada clase en la hoja donde cae — una **probabilidad estimada**, en el orden de `classes_`. Si en la hoja hay 22 «sí» entre 27 anuncios, la probabilidad de «sí» es 22 ÷ 27 = 0,81.
+
+Los ocho anuncios nuevos no tienen precio publicado todavía. La pregunta natural del portal es «si los publicamos al precio orientativo del apartado 3, ¿se alquilarán rápido?», así que se toma ese precio como `precio_mes` (el fichero `resultados/precios_orientativos.csv` lo escribió el código del apartado 3.4: si has empezado un cuaderno nuevo para este apartado, ejecútalo antes):
 
 ```python
 nuevas = pd.read_csv("resultados/precios_orientativos.csv").rename(columns={"precio_orientativo": "precio_mes"})
@@ -1157,6 +1255,14 @@ NUE-06   Sos del Rey Católico casa            111     bueno       371.0        
 NUE-07                  Biota piso             56 reformado       219.0         no      0.39
 NUE-08 Ejea de los Caballeros casa            220     nuevo      1097.0         no      0.00
 ```
+
+**Lo nuevo del código.** Sigue la sesión: `arbol`, `numericas` y `categoricas` son los del apartado 4.1.
+
+- `rename(columns={...})` cambia el nombre de una columna. El árbol se entrenó con `precio_mes`, y con ese nombre la espera.
+- `arbol.predict(...)` devuelve la clase de cada anuncio. `arbol.predict_proba(...)` devuelve una tabla de 8 filas y 2 columnas: la probabilidad de «no» y la de «sí». Las dos suman 1.
+- `list(arbol.classes_).index("sí")` busca en qué posición está «sí». Es la 1, pero así no hay que acordarse. `proba[:, 1]` se queda con esa columna de todas las filas.
+
+**La salida.** `p_rapido` es la probabilidad de alquilarse rápido. La predicción sale de ella: «sí» cuando llega a 0,5 y «no» cuando no llega. NUE-04, con 0,81, es «sí»; NUE-02, con 0,39, es «no».
 
 La columna de probabilidad vale más que la de predicción, pero **una probabilidad se lee junto a cuántos ejemplos la sostienen**. Cada anuncio nuevo cae en una hoja del árbol, y `apply` dice en cuál; `tree_.n_node_samples` cuenta las filas de entrenamiento que llegaron a esa hoja, que son las que fabrican la probabilidad:
 
@@ -1181,7 +1287,30 @@ NUE-07 reformado                34         no      0.39    11               72
 NUE-08     nuevo                11         no      0.00    17                3
 ```
 
-Mira NUE-08: casa nueva a 1.097 €, probabilidad de alquilarse rápido **0,00**. Parece la predicción más segura de la tabla y es la menos fiable: la hoja 17 la sostienen **tres** anuncios de entrenamiento — las casas nuevas de dieciocho años o menos que había en el portal —, y tres de tres es una casualidad, no una ley. Compáralo con NUE-03, NUE-05 y NUE-06, que caen en la hoja 4 con 63 ejemplos y un 0,98: ahí sí hay base. Un árbol sin restricciones en el tamaño de las hojas produce probabilidades extremas con dos o tres filas detrás, y `min_samples_leaf` — apartado 5 — existe precisamente para impedirlo. NUE-01, con 0,47 sobre 19 ejemplos, está en el filo: la predicción dice «no» porque 0,47 es menos de la mitad, pero decir «no lo sabemos» sería más honesto. El árbol ha decidido que un umbral del 50 % separa las clases; nada obliga a mantenerlo: un portal que prefiera no perderse ningún lento puede marcar como «no» todo lo que no llegue a un umbral más alto. Antes de moverlo, mira qué probabilidades da este árbol:
+**Lo nuevo del código.**
+
+- `clf` y `pre` son los dos pasos del pipeline, cada uno en su variable.
+- `pre.transform(...)` codifica los ocho anuncios. Hace falta porque `clf`, el árbol suelto, solo entiende la tabla ya numérica.
+- `clf.apply(...)` devuelve, para cada anuncio, el número del nodo en el que termina: su hoja. El árbol numera sus 21 nodos del 0 al 20, según los va creando.
+- `clf.tree_` es la estructura que el árbol aprendió. `n_node_samples` guarda cuántas filas de entrenamiento llegaron a cada nodo, y `[hojas]` saca las de esas ocho hojas.
+
+**La salida.** Los ocho anuncios caen en cinco hojas. Con el reparto de cada una, la cuenta de `p_rapido` queda a la vista:
+
+| Hoja | Filas de entrenamiento | De ellas, «sí» | `p_rapido` | Anuncios nuevos |
+|---|---|---|---|---|
+| 4 | 63 | 62 | 62 ÷ 63 = 0,98 | NUE-03, NUE-05, NUE-06 |
+| 12 | 27 | 22 | 22 ÷ 27 = 0,81 | NUE-04 |
+| 7 | 19 | 9 | 9 ÷ 19 = 0,47 | NUE-01 |
+| 11 | 72 | 28 | 28 ÷ 72 = 0,39 | NUE-02, NUE-07 |
+| 17 | 3 | 0 | 0 ÷ 3 = 0,00 | NUE-08 |
+
+Mira NUE-08: casa nueva a 1.097 €, probabilidad de alquilarse rápido **0,00**. Parece la predicción más segura de la tabla y es la menos fiable: la hoja 17 la sostienen **tres** anuncios de entrenamiento — las casas nuevas de dieciocho años o menos que había en el portal —, y tres de tres es una casualidad, no una ley. Compáralo con NUE-03, NUE-05 y NUE-06, que caen en la hoja 4 con 63 ejemplos y un 0,98: ahí sí hay base.
+
+Un árbol sin restricciones en el tamaño de las hojas produce probabilidades extremas con dos o tres filas detrás, y `min_samples_leaf`, el mínimo de filas que se le exige a una hoja — apartado 5 —, existe precisamente para impedirlo.
+
+NUE-01, con 0,47 sobre 19 ejemplos, está en el filo: la predicción dice «no» porque 0,47 es menos de la mitad, pero decir «no lo sabemos» sería más honesto.
+
+**El umbral.** El **umbral** es la probabilidad a partir de la cual se responde «sí». El árbol ha decidido que un umbral del 50 % separa las clases; nada obliga a mantenerlo: un portal que prefiera no perderse ningún lento puede marcar como «no» todo lo que no llegue a un umbral más alto. Antes de moverlo, mira qué probabilidades da este árbol:
 
 ```python
 proba_pru = arbol.predict_proba(X_pru)[:, list(arbol.classes_).index("sí")]
@@ -1198,7 +1327,24 @@ for umbral in [0.50, 0.60, 0.85]:
 0.85 [[25, 3], [21, 31]]
 ```
 
-Seis valores en ochenta anuncios: cada hoja da **una** probabilidad, la misma para todo lo que cae en ella. Por eso subir el umbral de 0,50 a 0,60 **no cambia nada**: no hay ninguna hoja entre las dos cifras. Un umbral solo hace algo cuando cruza una de las probabilidades que el árbol produce: con 0,85 cruza la hoja de 0,81, y se detectan 25 de los 28 lentos en vez de 23, a cambio de 21 falsas alarmas en vez de 13. Si un cambio de umbral deja la matriz igual, no es un error de tu código. Con las probabilidades y el soporte en la mano, el umbral es una decisión tuya, no del algoritmo. Y una cautela que viene del apartado 3: los precios de entrada son predicciones con 59 € de error medio, así que estas probabilidades heredan esa incertidumbre; un modelo que se alimenta de otro modelo no es más preciso que el peor de los dos.
+**Lo nuevo del código.**
+
+- `proba_pru` son las probabilidades de «sí» de los 80 anuncios de prueba.
+- `sorted(set(...))` se queda con los valores distintos y los ordena.
+- `["no" if p < umbral else "sí" for p in proba_pru]` es una lista por comprensión: recorre las 80 probabilidades y responde «no» si no llegan al umbral y «sí» si llegan.
+- `.tolist()` convierte la matriz en listas para que salga en una sola línea.
+
+**La salida.** Seis valores en ochenta anuncios: cada hoja da **una** probabilidad, la misma para todo lo que cae en ella. Por eso subir el umbral de 0,50 a 0,60 **no cambia nada**: no hay ninguna hoja entre las dos cifras. Un umbral solo hace algo cuando cruza una de las probabilidades que el árbol produce. Con 0,85 cruza la hoja de 0,81, y sus anuncios pasan de «sí» a «no». Las tres preguntas, antes y después:
+
+| Pregunta | Umbral 0,50 | Umbral 0,85 |
+|---|---|---|
+| ¿Cuánto acierto? | 23 + 39 = 62 de 80 | 25 + 31 = 56 de 80 |
+| ¿Se me escapan? | 5 de 28 lentos | 3 de 28 |
+| ¿Doy falsas alarmas? | 13 | 21 |
+
+Se detectan 25 de los 28 lentos en vez de 23, a cambio de 21 falsas alarmas en vez de 13. Subir el umbral no mejora el modelo: cambia unos errores por otros. Si un cambio de umbral deja la matriz igual, no es un error de tu código. Con las probabilidades y el soporte — los ejemplos que sostienen cada una — en la mano, el umbral es una decisión tuya, no del algoritmo.
+
+Y una cautela que viene del apartado 3: los precios de entrada son predicciones con 59 € de error medio, así que estas probabilidades heredan esa incertidumbre; un modelo que se alimenta de otro modelo no es más preciso que el peor de los dos.
 
 ### Apartado 4.4. El mismo algoritmo para regresión
 
@@ -1226,7 +1372,27 @@ lineal             entrenamiento 0.946  prueba 0.884
 árbol sin límite   entrenamiento 1.000  prueba 0.789
 ```
 
-Aquí el árbol pierde, y conviene saber por qué: el precio crece con la superficie de forma continua, y un árbol solo puede devolver **escalones** (la media de cada hoja); para imitar una pendiente necesita muchas hojas, y con muchas hojas memoriza (1,000 en entrenamiento, 0,789 en prueba). La regresión lineal tiene la forma correcta para este problema. Regla que vale para toda la unidad: **el algoritmo se elige por la forma de la relación, no por la moda**, y se compara siempre contra el más simple que funcione.
+**Lo nuevo del código.**
+
+- Sigue la sesión del apartado 4.1, de donde vienen `v`, `categoricas` y los `import` que no se repiten. El bloque cambia de problema: `y` vuelve a ser el precio y `precio_mes` sale de las características, porque ahora es lo que se predice. La división va sin `stratify`, que es solo para clases. Ojo: desde aquí `X`, `y`, `X_ent`, `X_pru`, `y_ent` e `y_pru` ya no son los del clasificador.
+- `pre` es el preprocesado, escrito una vez y usado en los tres pipelines.
+- `for nombre, est in [...]` recorre tres parejas: un rótulo y un estimador. En cada vuelta entrena un pipeline con ese estimador.
+- En la f-string, `{nombre:18}` escribe el rótulo ocupando 18 caracteres, para que las columnas queden alineadas, y `:.3f` deja tres decimales.
+- `score` vuelve a ser R²: los tres son estimadores de regresión.
+
+**La salida.** Una línea por modelo, con su R² en entrenamiento y en prueba. La primera es la regresión lineal del apartado 3.3. El árbol de profundidad 5 puede tener como mucho 2 × 2 × 2 × 2 × 2 = 32 hojas: 32 precios posibles para todas las viviendas. El árbol sin límite hace todas las que quiere:
+
+```python
+print(m.named_steps["reg"].get_n_leaves())
+```
+
+```
+221
+```
+
+Al terminar el bucle, `m` es el último modelo, el árbol sin límite, y `get_n_leaves()` cuenta sus hojas: 221 para 240 viviendas, casi una hoja por vivienda. Por eso acierta todo en entrenamiento.
+
+Aquí el árbol pierde, y conviene saber por qué: el precio crece con la superficie de forma continua, y un árbol solo puede devolver **escalones** (la media de cada hoja: todas las viviendas que caen en la misma hoja reciben el mismo precio); para imitar una pendiente necesita muchas hojas, y con muchas hojas memoriza (1,000 en entrenamiento, 0,789 en prueba). La regresión lineal tiene la forma correcta para este problema. Regla que vale para toda la unidad: **el algoritmo se elige por la forma de la relación, no por la moda**, y se compara siempre contra el más simple que funcione.
 
 **Ejercicios del apartado.**
 
@@ -1243,11 +1409,33 @@ En el apartado 4 el árbol tenía `max_depth=4` porque lo decía el código. Est
 
 ### Apartado 5.1. Hiperparámetros y parámetros
 
-Un modelo tiene dos clases de números. Los **parámetros** los aprende `fit` — los coeficientes de la recta, las preguntas del árbol — y no los tocas. Los **hiperparámetros** los fijas tú al crear el estimador — `get_params` los enseña — y `fit` no los cambia: la profundidad máxima de un árbol (`max_depth`), el mínimo de filas que debe tener una hoja (`min_samples_leaf`), si todas las filas pesan lo mismo o se compensa el desequilibrio (`class_weight`: con `"balanced"`, equivocarse en un «no» cuenta más que equivocarse en un «sí», porque hay menos «no», y el árbol deja de inclinarse hacia la clase grande), la fuerza de la regularización en una regresión (`alpha` en `Ridge`). Cada uno controla **cuánta libertad** tiene el modelo para ajustarse a los datos, y esa libertad tiene un precio.
+Un modelo tiene dos clases de números. Los **parámetros** los aprende `fit` — los coeficientes de la recta, las preguntas del árbol — y no los tocas. Los **hiperparámetros** los fijas tú al crear el estimador — `get_params` los enseña — y `fit` no los cambia. Los cuatro de este apartado:
+
+- `max_depth`: la profundidad máxima de un árbol.
+- `min_samples_leaf`: el mínimo de filas que debe tener una hoja.
+- `class_weight`: si todas las filas pesan lo mismo o se compensa el desequilibrio. Con `"balanced"`, equivocarse en un «no» cuenta más que equivocarse en un «sí», porque hay menos «no», y el árbol deja de inclinarse hacia la clase grande. En nuestro entrenamiento hay 83 «no» y 157 «sí»: cada «no» pasa a pesar casi el doble (157 ÷ 83 = 1,9).
+- `alpha` en `Ridge`: la fuerza de la regularización en una regresión.
+
+Si no escribes un hiperparámetro, vale lo que el estimador trae **por defecto**:
+
+```python
+por_defecto = DecisionTreeClassifier().get_params()
+print({k: por_defecto[k] for k in ["max_depth", "min_samples_leaf", "class_weight", "criterion"]})
+```
+
+```
+{'max_depth': None, 'min_samples_leaf': 1, 'class_weight': None, 'criterion': 'gini'}
+```
+
+`get_params()` devuelve un diccionario con todas las opciones; la segunda línea se queda con cuatro. `None` en `max_depth` es «sin límite», y un mínimo de 1 permite hojas con una sola fila. Por defecto, el árbol tiene toda la libertad.
+
+Cada uno controla **cuánta libertad** tiene el modelo para ajustarse a los datos, y esa libertad tiene un precio.
 
 ### Apartado 5.2. Sobreajuste e infraajuste
 
-Deja crecer el árbol sin límite y mira lo que pasa con dos exactitudes: la de entrenamiento y la de **validación cruzada**, que se explica en el apartado siguiente y que por ahora puedes leer como «la exactitud esperable en datos nuevos, estimada sin usar la prueba». La función `curva` entrena un árbol por profundidad y anota las dos, para las columnas del apartado 4 y para esas columnas más una **característica derivada**: el precio por metro cuadrado, que se calcula a partir de dos columnas que ya existen cuando se publica el anuncio.
+Deja crecer el árbol sin límite y mira lo que pasa con dos exactitudes: la de entrenamiento y la de **validación cruzada**, que se explica en el apartado siguiente y que por ahora puedes leer como «la exactitud esperable en datos nuevos, estimada sin usar la prueba».
+
+La función `curva` entrena un árbol por profundidad y anota las dos. Lo hace dos veces: para las columnas del apartado 4 y para esas columnas más una **característica derivada**, una columna nueva que se calcula a partir de otras. Aquí es el precio por metro cuadrado, que sale de dos columnas que ya existen cuando se publica el anuncio.
 
 **Para seguir este apartado en un cuaderno nuevo.** El código continúa el del apartado 4. Si abres un cuaderno aparte, empieza por esta celda; si sigues en el mismo, repetirla no estropea nada.
 
@@ -1318,6 +1506,18 @@ print(tabla_m2.to_string(index=False))
          NaN          1.000               0.733   0.712
 ```
 
+**Lo nuevo del código.**
+
+- `v["precio_m2"] = ...` crea la columna nueva: en cada fila, el precio entre la superficie, con dos decimales. Se calcula sobre la tabla entera y no es una fuga de datos: cada fila usa solo sus propios datos. La mediana del apartado 2.4 era distinta, porque se calculaba con todas las filas a la vez.
+- `base` son las seis numéricas del apartado 4.
+- `def curva(numericas, profundidades):` define una función. Recibe una lista de columnas numéricas y una lista de profundidades. Dentro hace la división de siempre y entrena un árbol por cada profundidad.
+- `cross_val_score(m, X_ent, y_ent, cv=5).mean()` es la exactitud media de validación cruzada. Usa solo el entrenamiento; el apartado 5.3 explica cómo.
+- `m.fit(...)` entrena el árbol con las 240 filas y los dos `score` lo miden en entrenamiento y en prueba.
+- Cada vuelta guarda sus cuatro cifras en un diccionario, y `pd.DataFrame(filas)` convierte la lista de diccionarios en una tabla, una fila por profundidad.
+- En la lista `profundidades`, `None` es «sin límite».
+
+**La salida.** Dos tablas: la primera con las columnas base, la segunda con `precio_m2` añadida. Cada fila es un árbol. La fila 4 de la primera es el árbol del apartado 4.1: 0,808 en entrenamiento y 0,775 en prueba. La última fila, `NaN`, es el árbol sin límite: pandas escribe así el `None`, y por eso el resto de la columna sale con decimales (`1.0`, `2.0`).
+
 ![Exactitud de entrenamiento y de validación cruzada frente a la profundidad del árbol, con y sin la característica precio_m2, y la línea del clasificador tonto en 0,65](figuras/ud3-fig04-profundidad-sobreajuste.png)
 
 La figura sale de las dos tablas. El único detalle es el eje horizontal: `None` no es un número, y si dibujas la columna `profundidad` tal cual, el último punto se rotula `nan`; por eso se construye una lista de rótulos de texto y se dibuja contra ella.
@@ -1341,17 +1541,37 @@ ax.legend()
 fig.savefig("figuras/profundidad_sobreajuste.png", dpi=150)
 ```
 
+**Lo nuevo del código.** La figura se crea y se guarda como las anteriores.
+
+- `rotulos` convierte cada profundidad en texto, y el `None` en «sin límite».
+- Cada `ax.plot(rotulos, columna, ...)` dibuja una línea: los rótulos en horizontal y una columna de la tabla en vertical. Las continuas son el entrenamiento; `linestyle="--"` dibuja a trazos las de validación cruzada.
+- `ax.axhline(0.65, ...)` traza una línea horizontal a la altura 0,65: la exactitud del clasificador tonto del apartado 4.2.
+
 La figura resume tres ideas que valen para cualquier algoritmo.
 
-**Sobreajuste.** Con las columnas base, la exactitud de entrenamiento sube sin parar hasta 1,000 — el árbol sin límite se sabe las 240 filas de memoria — mientras la validación cruzada se queda plana entre 0,65 y 0,70, pegada a la línea del clasificador tonto. Un modelo que mejora en entrenamiento y no en validación **está memorizando, no aprendiendo**: ajusta el ruido de sus datos y ese ruido no se repite en los nuevos. La distancia entre las dos curvas es la medida del sobreajuste, y es lo que hay que mirar; la columna `prueba` de la tabla, con 80 filas, sube y baja sin lógica (0,775 a profundidad 4, 0,750 a 6, 0,775 a 8) y por eso no sirve para decidir.
+**Sobreajuste.** Con las columnas base, la exactitud de entrenamiento sube sin parar hasta 1,000 — el árbol sin límite se sabe las 240 filas de memoria — mientras la validación cruzada se queda plana entre 0,65 y 0,70, pegada a la línea del clasificador tonto. Las cuentas, con tres filas de la primera tabla:
 
-**Infraajuste.** En el otro extremo, el árbol de profundidad 1 o 2 con columnas base se queda en 0,72 incluso en entrenamiento: le falta libertad para representar lo que hay. Ni tan simple que no aprenda ni tan libre que memorice; el punto bueno está en medio y **se busca**, no se adivina.
+| Profundidad | Entrenamiento | Validación cruzada | Distancia |
+|---|---|---|---|
+| 1 | 0,721 | 0,650 | 0,721 − 0,650 = 0,071 |
+| 4 | 0,808 | 0,671 | 0,808 − 0,671 = 0,137 |
+| Sin límite | 1,000 | 0,667 | 1,000 − 0,667 = 0,333 |
 
-**La característica manda.** Con `precio_m2`, la curva de validación cruzada entera sube en torno a ocho puntos, y lo hace ya con **profundidad 1**: un árbol de una sola pregunta — ¿cuánto cuesta el metro cuadrado? — alcanza 0,758, más que cualquier árbol sobre columnas crudas a cualquier profundidad. Es la lección que el apartado 4.1 dejó pendiente: el árbol no podía combinar precio y superficie, y en cuanto alguien lo hace por él, aprende. Antes de subir la profundidad o cambiar de algoritmo, pregúntate qué columna le falta al modelo. Esa columna la construyes en el `DataFrame`, con lo que sabes del problema, y es la parte del oficio que ningún hiperparámetro sustituye.
+Un modelo que mejora en entrenamiento y no en validación **está memorizando, no aprendiendo**. Eso es el **sobreajuste**. El modelo ajusta el **ruido** de sus datos, las casualidades de esas 240 filas concretas, y ese ruido no se repite en los nuevos. La distancia entre las dos curvas es la medida del sobreajuste, y es lo que hay que mirar.
+
+La columna `prueba` de la tabla, con 80 filas, sube y baja sin lógica (0,775 a profundidad 4, 0,750 a 6, 0,775 a 8) y por eso no sirve para decidir.
+
+**Infraajuste.** Es lo contrario: un modelo demasiado simple para lo que hay en los datos. En el otro extremo, el árbol de profundidad 1 o 2 con columnas base se queda en 0,72 incluso en entrenamiento: le falta libertad para representar lo que hay. Ni tan simple que no aprenda ni tan libre que memorice; el punto bueno está en medio y **se busca**, no se adivina. Se busca en la columna de validación cruzada, nunca en la de entrenamiento ni en la de prueba: su valor más alto es 0,704 con profundidad 5 en la primera tabla y 0,783 con profundidad 6 en la segunda. El apartado 5.4 automatiza esa búsqueda.
+
+**La característica manda.** Con `precio_m2`, la curva de validación cruzada entera sube en torno a ocho puntos: la media de esa columna pasa de 0,670 en la primera tabla a 0,748 en la segunda. Y lo hace ya con **profundidad 1**: un árbol de una sola pregunta — ¿cuánto cuesta el metro cuadrado? — alcanza 0,758, más que cualquier árbol sobre columnas crudas, las que vienen en el fichero, a cualquier profundidad (el mejor de la primera tabla se queda en 0,704).
+
+Es la lección que el apartado 4.1 dejó pendiente: el árbol no podía combinar precio y superficie, y en cuanto alguien lo hace por él, aprende. Antes de subir la profundidad o cambiar de algoritmo, pregúntate qué columna le falta al modelo. Esa columna la construyes en el `DataFrame`, con lo que sabes del problema, y es la parte del oficio que ningún hiperparámetro sustituye.
 
 ### Apartado 5.3. Validación cruzada: por qué la prueba es una lotería
 
-La **validación cruzada** de *k* pliegues divide el conjunto de **entrenamiento** en *k* partes, entrena *k* veces dejando fuera una parte distinta cada vez y la usa para medir, y promedia las *k* medidas. Con cinco pliegues, cada modelo se ha evaluado sobre cinco conjuntos distintos de 48 filas, y el conjunto de prueba sigue intacto. `cross_val_score` lo hace en una línea y devuelve las cinco cifras:
+La **validación cruzada** de *k* pliegues divide el conjunto de **entrenamiento** en *k* partes, entrena *k* veces dejando fuera una parte distinta cada vez y la usa para medir, y promedia las *k* medidas. Cada una de esas partes es un **pliegue**.
+
+Con cinco pliegues y 240 filas, cada pliegue tiene 240 ÷ 5 = 48. En cada vuelta el modelo se entrena con las otras 192 y se mide con las 48 que no ha visto. Al acabar, cada modelo se ha evaluado sobre cinco conjuntos distintos de 48 filas, y el conjunto de prueba sigue intacto. Los cinco árboles que se entrenan por el camino se tiran: la validación cruzada no fabrica un modelo, solo le pone nota a una receta. El modelo que se usa se entrena después, con las 240 filas. `cross_val_score` lo hace en una línea y devuelve las cinco cifras:
 
 ```python
 X = v[base + categoricas]
@@ -1378,11 +1598,34 @@ for semilla in [26, 7, 99]:
 99 0.775
 ```
 
-Los cinco pliegues del árbol del apartado 4 van de **0,562 a 0,833**: el mismo modelo, según qué 48 filas le toque no ver, parece malo o parece bueno. La desviación típica, 0,093, es la incertidumbre real de la cifra 0,671. Y las tres semillas cuentan lo mismo desde el otro lado: el 0,775 del apartado 4.2 se convierte en 0,700 con otra división. Con ochenta filas de prueba, **una décima de exactitud es ruido**, y por eso las decisiones — qué profundidad, qué características, qué algoritmo — se toman con validación cruzada dentro del entrenamiento, y la prueba se reserva para **una única medida final** que no ha influido en nada. Esa cifra final es la que va a la ficha del modelo, y su valor está en que no la elegiste.
+**Lo nuevo del código.**
+
+- Sigue la sesión del apartado 5.2: usa `v`, `y`, `base`, `categoricas` y `cross_val_score`. Las dos primeras líneas repiten la división del apartado 4, con las columnas base.
+- `def arbol(numericas, **opciones):` define una función que fabrica el pipeline del árbol, para no escribirlo cada vez. `**opciones` recoge las opciones con nombre que le pases, como `max_depth=4`, y se las entrega tal cual a `DecisionTreeClassifier`. **Ojo:** desde aquí `arbol` es esta función. Ya no es el modelo entrenado del apartado 4: si escribes `arbol.predict(...)`, fallará.
+- `cross_val_score(arbol(base, max_depth=4), X_ent, y_ent, cv=5)` recibe el pipeline **sin entrenar**: lo entrena él, cinco veces. Devuelve cinco exactitudes, una por pliegue. Al clasificar, reparte los pliegues conservando la proporción de «sí» y «no».
+- `pliegues.mean()` es su media y `pliegues.std()`, su desviación típica: cuánto se separan de esa media.
+- El bucle repite la división de entrenamiento y prueba con tres semillas, entrena el mismo árbol y lo mide en cada prueba.
+
+**La salida.** La primera línea son las cinco exactitudes, su media y su desviación típica. Cada exactitud son aciertos entre 48:
+
+| Pliegue | Aciertos de 48 | Exactitud |
+|---|---|---|
+| 1 | 32 | 32 ÷ 48 = 0,667 |
+| 2 | 33 | 33 ÷ 48 = 0,688 |
+| 3 | 27 | 27 ÷ 48 = 0,562 |
+| 4 | 40 | 40 ÷ 48 = 0,833 |
+| 5 | 29 | 29 ÷ 48 = 0,604 |
+| **Media** | 161 de 240 | 161 ÷ 240 = 0,671 |
+
+Los cinco pliegues del árbol del apartado 4 van de **0,562 a 0,833**: el mismo modelo, según qué 48 filas le toque no ver, parece malo o parece bueno. Entre el peor y el mejor hay 13 aciertos. La desviación típica, 0,093, es la incertidumbre real de la cifra 0,671.
+
+Y las tres semillas cuentan lo mismo desde el otro lado: el 0,775 del apartado 4.2 se convierte en 0,700 con otra división. Son 62 y 56 aciertos de 80: seis anuncios de diferencia, sin tocar el modelo.
+
+Con ochenta filas de prueba, **una décima de exactitud es ruido**: son solo ocho anuncios. Por eso las decisiones — qué profundidad, qué características, qué algoritmo — se toman con validación cruzada dentro del entrenamiento, y la prueba se reserva para **una única medida final** que no ha influido en nada. Esa cifra final es la que va a la ficha del modelo, y su valor está en que no la elegiste.
 
 ### Apartado 5.4. Búsqueda de hiperparámetros con `GridSearchCV`
 
-Cuando hay varios hiperparámetros que ajustar a la vez, se prueban **todas las combinaciones** de una rejilla, cada una con validación cruzada, y se elige la mejor. `GridSearchCV` lo hace y devuelve el pipeline ganador ya entrenado. Las claves de la rejilla llevan el nombre del paso seguido de dos guiones bajos:
+Cuando hay varios hiperparámetros que ajustar a la vez, se prueban **todas las combinaciones** de una **rejilla**, la lista de valores que quieres probar para cada uno. Cada combinación se mide con validación cruzada, y se elige la mejor. `GridSearchCV` lo hace y devuelve el pipeline ganador ya entrenado. Las claves de la rejilla llevan el nombre del paso seguido de dos guiones bajos:
 
 ```python
 from sklearn.model_selection import GridSearchCV
@@ -1422,9 +1665,34 @@ print(confusion_matrix(y_pru, busqueda_no.best_estimator_.predict(X_pru), labels
  [20 32]] 0.725
 ```
 
-Cincuenta y seis combinaciones evaluadas con cinco pliegues cada una — 280 entrenamientos — en unos segundos. La primera búsqueda optimiza la exactitud y elige profundidad 6 sin restricciones: 0,783 en validación cruzada y, medido **una vez** en la prueba, 0,812. La segunda búsqueda optimiza otra cosa, la sensibilidad de «no» que el apartado 4.2 identificó como la métrica del portal, y elige un modelo completamente distinto — más simple, con hojas de al menos veinte filas y las clases equilibradas —: detecta **26 de los 28** lentos, a cambio de veinte falsas alarmas y una exactitud de 0,725. Ninguno es «el mejor»: **se obtiene lo que se optimiza**, y la métrica que le das a `scoring` es la decisión de negocio traducida a código. Mira siempre las dos matrices antes de quedarte con una.
+**Lo nuevo del código.**
 
-`scoring` admite un nombre entre comillas (`"accuracy"`, `"r2"`) o, cuando la métrica se refiere a **una** clase, `make_scorer`, que convierte una función de métrica en algo que `scoring` entiende: `make_scorer(recall_score, pos_label="no")` es la sensibilidad de «no»; `pos_label` dice de qué clase.
+- Sigue la sesión de los apartados 5.2 y 5.3: usa `v`, `y`, `base`, `categoricas` y la función `arbol`. `con_m2` son las numéricas con `precio_m2`, y la división se repite con ellas.
+- `rejilla` es un diccionario: cada clave es un hiperparámetro y su valor, la lista de opciones a probar. `"clf__max_depth"` es el `max_depth` del paso `"clf"`: el nombre del paso, dos guiones bajos y el hiperparámetro, como los nombres de columna del apartado 2.4. Los valores de cada lista los decides tú. Hay 7 profundidades, 4 mínimos de hoja y 2 pesos: 7 × 4 × 2 = 56 combinaciones.
+- `GridSearchCV(arbol(con_m2), rejilla, cv=5, scoring="accuracy")` recibe el pipeline sin entrenar, la rejilla, el número de pliegues y la métrica que hay que maximizar. `"accuracy"` es la exactitud.
+- `busqueda.fit(X_ent, y_ent)` hace toda la búsqueda, solo con el entrenamiento.
+- Los resultados se guardan en atributos con guion bajo final. `best_params_` es la combinación ganadora y `best_score_`, su media de validación cruzada. `cv_results_` guarda todas las medias, y `len(...)` las cuenta. `best_estimator_` es el pipeline ganador, que `GridSearchCV` vuelve a entrenar al final con las 240 filas.
+- `busqueda_no` repite la búsqueda cambiando solo la métrica: la sensibilidad de «no».
+
+**La salida.** Las cuatro primeras líneas son de la primera búsqueda; las dos últimas, de la segunda. Con las tres preguntas del apartado 4.2:
+
+| | Búsqueda por exactitud | Búsqueda por sensibilidad de «no» |
+|---|---|---|
+| Ganador | Profundidad 6, hojas desde 1 fila, sin equilibrar | Profundidad 3, hojas de 20 filas o más, equilibrado |
+| Nota en validación cruzada | 0,783, de exactitud | 0,771, de sensibilidad de «no» |
+| ¿Cuánto acierto? | 20 + 45 = 65 de 80: 0,812 | 26 + 32 = 58 de 80: 0,725 |
+| ¿Se me escapan? | 8 de 28 lentos | 2 de 28 |
+| ¿Doy falsas alarmas? | 7 | 20 |
+
+Cuidado con la segunda fila: 0,783 y 0,771 no se comparan entre sí, porque miden cosas distintas.
+
+Cincuenta y seis combinaciones evaluadas con cinco pliegues cada una — 56 × 5 = 280 entrenamientos — en unos segundos. La primera búsqueda optimiza la exactitud y elige profundidad 6 sin restricciones: 0,783 en validación cruzada y, medido **una vez** en la prueba, 0,812.
+
+La segunda búsqueda optimiza otra cosa, la sensibilidad de «no» que el apartado 4.2 identificó como la métrica del portal, y elige un modelo completamente distinto — más simple, con hojas de al menos veinte filas y las clases equilibradas —: detecta **26 de los 28** lentos, a cambio de veinte falsas alarmas y una exactitud de 0,725.
+
+Ninguno es «el mejor»: **se obtiene lo que se optimiza**, y la métrica que le das a `scoring` es la decisión de negocio traducida a código. Mira siempre las dos matrices antes de quedarte con una.
+
+`scoring` admite un nombre entre comillas (`"accuracy"`, `"r2"`) o, cuando la métrica se refiere a **una** clase, `make_scorer`, que convierte una función de métrica en algo que `scoring` entiende: `make_scorer(recall_score, pos_label="no")` es la sensibilidad de «no»; `recall_score` es la función que la calcula y `pos_label` dice de qué clase.
 
 La búsqueda no guarda solo al ganador: `cv_results_` tiene una entrada por combinación probada.
 
@@ -1444,11 +1712,16 @@ param_clf__max_depth  param_clf__min_samples_leaf param_clf__class_weight  mean_
                    8                           20                     NaN            0.762           0.114
 ```
 
-`mean_test_score` es la media de los cinco pliegues y `std_test_score` su desviación típica (el `NaN` de `class_weight` es el `None` de la rejilla). Los cinco primeros están a dos centésimas unos de otros y cada uno baila más de una décima entre pliegues: el ganador lo es **por muy poco**. Con esta tabla se escribe en `DECISIONES.md` qué se descartó y por cuánto.
+**Lo nuevo del código.** `pd.DataFrame(busqueda.cv_results_)` convierte los resultados en una tabla de 56 filas, una por combinación. Las columnas `param_...` dicen qué valores se probaron. Después se ordena por la media, de mayor a menor, y `head(5)` deja las cinco mejores.
 
-Dos advertencias de honestidad. `best_score_` es una estimación de validación cruzada, y el modelo ganador se eligió *por* esa estimación, así que está ligeramente inflada; la cifra de prueba, que nadie eligió, es la que se comunica. Y cada búsqueda es un experimento que se apunta en la tabla de `DECISIONES.md`: rejilla, métrica, ganador, cifras. Quien lea tu entrega debe poder ver qué probaste y no solo con qué te quedaste.
+**La salida.** `mean_test_score` es la media de los cinco pliegues y `std_test_score` su desviación típica (el `NaN` de `class_weight` es el `None` de la rejilla). Los cinco primeros están a dos centésimas unos de otros (0,783 − 0,762 = 0,021) y cada uno baila más de una décima entre pliegues: el ganador lo es **por muy poco**. Con esta tabla se escribe en `DECISIONES.md` qué se descartó y por cuánto.
 
-**La regularización en regresión.** Ajustar también se aplica a la recta del apartado 3. `Ridge` es una regresión lineal con un hiperparámetro, `alpha`, que penaliza los coeficientes grandes y reparte de otra forma el efecto entre características correlacionadas:
+Dos advertencias de honestidad.
+
+- `best_score_` es una estimación de validación cruzada, y el modelo ganador se eligió *por* esa estimación, así que está ligeramente inflada: de 56 candidatos, el que gana ha tenido también algo de suerte. La cifra de prueba, que nadie eligió, es la que se comunica.
+- Cada búsqueda es un experimento que se apunta en la tabla de `DECISIONES.md`: rejilla, métrica, ganador, cifras. Quien lea tu entrega debe poder ver qué probaste y no solo con qué te quedaste.
+
+**La regularización en regresión.** Ajustar también se aplica a la recta del apartado 3. `Ridge` es una regresión lineal con un hiperparámetro, `alpha`, que penaliza los coeficientes grandes y reparte de otra forma el efecto entre características correlacionadas. Cuanto mayor es `alpha`, más frena:
 
 ```python
 from sklearn.linear_model import Ridge
@@ -1473,7 +1746,18 @@ ridge alpha=10   habitaciones   -4.5  banos    0.2  superficie  4.24  R² prueba
 ridge alpha=100  habitaciones   -6.9  banos    2.1  superficie  4.22  R² prueba 0.768
 ```
 
-Con `alpha` creciente, el coeficiente de `banos` pasa de −7,7 a +2,1 y el de `habitaciones` de −0,2 a −6,9, mientras el de la superficie no se mueve: los dos coeficientes inestables del apartado 3.2 se intercambian el efecto, y eso confirma que ninguno de los dos significaba nada por separado. El R² en prueba **baja**: aquí la regularización no ayuda, porque con 240 filas y una relación tan lineal el modelo sin penalizar no está sobreajustando. Es un resultado tan válido como el contrario, y se anota: probar un hiperparámetro y descartarlo con cifras es ajustar. `alpha` se busca con `GridSearchCV` exactamente igual que la profundidad.
+**Lo nuevo del código.**
+
+- El objetivo se llama `y_precio` para no pisar la `y` del clasificador. La división va sin `stratify`, porque es una regresión. Ojo: `X_ent`, `X_pru`, `y_ent` e `y_pru` vuelven a cambiar. Si después quieres seguir con el árbol, repite antes la división del principio de este apartado.
+- El bucle recorre cuatro parejas de rótulo y estimador, como en el apartado 4.4: la regresión lineal y tres `Ridge` con `alpha` cada vez mayor.
+- `c` empareja cada coeficiente con su nombre, como en el apartado 3.2. `c['num__banos']` saca uno por su nombre.
+- En las f-strings, `:6.1f` es un número en 6 caracteres con un decimal.
+
+**La salida.** Una línea por modelo: tres coeficientes y el R² en prueba. La primera es el modelo del apartado 3.2, con sus −0,2 y −7,7.
+
+Con `alpha` creciente, el coeficiente de `banos` pasa de −7,7 a +2,1 y el de `habitaciones` de −0,2 a −6,9, mientras el de la superficie no se mueve: los dos coeficientes inestables del apartado 3.2 se intercambian el efecto, y eso confirma que ninguno de los dos significaba nada por separado.
+
+El R² en prueba **baja**, de 0,884 a 0,768: aquí la regularización no ayuda, porque con 240 filas y una relación tan lineal el modelo sin penalizar no está sobreajustando. Es un resultado tan válido como el contrario, y se anota: probar un hiperparámetro y descartarlo con cifras es ajustar. `alpha` se busca con `GridSearchCV` exactamente igual que la profundidad.
 
 **Ejercicios del apartado.**
 
