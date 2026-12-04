@@ -437,7 +437,7 @@ Sin estratificar, la prueba tiene un 30 % de «no»: el 30 % de 80 son 24 vivien
 
 ### Apartado 2.4. Preprocesar dentro del modelo: `ColumnTransformer` y `Pipeline`
 
-Los algoritmos de scikit-learn trabajan con **números**. `localidad` y `estado` son texto, y si se lo das tal cual, el estimador te lo dice:
+Los algoritmos de scikit-learn trabajan con **números**. **Preprocesar** es dejar la tabla en la forma que el algoritmo necesita antes de entrenar. En la nuestra hay dos clases de columnas. Las **numéricas** ya son números: la superficie, las habitaciones. Las **categóricas** guardan una categoría escrita con texto: `localidad` y `estado`, entre otras. Si le das el texto tal cual, el estimador te lo dice:
 
 ```python
 from sklearn.linear_model import LinearRegression
@@ -455,9 +455,25 @@ LinearRegression().fit(X_ent, y_ent)
 ValueError: could not convert string to float: 'Erla'
 ```
 
-La solución **no** es convertir las categorías a mano en el `DataFrame` antes de dividir. Es declarar, dentro del modelo, qué transformación recibe cada columna, de modo que la transformación **se aprenda con el entrenamiento y se aplique igual a la prueba y a los datos nuevos**. Dos piezas:
+**Lo nuevo del código.** El bloque sigue en la misma sesión: usa la tabla `v` del apartado 2.1 y `train_test_split` del 2.3.
 
-`ColumnTransformer` asigna a cada grupo de columnas su transformador. Las numéricas pasan tal cual (`passthrough`); las categóricas se codifican con **`OneHotEncoder`**, que convierte cada categoría en una columna de ceros y unos (`localidad_Tauste` vale 1 en las viviendas de Tauste y 0 en el resto). `handle_unknown="ignore"` evita que una categoría que no estaba en el entrenamiento — un anuncio nuevo en una localidad sin ejemplos — rompa la predicción: se codifica como todo ceros en vez de lanzar `ValueError: Found unknown categories [...] in column 0 during transform`.
+- `numericas` y `categoricas` son dos listas de nombres de columna. Van separadas porque cada grupo recibirá un trato distinto.
+- `numericas + categoricas` une las dos listas en una sola, de 5 + 6 = 11 nombres. Con ella, `v[...]` devuelve la tabla de once características del apartado 2.3.
+- `LinearRegression()` crea una regresión lineal, el modelo que ajusta una recta (apartado 3). Aquí solo sirve para provocar el error.
+
+**La salida.** Para entrenar, `fit` intenta convertir cada celda en un `float`, un número con decimales. Se para en el primer texto que encuentra: `'Erla'` es la localidad de la primera fila de entrenamiento, la 273. No es un fallo de esa vivienda. Habría protestado con cualquier otro texto.
+
+La solución **no** es convertir las categorías a mano en el `DataFrame` antes de dividir. Es declarar, **dentro del modelo**, qué transformación recibe cada columna. Así la transformación **se aprende con el entrenamiento y se aplica igual a la prueba y a los datos nuevos**. Hacen falta dos piezas: `ColumnTransformer` y `Pipeline`.
+
+**Primera pieza: `ColumnTransformer`.** Asigna a cada grupo de columnas su **transformador**, el objeto que las convierte. Las numéricas pasan tal cual: `"passthrough"` significa «dejar pasar». Las categóricas hay que **codificarlas**, es decir, convertir su texto en números. El transformador que lo hace es **`OneHotEncoder`**, y su manera de codificar se llama *one-hot*: cada categoría se convierte en una columna de ceros y unos. La columna `localidad_Tauste` vale 1 en las viviendas de Tauste y 0 en el resto. Así quedan las tres primeras viviendas de entrenamiento:
+
+| Fila | `localidad` | Biota | Ejea de los Caballeros | Erla | Luna | Sos del Rey Católico | Sádaba | Tauste | Uncastillo |
+|---|---|---|---|---|---|---|---|---|---|
+| 273 | Erla | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| 45 | Luna | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
+| 234 | Tauste | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
+
+Cada fila tiene un solo 1, el de su localidad. ¿Por qué no numerar las localidades del 1 al 8, que ocupa menos? Porque el modelo hace cuentas con lo que recibe: trataría a la localidad 8 como ocho veces la localidad 1, y ese orden no existe. Con ceros y unos, cada localidad tiene su columna y ninguna va por delante de otra.
 
 ```python
 from sklearn.preprocessing import OneHotEncoder
@@ -479,9 +495,32 @@ print(len(preprocesado.get_feature_names_out()))
 31
 ```
 
-De once columnas a treinta y una: las cinco numéricas intactas y las seis categóricas desplegadas en veintiséis indicadores (ocho localidades, tres tipos, dos valores de ascensor, cuatro estados, siete letras energéticas, dos de calefacción). `get_feature_names_out` te da el nombre de cada una, que necesitarás en el apartado 3 para leer coeficientes.
+**Lo nuevo del código.**
 
-`Pipeline` encadena el preprocesado y el estimador en **un solo objeto** que se entrena, predice y se guarda como cualquier estimador. Es la forma correcta — la única que evita que el preprocesado vea el conjunto de prueba — y la que se exige en toda entrega de la unidad. Cada paso es una pareja (nombre, objeto): los nombres `"pre"` y `"reg"` los eliges tú, `named_steps["reg"]` recupera el paso por su nombre, y esos mismos nombres volverán en el apartado 5.4, cuando haya que decir a qué paso pertenece cada hiperparámetro:
+- `ColumnTransformer([...])` recibe una lista de tríos: un nombre que eliges tú (`"num"`, `"cat"`), el transformador y la lista de columnas a las que se aplica.
+- `handle_unknown="ignore"` decide qué pasa si al predecir llega una categoría que no estaba en el entrenamiento, por ejemplo un anuncio nuevo en una localidad sin ejemplos. Con esta opción se codifica como todo ceros. Sin ella, la predicción se rompe con `ValueError: Found unknown categories [...] in column 0 during transform`.
+- `preprocesado.fit(X_ent)` es el `fit` de siempre, pero un transformador no aprende a predecir: aprende **qué categorías hay** en cada columna del entrenamiento. Por eso no necesita `y`.
+- `transform(X_ent)` aplica lo aprendido y devuelve la tabla ya numérica.
+- `get_feature_names_out()` devuelve los nombres de las columnas de esa tabla nueva. `[:8]` se queda con los ocho primeros.
+
+**La salida.** `(240, 31)`: siguen las 240 filas de entrenamiento, pero las once columnas son ahora treinta y una. La cuenta:
+
+| Columnas de salida | De dónde salen | Cuántas |
+|---|---|---|
+| Numéricas, intactas | superficie, habitaciones, baños, antigüedad y planta | 5 |
+| `localidad` | ocho localidades | 8 |
+| `tipo` | tres tipos | 3 |
+| `ascensor` | dos valores | 2 |
+| `estado` | cuatro estados | 4 |
+| `calificacion_energetica` | siete letras energéticas | 7 |
+| `calefaccion` | dos valores | 2 |
+| **Total** | 5 + 26 | **31** |
+
+De once columnas a treinta y una: las cinco numéricas intactas y las seis categóricas desplegadas en veintiséis **indicadores**. Un indicador es una de esas columnas de ceros y unos: indica si la vivienda pertenece o no a esa categoría.
+
+La segunda línea enseña cómo se llaman las columnas nuevas. Primero va el nombre del trío, después dos guiones bajos y después la columna original: `num__superficie_m2`. En las categóricas se añade la categoría: `cat__localidad_Biota`. La tercera línea, `31`, cuenta los nombres y coincide con las columnas. Estos nombres los necesitarás en el apartado 3 para leer coeficientes.
+
+**Segunda pieza: `Pipeline`.** Un *pipeline* es una cadena de pasos: lo que sale de uno entra en el siguiente. `Pipeline` encadena el preprocesado y el estimador en **un solo objeto** que se entrena, predice y se guarda como cualquier estimador. Es la forma correcta — la única que evita que el preprocesado vea el conjunto de prueba — y la que se exige en toda entrega de la unidad.
 
 ```python
 from sklearn.pipeline import Pipeline
@@ -500,9 +539,18 @@ print(round(modelo.score(X_pru, y_pru), 3))
 0.884
 ```
 
-`fit` sobre el pipeline ha hecho dos cosas en orden: ajustar el codificador con las categorías **del entrenamiento** y, con la tabla ya numérica, ajustar la recta; `score` sobre la prueba ha aplicado la misma codificación aprendida y ha medido. Treinta y un coeficientes (uno por columna transformada) y un coeficiente de determinación de 0,884 en datos que el modelo no había visto: es el modelo múltiple del apartado 3, adelantado. Allí aprenderás a leerlo; aquí solo importa la gramática: **crear → `fit` → `predict`/`score`**, con el preprocesado dentro.
+**Lo nuevo del código.**
 
-**Cuando faltan valores.** Los ficheros del hilo no tienen ausentes, así que para ver la pieza que falta se fabrican tres: se borra la antigüedad de tres anuncios en una copia del entrenamiento y se entrena el mismo pipeline.
+- `Pipeline([...])` recibe una lista de parejas (nombre, objeto), en el orden en que se aplican. Los nombres `"pre"` y `"reg"` los eliges tú. Volverán en el apartado 5.4, cuando haya que decir a qué paso pertenece cada hiperparámetro.
+- `modelo.fit(X_ent, y_ent)` hace dos cosas en orden. Primero ajusta el codificador con las categorías **del entrenamiento**. Después, con la tabla ya numérica, ajusta la regresión.
+- `named_steps["reg"]` recupera un paso por su nombre; aquí, la regresión ya entrenada. Su atributo `coef_` guarda los **coeficientes**: el número por el que el modelo multiplica cada columna para calcular el precio. Termina en guion bajo porque es un parámetro aprendido (apartado 2.2).
+- `modelo.score(X_pru, y_pru)` recibe la prueba tal cual, con su texto. El pipeline le aplica la misma codificación aprendida y después mide.
+
+**La salida.** `(31,)` son treinta y un coeficientes, uno por columna transformada. `0.884` es el coeficiente de determinación, el R² del apartado 2.2, en datos que el modelo no había visto. Es el modelo múltiple del apartado 3, adelantado. Allí aprenderás a leerlo; aquí solo importa la gramática: **crear → `fit` → `predict`/`score`**, con el preprocesado dentro.
+
+¿Qué significa que el preprocesado «no vea» la prueba? Que todo lo que aprende — aquí, la lista de categorías — sale solo de las 240 filas de entrenamiento. A la prueba nunca se le hace `fit`: con `score` y con `predict`, el pipeline solo transforma y predice.
+
+**Cuando faltan valores.** Un valor **ausente** es una celda sin dato; pandas lo escribe `NaN`. Los ficheros del hilo no tienen ausentes, así que para ver la pieza que falta se fabrican tres: se borra la antigüedad de tres anuncios en una copia del entrenamiento y se entrena el mismo pipeline.
 
 ```python
 con_huecos = X_ent.copy()
@@ -517,7 +565,16 @@ modelo.fit(con_huecos, y_ent)
 ValueError: Input X contains NaN.
 ```
 
-El mensaje sigue varias líneas; con la primera basta: el estimador no admite ausentes. La pieza que se añade al `ColumnTransformer` es **`SimpleImputer`**, que rellena cada ausente con un valor aprendido de su columna — la mediana con `strategy="median"`, la moda con `strategy="most_frequent"` —. Ocupa el sitio de `"passthrough"` en la parte numérica:
+**Lo nuevo del código.**
+
+- `X_ent.copy()` hace una copia. Los huecos se abren en ella y `X_ent` queda intacta.
+- `astype(float)` convierte la antigüedad a números con decimales. `NaN` es un `float`, y una columna de enteros no puede guardar un hueco; así el cambio de tipo queda escrito.
+- `con_huecos.index[:3]` son los números de las tres primeras filas. `.loc[filas, columna] = float("nan")` escribe un ausente en esa columna de esas filas.
+- `isna().sum()` cuenta los ausentes, como en la UD2.
+
+**La salida.** El `3` confirma los tres huecos. Después, `fit` se para. El mensaje sigue varias líneas; con la primera basta: el estimador no admite ausentes.
+
+La pieza que se añade al `ColumnTransformer` es **`SimpleImputer`**. **Imputar** es rellenar cada ausente con un valor aprendido de su columna. Con `strategy="median"` es la **mediana**, el valor que queda en el centro al ordenarlos todos. Con `strategy="most_frequent"` es la **moda**, el valor más repetido. Ocupa el sitio de `"passthrough"` en la parte numérica:
 
 ```python
 from sklearn.impute import SimpleImputer
@@ -540,9 +597,19 @@ print(X["antiguedad_anios"].median(), round(con_imputador.score(X_pru, y_pru), 3
 31.5 0.884
 ```
 
-Ahora entrena, y `statistics_` enseña con qué ha rellenado: una mediana por columna numérica. Fíjate en la de la antigüedad: **33,0**, la del entrenamiento, y no 31,5, la de las 320 filas del fichero. Por eso el imputador va dentro del pipeline: lo que aprende sale solo del entrenamiento, y con ese mismo 33,0 rellenará la prueba y los anuncios nuevos. Un `fillna` con la mediana de la tabla entera antes de dividir le habría dado al modelo un dato calculado con filas de prueba, y eso tiene nombre en el apartado 7.
+**Lo nuevo del código.**
 
-Cuando el algoritmo mide distancias — k-medias en el apartado 6 — la pieza que se añade es `StandardScaler`, que pone todas las columnas numéricas en la misma escala, con la misma regla: siempre dentro del pipeline, nunca sobre el `DataFrame` completo.
+- El `ColumnTransformer` va escrito dentro del `Pipeline`, sin variable intermedia. Es lo mismo de antes, más compacto.
+- `named_steps["pre"]` recupera el preprocesado. Dentro de él, `named_transformers_["num"]` recupera el imputador ya entrenado, por el nombre de su trío. `statistics_` es lo que ha aprendido: un valor de relleno por columna.
+- `dict(zip(numericas, medianas.tolist()))` empareja cada nombre de columna con su valor, para leerlo mejor.
+
+**La salida.** Ahora entrena, y la primera línea enseña con qué ha rellenado: una mediana por columna numérica. Fíjate en la de la antigüedad: **33,0**. La segunda línea da la mediana de las 320 filas del fichero: 31,5. No coinciden, y es lo correcto. El 33,0 es la mediana del entrenamiento, no la de la tabla entera. Por eso el imputador va dentro del pipeline: lo que aprende sale solo del entrenamiento, y con ese mismo 33,0 rellenará la prueba y los anuncios nuevos.
+
+El `0.884` final es el R² en prueba, el mismo de antes: tres huecos rellenados entre 240 filas no mueven el tercer decimal.
+
+La tentación es rellenar antes de dividir, con un `fillna` y la mediana de la tabla entera. Eso le habría dado al modelo un dato calculado con filas de prueba. Tiene nombre en el apartado 7: **fuga de datos**, que el modelo use al entrenar información que no tendrá cuando prediga de verdad.
+
+**Cuando el algoritmo mide distancias.** k-medias, en el apartado 6, agrupa las viviendas por lo cerca que están unas de otras. Ahí hay que **escalar**: poner todas las columnas numéricas en la misma escala, para que una que llega a 1.530 (el precio) no pese más que otra que llega a 95 (la antigüedad). La pieza que se añade es `StandardScaler`, con la misma regla: siempre dentro del pipeline, nunca sobre el `DataFrame` completo.
 
 **Ejercicios del apartado.**
 
@@ -554,11 +621,11 @@ Cuando el algoritmo mide distancias — k-medias en el apartado 6 — la pieza q
 
 ## Apartado 3. Regresión: predecir el precio del alquiler
 
-La primera pregunta del portal es de regresión: dado un anuncio nuevo, ¿a qué precio mensual publicarlo? La respuesta es un número, los ejemplos con respuesta son los 320 anuncios ya alquilados, y el algoritmo más simple que la aborda es la **regresión lineal**: encontrar la recta — o, con varias características, el plano — que menos se equivoca. Es el modelo que ya viste calcular en el apartado 1.1; aquí lo entrenas como manda el ciclo, lo lees, lo mides y lo usas.
+La primera pregunta del portal es de regresión: dado un anuncio nuevo, ¿a qué precio mensual publicarlo? La respuesta es un número, los ejemplos con respuesta son los 320 anuncios ya alquilados, y el algoritmo más simple que la aborda es la **regresión lineal**: encontrar la recta — o, con varias características, el plano — que menos se equivoca. Es el modelo que ya viste calcular en el apartado 1.1; aquí lo entrenas como manda el ciclo, lo lees, lo mides y lo usas. Primero con una sola característica, para ver la recta; después con las once.
 
 ### Apartado 3.1. Una variable: la recta y sus dos parámetros
 
-Con una sola característica, la regresión lineal ajusta `precio = pendiente × superficie + término independiente`. Dos parámetros aprendidos, `coef_` e `intercept_`, que se leen en unidades reales:
+Con una sola característica, la regresión lineal ajusta `precio = pendiente × superficie + término independiente`. La **pendiente** es lo que sube el precio por cada metro cuadrado de más. El **término independiente** es el precio de partida, al que se suman los metros. Son dos parámetros aprendidos, `coef_` e `intercept_`, que se leen en unidades reales:
 
 ```python
 import pandas as pd
@@ -584,15 +651,34 @@ print(recta.predict(nuevo).round(0))
 [294. 521.]
 ```
 
-Cada metro cuadrado añade **3,78 €** al mes, y una vivienda de cero metros costaría 66,6 € — el término independiente no describe una vivienda real, ajusta la altura de la recta. Sesenta metros salen a 294 €; ciento veinte, a 521. Y el `score` ya trae la primera lección del apartado: **0,73 en entrenamiento, 0,67 en prueba**. La cifra que vale es la segunda, la que se obtuvo sobre ochenta anuncios que la recta no había visto; la primera solo dice cómo de bien se ajusta a lo que ya conocía. Fíjate en que la pendiente no es la del apartado 1.1 (3,71): allí se ajustó con las 320 filas, aquí con 240. Un modelo es de sus datos de entrenamiento.
+**Lo nuevo del código.** El bloque empieza de cero: carga y divide como en los apartados 2.1 y 2.3.
+
+- `LinearRegression().fit(X_ent, y_ent)` crea y entrena en una sola línea. Se puede porque `fit` devuelve el propio estimador, ya entrenado.
+- `recta.coef_` es un *array* con un coeficiente por columna de `X`. Aquí hay una sola columna, y `[0]` saca su número: la pendiente. `recta.intercept_` es el término independiente.
+- `nuevo` es una tabla hecha a mano con dos viviendas, de 60 y de 120 m². `predict` espera una tabla con **el mismo nombre de columna** que la del entrenamiento; por eso se construye con `pd.DataFrame`.
+
+**La salida.** Tres líneas. La primera son los dos parámetros. Cada metro cuadrado añade **3,78 €** al mes, y una vivienda de cero metros costaría 66,6 € — el término independiente no describe una vivienda real, ajusta la altura de la recta.
+
+La tercera son las dos predicciones. La cuenta es la de la fórmula:
+
+| Superficie | Cuenta | Predicción |
+|---|---|---|
+| 60 m² | 3,784 × 60 + 66,63 = 293,67 | 294 € |
+| 120 m² | 3,784 × 120 + 66,63 = 520,71 | 521 € |
+
+El modelo calcula con todos los decimales, 3,784 y 66,63, no con los redondeados que imprime. Y doblar los metros no dobla el precio: los 66,63 € de partida se suman una sola vez.
+
+La segunda línea ya trae la primera lección del apartado: **0,73 en entrenamiento, 0,67 en prueba**. Son dos R², el mismo modelo medido en dos sitios. La cifra que vale es la segunda, la que se obtuvo sobre ochenta anuncios que la recta no había visto. La primera solo dice cómo de bien se ajusta a lo que ya conocía. Y un 0,67 queda lejos del 1: la recta mejora a la media, pero la superficie sola deja mucho precio sin explicar.
+
+Fíjate en que la pendiente no es la que imprimió el código del apartado 1.1 (3,71): allí se ajustó con las 320 filas, aquí con las 240 de entrenamiento. Un modelo es de sus datos de entrenamiento.
 
 ![Dispersión de precio frente a superficie con la recta ajustada; entrenamiento con círculos, prueba con triángulos](figuras/ud3-fig01-regresion-superficie.png)
 
-La figura enseña lo que la métrica resume. Hasta los cien metros la nube es estrecha y la recta la sigue; a partir de ciento cincuenta se abre en abanico — casas de doscientos metros a 600 y a 1.200 € — y la recta pasa por en medio sin acertar a ninguna. La superficie no basta para explicar el precio de las casas grandes: falta la localidad, el estado, el tipo. Eso es lo que añade el modelo múltiple.
+La figura enseña lo que la métrica resume. Cada punto es un anuncio: en horizontal, su superficie; en vertical, su precio. Hasta los cien metros la nube es estrecha y la recta la sigue; a partir de ciento cincuenta se abre en abanico — casas de doscientos metros a 600 y a 1.200 € — y la recta pasa por en medio sin acertar a ninguna. La superficie no basta para explicar el precio de las casas grandes: falta la localidad, el estado, el tipo. Eso es lo que añade el modelo múltiple.
 
 ### Apartado 3.2. Varias variables: el pipeline completo y sus coeficientes
 
-Es el modelo del apartado 2.4 — once características, treinta y una columnas tras codificar — y ahora toca leerlo. Con `get_feature_names_out` del preprocesador se pone nombre a cada coeficiente:
+Es el modelo del apartado 2.4 — once características, treinta y una columnas tras codificar — y ahora toca leerlo. La fórmula es la de la recta con más sumandos: `precio = término independiente + coeficiente × valor`, con un sumando por cada una de las 31 columnas. Un **coeficiente** es el número por el que el modelo multiplica una columna: lo que esa columna suma o resta al precio. Con `get_feature_names_out` del preprocesador se pone nombre a cada coeficiente:
 
 ```python
 from sklearn.preprocessing import OneHotEncoder
@@ -642,19 +728,55 @@ cat__estado_nuevo          96.4
 dtype: float64
 ```
 
-Un coeficiente se lee siempre con la coletilla **«a igualdad de todo lo demás»**. Cada metro cuadrado suma 4,2 € *si no cambia nada más*; cada año de antigüedad resta 1,2 €. Los coeficientes de una categoría se leen **entre sí**, no en valor absoluto: como el codificador crea una columna por cada localidad y el modelo tiene además su término independiente, los ocho valores están desplazados por una cantidad arbitraria; lo que sí es real es la **diferencia**. Entre Erla y Ejea de los Caballeros hay 205 € al mes para la misma vivienda; entre «a reformar» y «nuevo», 218 €. Esa lectura — ordenar las localidades por lo que aportan al precio — es exactamente lo que el portal quiere saber, y sale de una tabla de 320 filas.
+**Lo nuevo del código.** Sigue en la sesión del apartado 3.1: usa `v`, `pd` y `LinearRegression`. El pipeline es el del apartado 2.4, escrito de una vez.
 
-Los dos coeficientes que parecen absurdos también enseñan. Un baño más *resta* 7,7 € y una habitación más no cambia nada. No es que los baños abaraten: es que `banos` y `habitaciones` van pegados a `superficie_m2` (una vivienda con tres baños es grande), y cuando varias características cuentan lo mismo, el modelo reparte el efecto entre ellas de forma inestable. Regla: **un coeficiente de una característica correlacionada con otras no se interpreta solo**. En el apartado 5 verás cómo la regularización estabiliza esto.
+- `nombres` son los 31 nombres de columna y `coef_`, los 31 coeficientes, en el mismo orden. `pd.Series(..., index=nombres)` los empareja: cada coeficiente queda con su nombre.
+- `[n for n in nombres if n.startswith("num__")]` es una lista por comprensión: se queda con los nombres que empiezan por `num__`. Las otras dos se quedan con los que contienen `localidad` o `estado`. Con cada lista se seleccionan esos coeficientes.
+- `sort_values()` los ordena de menor a mayor.
+
+**La salida.** Tres listas: las cinco numéricas, las ocho localidades y los cuatro estados. `dtype: float64` solo dice que son números con decimales. Los otros 31 − 17 = 14 coeficientes existen, pero no se imprimen.
+
+**Los coeficientes numéricos.** Un coeficiente se lee siempre con la coletilla **«a igualdad de todo lo demás»**. Cada metro cuadrado suma 4,2 € *si no cambia nada más*; cada año de antigüedad resta 1,2 €. Piensa en dos viviendas iguales en todo salvo en una cosa. Si una tiene 10 m² más, el modelo le pone 10 × 4,2 = 42 € más. Si una tiene 10 años más, 10 × 1,2 = 12 € menos.
+
+El metro ya no vale los 3,78 € del apartado 3.1: allí la superficie era lo único que el modelo miraba y aquí comparte el precio con otras diez características. Un coeficiente solo vale dentro de su modelo.
+
+**Los coeficientes de una categoría.** En una columna de ceros y unos, `coeficiente × valor` da el coeficiente entero (× 1) o nada (× 0). A cada vivienda se le suma **solo el coeficiente de su localidad**: 91,0 si está en Tauste, −70,5 si está en Erla.
+
+Estos coeficientes se leen **entre sí**, no en valor absoluto. Como el codificador crea una columna por cada localidad y el modelo tiene además su término independiente, los ocho valores están desplazados por una cantidad arbitraria. Podrías sumar 100 a los ocho y restar 100 al término independiente, y todas las predicciones saldrían iguales. Por eso −70,5 no significa «Erla resta 70 €»: significa que Erla es la más barata de las ocho. Lo que sí es real es la **diferencia**:
+
+| Comparación | Cuenta con la salida | Diferencia |
+|---|---|---|
+| Ejea de los Caballeros frente a Erla | 135,0 − (−70,5) = 205,5 | unos 205 € al mes |
+| «nuevo» frente a «a reformar» | 96,4 − (−121,8) = 218,2 | unos 218 € al mes |
+
+Con todos los decimales, la primera es 205,4. Entre Erla y Ejea de los Caballeros hay 205 € al mes para la misma vivienda; entre «a reformar» y «nuevo», 218 €. Esa lectura — ordenar las localidades por lo que aportan al precio — es exactamente lo que el portal quiere saber, y sale de una tabla de 320 filas.
+
+**Los dos coeficientes que parecen absurdos** también enseñan. Un baño más *resta* 7,7 € y una habitación más no cambia casi nada (−0,2 €). No es que los baños abaraten: es que `banos` y `habitaciones` van pegados a `superficie_m2` (una vivienda con tres baños es grande). Se dice que están **correlacionadas**: cuando una sube, las otras también. La **correlación** lo mide con un número entre −1 y 1; cuanto más cerca de 1, más juntas suben:
+
+```python
+print(v[["superficie_m2", "habitaciones", "banos"]].corr().round(2))
+```
+
+```
+               superficie_m2  habitaciones  banos
+superficie_m2           1.00          0.89   0.90
+habitaciones            0.89          1.00   0.82
+banos                   0.90          0.82   1.00
+```
+
+`corr()` cruza cada columna con las demás. La diagonal vale 1 porque cada columna coincide consigo misma. Superficie y baños, 0,90; superficie y habitaciones, 0,89: muy cerca de 1.
+
+Cuando varias características cuentan casi lo mismo, el modelo no puede separar qué parte del precio es de cada una, y reparte el efecto entre ellas de forma inestable. Regla: **un coeficiente de una característica correlacionada con otras no se interpreta solo**. En el apartado 5 verás cómo la **regularización**, una forma de entrenar que frena los coeficientes grandes, estabiliza esto.
 
 ### Apartado 3.3. Medir: el coeficiente de determinación y los errores en euros
 
-El **coeficiente de determinación**, R², es la métrica de referencia de la regresión y la que `score` devuelve. Se define comparando dos errores: el del modelo y el de la predicción más tonta posible, la media de `y`:
+El **coeficiente de determinación**, R², es la métrica de referencia de la regresión y la que `score` devuelve. Ya sabes leerlo (apartado 2.2); ahora verás de dónde sale. Se define comparando dos errores: el del modelo y el de la predicción más tonta posible, la media de `y`:
 
 ```
 R² = 1 − (suma de errores al cuadrado del modelo) / (suma de errores al cuadrado de predecir la media)
 ```
 
-Calcularlo a mano una vez quita todo el misterio:
+En cada anuncio, el error es lo real menos lo predicho. Se eleva al cuadrado para que los errores por arriba y por abajo no se anulen al sumarlos. La fórmula no hay que aprenderla de memoria; lo que importa es saber qué dice la cifra. Calcularlo a mano una vez quita todo el misterio:
 
 ```python
 from sklearn.metrics import r2_score, mean_absolute_error, root_mean_squared_error
@@ -675,11 +797,59 @@ print(round(mean_absolute_error(y_pru, pred_pru), 1), round(root_mean_squared_er
 59.0 79.2
 ```
 
-Léelo así: el modelo elimina el **88,4 %** del error que cometerías prediciendo siempre la media. R² vale **1** si el modelo acierta todo, **0** si no mejora a la media (el `DummyRegressor` del apartado 2.2) y es **negativo** si lo hace peor que la media — sí, es posible, y en el apartado 7 lo verás con un modelo aplicado a datos que no son los suyos. Es una proporción sin unidades, así que sirve para comparar modelos sobre el mismo problema; no sirve para saber cuántos euros te equivocas. Para eso están los errores en unidades: el **error absoluto medio** (MAE), 59 € — el modelo se equivoca, de media, 59 € al mes —, y la **raíz del error cuadrático medio** (RMSE), 79,2 €, que castiga más los errores grandes y por eso sale mayor. Cuando las dos cifras se separan mucho, hay unos pocos anuncios muy mal predichos tirando de la segunda.
+**Lo nuevo del código.**
 
-Otra vez la pareja **0,946 / 0,884**: seis centésimas de brecha entre entrenamiento y prueba. En un modelo lineal con 31 columnas y 240 filas es una brecha razonable; si fuera 0,99 frente a 0,70 tendrías un modelo que ha memorizado (apartado 5). Y para cerrar la comparación con la recta del apartado 3.1, medida en las **mismas** ochenta filas: R² 0,67 y MAE 103,4 €. Añadir diez características ha bajado el error medio de 103 a 59 €. Es la tercera lección del apartado 1.1 cumplida.
+- `pred_pru` son las 80 predicciones para la prueba.
+- `(y_pru - pred_pru) ** 2` resta, anuncio por anuncio, lo real menos lo predicho y eleva cada diferencia al cuadrado. `.sum()` las suma. `sc_res` es esa suma para el modelo.
+- `sc_tot` es la misma cuenta, poniendo en lugar de la predicción la media de `y_pru`.
+- `r2_score`, `mean_absolute_error` y `root_mean_squared_error` son funciones de métricas. Reciben siempre **primero lo real y después lo predicho**.
 
-Las métricas resumen; los **residuos** — la diferencia entre lo real y lo predicho, anuncio por anuncio — cuentan dónde falla el modelo:
+**La salida.** Las dos primeras líneas coinciden: la cuenta a mano y `r2_score` dan 0,884. En la tercera, el segundo número es el mismo otra vez: `score` hace esa cuenta por dentro. Para ver los números con los que se hace:
+
+```python
+errores = (y_pru - pred_pru).abs()
+print(round(sc_res), round(sc_tot), round(errores.sum()), len(y_pru))
+print((errores <= 50).sum(), (errores > 150).sum())
+```
+
+```
+502048 4339230 4718 80
+47 8
+```
+
+`.abs()` quita el signo a cada error. La primera línea trae las dos sumas de cuadrados, la suma de los 80 errores sin signo y el número de anuncios. Con esos cuatro números salen las tres métricas:
+
+| Métrica | Cuenta | Resultado |
+|---|---|---|
+| R² | 1 − 502.048 ÷ 4.339.230 = 1 − 0,116 | 0,884 |
+| Error absoluto medio | 4.718 ÷ 80 | 59,0 € |
+| Raíz del error cuadrático medio | 502.048 ÷ 80 = 6.275,6; su raíz cuadrada | 79,2 € |
+
+**Cómo se lee R².** Los errores al cuadrado del modelo suman el 11,6 % de los que cometerías con la media. Léelo así: el modelo elimina el **88,4 %** del error que cometerías prediciendo siempre la media. R² vale **1** si el modelo acierta todo, **0** si no mejora a la media (el `DummyRegressor` del apartado 2.2) y es **negativo** si lo hace peor que la media — sí, es posible, y en el apartado 7 lo verás con un modelo aplicado a datos que no son los suyos. Es una proporción sin unidades, así que sirve para comparar modelos sobre el mismo problema; no sirve para saber cuántos euros te equivocas.
+
+**Los errores en euros.** Para eso están los errores en unidades.
+
+- El **error absoluto medio** (**MAE**) es la media de los errores sin signo: se suman los 80 y se divide entre 80. Sale 59 €: el modelo se equivoca, de media, 59 € al mes.
+- La **raíz del error cuadrático medio** (**RMSE**) hace la media de los errores al cuadrado y después la raíz cuadrada, para volver a euros. Sale 79,2 €. Castiga más los errores grandes y por eso sale mayor: al elevar al cuadrado, un error de 200 € pesa como dieciséis de 50 € (200² = 40.000; 50² = 2.500).
+
+La segunda línea de la salida lo enseña. De los 80 anuncios, 47 fallan 50 € o menos y 8 fallan más de 150 €. Esos pocos son los que suben el RMSE por encima del MAE. Cuando las dos cifras se separan mucho, hay unos pocos anuncios muy mal predichos tirando de la segunda.
+
+**Entrenamiento frente a prueba.** Otra vez la pareja **0,946 / 0,884**: seis centésimas de brecha entre entrenamiento y prueba (0,946 − 0,884 = 0,062). Es normal que salga algo mejor con lo que ya conocía. En un modelo lineal con 31 columnas y 240 filas es una brecha razonable; si fuera 0,99 frente a 0,70 tendrías un modelo que ha memorizado. Eso se llama **sobreajuste**: aprenderse el entrenamiento en vez de la regla que hay detrás (apartado 5).
+
+**Frente a la recta.** Para cerrar la comparación con la recta del apartado 3.1, se mide en las **mismas** ochenta filas. Son las mismas porque la división usa la misma semilla:
+
+```python
+pred_recta = recta.predict(X_pru[["superficie_m2"]])
+print(round(r2_score(y_pru, pred_recta), 2), round(mean_absolute_error(y_pru, pred_recta), 1))
+```
+
+```
+0.67 103.4
+```
+
+`recta` se entrenó con una sola columna, así que se le pasa solo esa. R² 0,67 y MAE 103,4 €. Añadir diez características ha bajado el error medio de 103 a 59 €. Es la tercera lección del apartado 1.1 cumplida.
+
+**Los residuos.** Las métricas resumen; los **residuos** — la diferencia entre lo real y lo predicho, anuncio por anuncio — cuentan dónde falla el modelo:
 
 ```python
 res = pd.DataFrame({"real": y_pru, "prediccion": pred_pru.round(0), "residuo": (y_pru - pred_pru).round(0)})
@@ -698,7 +868,18 @@ print(round(res["residuo"].mean(), 1), round(res["residuo"].std(), 1))
 -2.2 79.8
 ```
 
-Los cinco peores residuos son **casas de más de doscientos metros**, unas por encima y otras por debajo: el modelo no está sesgado (la media de los residuos, −2,2 €, es prácticamente cero) pero es **menos preciso cuanto más cara es la vivienda**. Es la misma nube en abanico de la figura 1, ahora con nombre y apellidos. Un residuo grande es siempre una pregunta: ¿le falta al modelo una característica (una terraza, un garaje) o es ruido del mercado? Con estos datos no se puede saber; sí se puede decir al portal que el precio orientativo de una casa grande viene con más incertidumbre que el de un piso.
+**Lo nuevo del código.**
+
+- `res` es una tabla con tres columnas por anuncio de prueba: el precio real, el predicho y el residuo, `real − predicción`.
+- `res.join(v[[...]])` le pega cinco columnas de `v` para saber qué vivienda es cada una. Las empareja por el número de fila, que la división conservó (apartado 2.3).
+- La tercera línea ordena de peor a mejor. Se lee de dentro afuera: `abs()` quita el signo, `sort_values(ascending=False)` ordena de mayor a menor, `.index` se queda con los números de fila en ese orden y `reindex` recoloca la tabla así. `head(5)` deja los cinco peores.
+- La última imprime la media y la desviación típica de los 80 residuos.
+
+**La salida.** El signo dice hacia dónde falla. En la primera fila, 780 − 1.003 = −223: negativo, el modelo puso **de más**. En la segunda, 1.210 − 996 = 214: positivo, puso **de menos**.
+
+Los cinco peores residuos son **casas de más de doscientos metros**, unas por encima y otras por debajo. Un modelo está **sesgado** cuando se equivoca casi siempre hacia el mismo lado. Este no lo está: la media de los residuos, −2,2 €, es prácticamente cero, porque los fallos por arriba y por abajo se compensan. Ojo: esa media no dice cuánto falla; eso lo dice el MAE. El 79,8 es la desviación típica, cuánto se separan los residuos de su media; se parece al RMSE porque mide casi lo mismo.
+
+Lo que sí le pasa al modelo es que es **menos preciso cuanto más cara es la vivienda**. Es la misma nube en abanico de la figura 1, ahora con nombre y apellidos. Un residuo grande es siempre una pregunta: ¿le falta al modelo una característica (una terraza, un garaje) o es ruido del mercado? Con estos datos no se puede saber; sí se puede decir al portal que el precio orientativo de una casa grande viene con más incertidumbre que el de un piso.
 
 ![Precio real frente a precio predicho en los 80 anuncios de prueba, con la diagonal de predicción perfecta; cuadrados para el modelo de una variable, círculos para el de once](figuras/ud3-fig02-real-vs-predicho.png)
 
@@ -721,7 +902,13 @@ ax.legend()
 fig.savefig("figuras/real_vs_predicho.png", dpi=150)
 ```
 
-En el eje horizontal va siempre lo real y en el vertical lo predicho: un punto por encima de la diagonal es un anuncio al que el modelo pone más precio del que tuvo.
+**Lo nuevo del código.** `plt.subplots`, `scatter`, los rótulos y `savefig` son los de la UD2. Lo nuevo:
+
+- `os.makedirs("figuras", exist_ok=True)` crea la carpeta `figuras/`. Con `exist_ok=True` no protesta si ya existía.
+- Los dos `scatter` ponen lo real en horizontal y lo predicho en vertical, uno por modelo. `marker` elige el dibujo del punto (`"s"`, cuadrado; `"o"`, círculo) y `alpha`, su transparencia.
+- `ax.plot(extremos, extremos, ...)` dibuja la diagonal: una línea desde el precio real más bajo hasta el más alto, con el mismo valor en los dos ejes. Sobre ella, lo predicho es igual a lo real.
+
+En el eje horizontal va siempre lo real y en el vertical lo predicho: un punto por encima de la diagonal es un anuncio al que el modelo pone más precio del que tuvo. Es decir, un residuo negativo.
 
 ### Apartado 3.4. Utilizar el modelo: los anuncios nuevos
 
@@ -758,7 +945,25 @@ NUE-08 Ejea de los Caballeros casa            220     nuevo              1097.0
 Pipeline 0.884
 ```
 
-Tres cosas que son norma de la unidad. Primera: **la predicción se presenta como resultado, no como verdad** — la columna se llama `precio_orientativo`, se exporta a `resultados/` y quien la lea debe saber que lleva un error medio de 59 € y más en las casas grandes (NUE-03 y NUE-08 son las que menos fiables son, y sabes por qué). Segunda: **se guarda el pipeline entero** con `joblib`, preprocesado incluido — en `modelos/`, creada antes con `os.makedirs(..., exist_ok=True)` como toda carpeta de salida del módulo, porque `joblib.dump` no la crea y falla con `FileNotFoundError` si no existe; guardar solo la regresión sería guardar treinta y un coeficientes sin saber a qué columna corresponde cada uno. Tercera: **se comprueba que el modelo recuperado predice lo mismo** que el original — la aserción del código — antes de dar el fichero por bueno; ese fichero, con la ficha del apartado 8 al lado, es lo que otro programa (la aplicación web del proyecto de la UD6, por ejemplo) cargará para predecir sin volver a entrenar.
+**Lo nuevo del código.** Sigue la sesión: `modelo`, `numericas`, `categoricas`, `X_pru` e `y_pru` son los del apartado 3.2.
+
+- `nuevas[numericas + categoricas]` selecciona, por su nombre, las once columnas con las que se entrenó. El fichero trae además `id`, que no es una característica.
+- `modelo.predict(...)` devuelve ocho precios. Se guardan en una columna nueva, `precio_orientativo`, redondeados al euro con `.round(0)`.
+- `to_csv(..., index=False)` escribe la tabla en un fichero, sin la columna de números de fila.
+- `joblib.dump(modelo, ruta)` guarda el modelo entrenado en un fichero y `joblib.load(ruta)` lo recupera. `joblib` se instaló con scikit-learn.
+- `assert` es una **aserción**: una comprobación que detiene el programa si lo que sigue no es cierto. `==` compara las ocho predicciones una a una y `.all()` exige que coincidan todas. Si la línea no dice nada, se ha cumplido.
+
+**La salida.** Ocho filas, un precio por anuncio. Cuadran con los coeficientes del apartado 3.2: los dos más baratos son pisos de menos de 60 m² en Biota (220 y 219 €) y el más caro, una casa nueva de 220 m² en Ejea de los Caballeros (1.097 €). La última línea dice que lo recuperado del fichero es un `Pipeline` y que su R² en prueba sigue siendo 0,884.
+
+De estos ocho no se puede medir el error: no tienen precio real. Lo que sabes de su error es lo que midió la prueba.
+
+Tres cosas que son norma de la unidad.
+
+**Primera: la predicción se presenta como resultado, no como verdad.** La columna se llama `precio_orientativo` y se exporta a `resultados/`. Quien la lea debe saber que lleva un error medio de 59 €, y más en las casas grandes: NUE-03 y NUE-08 son las que menos fiables son, y sabes por qué. Son casas de más de doscientos metros, como los cinco peores residuos del apartado 3.3.
+
+**Segunda: se guarda el pipeline entero** con `joblib`, preprocesado incluido. Guardar solo la regresión sería guardar treinta y un coeficientes sin saber a qué columna corresponde cada uno. Se guarda en `modelos/`, creada antes con `os.makedirs(..., exist_ok=True)` como toda carpeta de salida del módulo, porque `joblib.dump` no la crea y falla con `FileNotFoundError` si no existe.
+
+**Tercera: se comprueba que el modelo recuperado predice lo mismo** que el original — la aserción del código — antes de dar el fichero por bueno. Ese fichero, con la ficha del apartado 8 al lado, es lo que otro programa (la aplicación web del proyecto de la UD6, por ejemplo) cargará para predecir sin volver a entrenar.
 
 **Ejercicios del apartado.**
 
