@@ -19,13 +19,33 @@
 
 ## Entorno de trabajo de la unidad
 
-**Qué sigue igual.** El navegador es la herramienta principal, como en la UD4: Visual Studio Code con la extensión PHP Server, el **puerto 3000**, Google Chrome y sus herramientas de desarrollador (`F12`, pestaña **Red**). En VS Code abres **la raíz de tu repositorio de la unidad**, la carpeta que contiene `ud5/` y `DECISIONES.md`. `php -l` antes de ejecutar, siempre. Los ejemplos se leen como allí: una captura con su dirección en el pie, un bloque que empieza por `view-source:` con líneas del código fuente (`Ctrl+U`), un bloque «Red ›» con lo que dice la pestaña Red, o una tabla de recuentos.
+**Qué sigue igual.** El navegador es la herramienta principal, como en la UD4: Visual Studio Code con la extensión PHP Server, el **puerto 3000**, Google Chrome y sus herramientas de desarrollador (`F12`, pestaña **Red**). En VS Code abres **la raíz de tu repositorio de la unidad**, la carpeta que contiene `ud5/` y `DECISIONES.md`. `php -l` antes de ejecutar, siempre. El servidor se lanza igual que entonces, con `PHP Server: Serve project`: si no lo recuerdas, está paso a paso en el «Entorno de trabajo» de la UD4.
+
+**Cómo leer los ejemplos.** Como en la UD4, con una clase de bloque más. Son cinco:
+
+- **Una captura**, con su dirección en el pie.
+- **Un bloque que empieza por `view-source:`**. Son líneas del código fuente de esa página (`Ctrl+U`). No están todas: solo las que hay que mirar.
+- **Un bloque «Red ›»**. Es lo que dice la pestaña Red de esa petición: su código de estado y las cabeceras que importan.
+- **Una tabla de recuentos**. Una dirección, un texto que buscas con `Ctrl+F` en su código fuente y cuántas veces tiene que salir.
+- **Un bloque «Formulario enviado a…»**. Es nuevo, y aparece desde el apartado 8. Es un formulario que rellenas y envías en el navegador. Su primera línea dice a qué dirección va y con qué cuenta has entrado («como lucia.ramos»). La segunda, lo que escribes en cada campo. Debajo está el código de estado, copiado de la pestaña Red, y a veces unas líneas del código fuente de la respuesta.
+
+Esos bloques dan por sabidas dos cosas del «Entorno de trabajo» de la UD4.
+
+- **Ser dos personas a la vez.** Una ventana normal y otra de incógnito (`Ctrl+Mayús+N`): cada una tiene su sesión.
+- **Enviar lo que el formulario no deja enviar.** Un valor que no está en la lista, un envío «sin el token» o una dirección que no tiene formulario para ti. Se edita el formulario en el panel **Elementos** antes de pulsar el botón. Ahí se cambia un valor, se borra el campo oculto `csrf` o se cambia el `action`. La otra manera es `curl`, con la receta del apartado 7 de la UD4.
 
 **Buscar en todo el proyecto.** Esta unidad pregunta muchas veces «¿dónde está escrito esto?», y se contesta con la búsqueda de VS Code: `Ctrl+Mayús+F` («Buscar en archivos»). Los bloques que empiezan por «Buscar en archivos» traen lo que escribes y lo que contesta el panel. En **Buscar** va el texto; cuando el bloque dice «expresión regular», activa el botón `.*` de esa caja. En **archivos para incluir** va la carpeta donde se busca, contada desde la raíz del repositorio. El panel contesta con una línea de resumen, «N resultados en M archivos», y debajo cada archivo con sus líneas. Deja sin marcar el botón de mayúsculas y minúsculas.
 
 **Qué cambia.** Tres cosas.
 
-- **Vuelve el terminal.** Los apartados 2, 3 y 6 trabajan con clases que no pintan nada, y una clase se prueba ejecutándola: `php fichero.php`, desde `ud5/`. El terminal integrado de VS Code se abre en la raíz del repositorio: empieza por `cd ud5`. En Windows, ese terminal es **Git Bash**, que viene con Git para Windows y ya usas para `git push`; en Mac y Linux, el Terminal de siempre. Se elige en la flecha que hay junto al «+» del panel del terminal, y la segunda línea del `settings.json` de más abajo lo deja como predeterminado. Para saber si lo tienes, escribe en el símbolo del sistema `dir "C:\Program Files\Git\bin\bash.exe"`: si no aparece, instala Git para Windows. En Git Bash funcionan igual `php fichero.php` y las órdenes de `curl` de la unidad. Que media unidad se pueda probar sin navegador no es una vuelta atrás. Es la primera ventaja de separar, y la verás en el apartado 6.
+- **Vuelve el terminal.** Los apartados 2, 3 y 6 trabajan con clases que no pintan nada, y una clase se prueba ejecutándola: `php fichero.php`, desde `ud5/`.
+    - El terminal integrado de VS Code se abre en la raíz del repositorio. Empieza siempre por `cd ud5`.
+    - En Windows, ese terminal es **Git Bash**, que viene con Git para Windows y ya usas para `git push`. En Mac y Linux, el Terminal de siempre.
+    - Se elige en la flecha que hay junto al «+» del panel del terminal. La segunda línea del `settings.json` de más abajo lo deja como predeterminado.
+    - Para saber si lo tienes, escribe en el símbolo del sistema `dir "C:\Program Files\Git\bin\bash.exe"`. Si no aparece, instala Git para Windows.
+    - En Git Bash funcionan igual `php fichero.php` y las órdenes de `curl` de la unidad.
+
+    Que media unidad se pueda probar sin navegador no es una vuelta atrás. Es la primera ventaja de separar, y la verás en el apartado 6.
 - **Desde el apartado 4, las direcciones no llevan `.php`.** La aplicación tiene un solo guion público, `ud5/publico/index.php`, y todas las direcciones llegan a él: `http://localhost:3000/salidas`, `http://localhost:3000/salidas/2`. El servidor se queda como al final de la UD4, con su carpeta en `publico/`. En `.vscode/settings.json`, en la raíz del repositorio:
 
 ```json
@@ -45,9 +65,49 @@
 
 Cada vez que cambies el ajuste, `PHP Server: Reload server`. Recuerda el aviso de la UD4: al reiniciar, PHP Server abre el navegador en una dirección que lleva la carpeta delante y contesta `404`. Escribe tú la buena.
 
-**Tu carpeta y tu punto de partida.** El caso hilo sigue siendo el **Club de Montaña Os Ibones** (ficticio), y partes de donde lo dejaste: la aplicación del apartado 9 de la UD4, en sus cuatro carpetas. No la vas a ampliar. La vas a **reorganizar**, y al final hará lo mismo que hacía, con el código en otro sitio. En `ud5/` empiezas con poco: la carpeta `datos/` con `salidas.php` (las doce salidas de siempre) y cuatro ficheros pequeños que se te dan en la carpeta `ud5/partida/` del repositorio de recursos (enlace en Classroom): `funciones/plantillas.php`, `vistas/parciales/desplegable.php`, `vistas/error.php` y `publico/club.css`. Todo lo demás lo escribes en la unidad, y está impreso entero.
+**Tu carpeta y tu punto de partida.** El caso hilo sigue siendo el **Club de Montaña Os Ibones** (ficticio), y partes de donde lo dejaste: la aplicación del apartado 9 de la UD4, en sus cuatro carpetas. No la vas a ampliar. La vas a **reorganizar**, y al final hará lo mismo que hacía, con el código en otro sitio.
 
-Tres fronteras de alcance. La **base de datos** llega en la UD6: aquí los datos siguen en ficheros, y verás por qué eso deja de importar. Las **sesiones, los roles y el token** de los formularios son los de la UD3, y vuelven en el apartado 10, ya dentro de la arquitectura. Y no se instala nada: ni Composer ni ningún framework. Esta unidad no usa ninguna función de extensiones opcionales de PHP: todo lo que escribes funciona con el PHP del aula tal como está.
+En `ud5/` empiezas con poco: seis ficheros que se te dan en la carpeta `ud5/partida/` del repositorio de recursos (enlace en Classroom). Dos son datos: `datos/salidas.php`, con las doce salidas de siempre, y `datos/usuarios.php`, con las cuentas de aula del club. Es el mismo fichero de la UD3, con los mismos usuarios y las mismas contraseñas, y no lo usarás hasta el apartado 10. Los otros cuatro son pequeños: `funciones/plantillas.php`, `vistas/parciales/desplegable.php`, `vistas/error.php` y `publico/club.css`. Todo lo demás lo escribes en la unidad. Casi todo está impreso entero. Lo que no lo está te lo pide un ejercicio, y el texto te lo dice en ese momento.
+
+**Copia la partida y compruébalo.** Copia el contenido de `partida/` dentro de tu `ud5/`, respetando las carpetas. Tiene que quedar así:
+
+```
+ud5/
+├── datos/
+│   ├── salidas.php
+│   └── usuarios.php
+├── funciones/
+│   └── plantillas.php
+├── publico/
+│   └── club.css
+└── vistas/
+    ├── error.php
+    └── parciales/
+        └── desplegable.php
+```
+
+Dos comprobaciones, en el terminal y desde la raíz del repositorio. La primera lista los ficheros que hay en `ud5/`: tienen que ser esos seis, con esas rutas. La segunda le pide a PHP que revise uno: si contesta, PHP está instalado y el fichero ha llegado entero.
+
+```
+$ find ud5 -type f | sort
+ud5/datos/salidas.php
+ud5/datos/usuarios.php
+ud5/funciones/plantillas.php
+ud5/publico/club.css
+ud5/vistas/error.php
+ud5/vistas/parciales/desplegable.php
+
+$ php -l ud5/funciones/plantillas.php
+No syntax errors detected in ud5/funciones/plantillas.php
+```
+
+La tercera comprobación es para más adelante. Cuando en el apartado 4 cambies el servidor a `ud5/publico`, pide `http://localhost:3000/club.css`. Si ves la hoja de estilos, que empieza por `body { font-family`, el servidor está sirviendo la carpeta buena. Si ves un «Not Found», el ajuste no ha cambiado o falta el `PHP Server: Reload server`.
+
+Tres fronteras de alcance.
+
+- La **base de datos** llega en la UD6: aquí los datos siguen en ficheros, y verás por qué eso deja de importar.
+- Las **sesiones, los roles y el token** de los formularios son los de la UD3, y vuelven en el apartado 10, ya dentro de la arquitectura.
+- No se instala nada: ni un framework, ni Composer, que es el gestor de dependencias de PHP, el programa con el que un proyecto descarga las librerías de otros (lo nombró el apartado 7 de la UD1). Tampoco hay que activar nada en PHP. Algunas funciones no vienen en PHP tal cual, sino en **extensiones**: piezas opcionales que se activan aparte. `mb_strlen()`, la del apartado 2 de la UD2 que cuenta caracteres, es de una de ellas. Esta unidad no usa ninguna función de extensión: todo lo que escribes funciona con el PHP del aula tal como está.
 
 <div style="page-break-before: always;"></div>
 
@@ -69,7 +129,17 @@ plantillas/parciales/tarjeta.php
   2: <?php $libres = $salida['plazas'] - $salida['inscritos']; ?>
 ```
 
-Tres sitios. La función que ordena por plazas libres hace la resta. El guion que inscribe compara los inscritos con las plazas. La tarjeta vuelve a restar para decidir si pinta «COMPLETA». Es la misma regla del club, escrita tres veces, en tres carpetas distintas, y una de ellas es una plantilla.
+Lee primero lo que has buscado. Es una **expresión regular**: un texto que no se busca tal cual, sino que describe lo que se busca. Ya has escrito alguna corta, en los `grep -E "HTTP|Location"` del apartado 6 de la UD3. Esta es más larga.
+
+- La barra vertical `|` del centro significa «o», como en aquellos `grep`. Son dos búsquedas en una.
+- La de la izquierda, `\['plazas'\] *-`, encuentra `['plazas']` seguido de un signo menos: una resta.
+- La de la derecha, `\['inscritos'\] *>=`, encuentra `['inscritos']` seguido de `>=`: una comparación.
+- Las barras invertidas de delante de los corchetes hacen que se busquen como corchetes. En una expresión regular, un corchete suelto significa otra cosa.
+- El espacio con asterisco, ` *`, quiere decir «con espacios en medio, o sin ellos».
+
+El panel dice «4 resultados» y enseña tres líneas. No falta ninguna: la línea 45 tiene dos restas, y el panel cuenta coincidencias, no líneas.
+
+Tres sitios. La función que ordena por plazas libres hace la resta, dos veces, y compara los dos resultados con `<=>`, el operador del apartado 6 de la UD4, que contesta `-1`, `0` o `1`. El guion que inscribe compara los inscritos con las plazas. La tarjeta vuelve a restar para decidir si pinta «COMPLETA». Es la misma regla del club, escrita tres veces, en tres carpetas distintas, y una de ellas es una plantilla.
 
 **Qué es la lógica de negocio.** Son las reglas que seguirían siendo verdad aunque no hubiera web: cuándo está completa una salida, quién puede apuntarse, cuántas plazas quedan. El club las tenía cuando apuntaba a la gente en una libreta. La **presentación** es cómo se enseña eso en una página: la palabra «COMPLETA», la etiqueta `<em>`, el orden de los campos. Y entre las dos hay un tercer trabajo: recibir la petición y decidir qué se hace con ella. Hoy los tres están repartidos sin criterio entre guiones, funciones y plantillas.
 
@@ -87,7 +157,7 @@ view-source:http://localhost:3000/calendario.php
         <em>COMPLETA</em>
 ```
 
-Correcto: con la reserva, no queda ninguna. Parece terminado. Repite la búsqueda del principio:
+Correcto: 20 − 17 − 3 = 0. Con la reserva, no queda ninguna. Parece terminado. Repite la búsqueda del principio:
 
 ```
 Buscar en archivos · expresión regular
@@ -103,7 +173,7 @@ plantillas/parciales/tarjeta.php
   2: <?php $libres = max(0, $salida['plazas'] - $salida['inscritos'] - 3);   // las tres plazas de los monitores ?>
 ```
 
-Los otros dos sitios siguen con la regla vieja. La página dice «COMPLETA» y no pinta el botón, pero `inscribir.php` aceptaría esa inscripción si le llega la petición, porque para él quedan tres plazas. Y el orden «más plazas libres primero» sigue contando las reservadas. La aplicación no da ningún error. Simplemente dice una cosa y hace otra.
+Los otros dos sitios siguen con la regla vieja. La página dice «COMPLETA» y no pinta el botón, pero `inscribir.php` aceptaría esa inscripción si le llega la petición. Él sigue comparando 17 inscritos con 20 plazas, y 17 no es mayor ni igual que 20: para él quedan tres. Y el orden «más plazas libres primero» sigue contando las reservadas. La aplicación no da ningún error. Simplemente dice una cosa y hace otra.
 
 **El error típico** es ese: dar por hecho el cambio porque la página se ve bien. La página solo enseña uno de los tres sitios.
 
@@ -147,7 +217,7 @@ publico/publicar.php
   7: require __DIR__ . '/../funciones/club.php';
 ```
 
-Veintidós `require` en ocho guiones: el panel los cuenta junto al nombre de cada uno. Cada página nueva empieza copiando esas líneas, y la que se olvide de `auth.php` queda abierta sin que nada avise.
+Esta expresión es corta. El acento circunflejo, `^`, significa «al principio de la línea»: solo salen las líneas que **empiezan** por `require`. Veintidós `require` en ocho guiones: el panel los cuenta junto al nombre de cada uno, y la suma es 4 + 2 + 3 + 2 + 1 + 3 + 3 + 4 = 22. Cada página nueva empieza copiando esas líneas, y la que se olvide de `auth.php` queda abierta sin que nada avise.
 
 **Qué se gana separando.** Cuatro cosas, y las vas a comprobar una a una en la unidad:
 
@@ -159,6 +229,8 @@ Veintidós `require` en ocho guiones: el panel los cuenta junto al nombre de cad
 | Una entrada, una puerta | Lo que toda petición necesita se escribe una vez, y ninguna página se lo puede saltar | Apartados 4 y 10 |
 
 **Cómo se comprueba que algo está separado.** Con la pregunta del principio. Si la búsqueda de una regla devuelve varias carpetas, no lo está.
+
+**Lo que necesitas para los ejercicios.** El servidor, sirviendo `ud4/publico` (la primera fila de la tabla del «Entorno de trabajo»). Y, para el E2, la petición fabricada del apartado 8 de la UD4: `curl` con el tarro de cookies y el token de una socia. La receta, pieza a pieza, está en el apartado 7 de la UD4: `-c` guarda las cookies en un fichero, el tarro, y `-b` las envía.
 
 **Ejercicios del apartado.**
 
@@ -198,6 +270,56 @@ $ php abierta.php
 Peña Oroel: -35 libres
 ```
 
+**Repaso: qué hay en ese fichero.** Es la clase del apartado 7 de la UD2. Antes de seguir, las palabras que vas a leer en toda la unidad, sobre este ejemplo:
+
+- Una **clase** es un molde. `class Salida { … }` no crea ninguna salida: dice qué datos tiene cualquier salida y qué se le puede pedir.
+- Un **objeto** es una cosa concreta hecha con ese molde. `new Salida('Peña Oroel', 25, 25)` fabrica uno, y la variable `$oroel` lo guarda. Con un mismo molde se fabrican todos los que hagan falta, y cada uno lleva sus propios datos.
+- Una **propiedad** es un dato del objeto: `nombre`, `plazas`, `inscritos`. Un **método** es una función escrita dentro de la clase: `libres()`.
+- La flecha `->` entra en un objeto. `$oroel->inscritos` es su propiedad; `$oroel->libres()` llama a su método.
+- `$this` solo existe dentro de la clase, y significa «el objeto al que le están preguntando ahora». Por eso `libres()` resta `$this->plazas - $this->inscritos`.
+- El **constructor** es el método `__construct()`. PHP lo ejecuta solo, una vez, cada vez que haces `new`, y le pasa lo que hayas escrito entre los paréntesis.
+
+El constructor de `abierta.php` está escrito de la forma corta. Cada `public string $nombre` de sus paréntesis hace tres cosas a la vez: declara la propiedad, recibe el valor y lo guarda en ella. Por eso su cuerpo, `{}`, está vacío. La UD2 lo llamó promoción de propiedades, y te dijo que equivale a declarar la propiedad arriba y escribir `$this->nombre = $nombre;` dentro. Aquí lo tienes escrito así, con dos objetos del mismo molde:
+
+```php
+<?php
+declare(strict_types=1);
+// larga.php — la misma clase de abierta.php, con el constructor escrito por extenso
+class Salida {
+    public string $nombre;
+    public int $plazas;
+    public int $inscritos;
+
+    public function __construct(string $nombre, int $plazas, int $inscritos) {
+        $this->nombre    = $nombre;
+        $this->plazas    = $plazas;
+        $this->inscritos = $inscritos;
+    }
+
+    public function libres(): int {
+        return $this->plazas - $this->inscritos;
+    }
+}
+
+$oroel = new Salida('Peña Oroel', 25, 25);
+echo $oroel->nombre, ': ', $oroel->libres(), " libres\n";
+$anayet = new Salida('Ibones de Anayet', 12, 12);
+$anayet->inscritos = 10;
+echo $anayet->nombre, ': ', $anayet->libres(), " libres\n";
+echo $oroel->nombre, ': ', $oroel->libres(), " libres\n";
+```
+
+```
+$ php larga.php
+Peña Oroel: 0 libres
+Ibones de Anayet: 2 libres
+Peña Oroel: 0 libres
+```
+
+La primera línea sale de `$oroel`: 25 − 25 = 0. La segunda, de otro objeto, `$anayet`, al que una línea de fuera le ha cambiado los inscritos: 12 − 10 = 2. La tercera vuelve a preguntar a `$oroel`, que sigue en 0: cambiar un objeto no toca al otro. Desde aquí la unidad usa siempre la forma corta.
+
+Vuelve ahora a `abierta.php`. Sus dos líneas con comentario cambian las propiedades desde fuera, igual que la de `$anayet`, y `libres()` hace la cuenta con lo que encuentra: −4 − 31 = −35.
+
 Treinta y cinco plazas libres bajo cero. La clase tiene la regla, `libres()`, pero no puede defenderla: cualquier línea de cualquier fichero cambia sus números. Una regla que cualquiera puede saltarse no está en un solo sitio.
 
 **Visibilidad: qué se ve desde fuera.** Cada propiedad y cada método llevan una palabra que dice quién puede usarlos:
@@ -214,6 +336,11 @@ Lo traes de Java, con dos diferencias. Aquí `readonly` hace el papel de `final`
 **Invariantes: lo que siempre es verdad.** Un invariante es una condición que el objeto cumple desde que nace hasta que desaparece. En una salida: hay al menos una plaza, y los inscritos están entre cero y las plazas. Se garantiza en dos pasos. El constructor **rechaza** los datos que no la cumplen. Y como después nadie de fuera puede tocar esos datos, solo pueden cambiar a través de métodos que la respetan.
 
 **Excepciones: cómo se rechaza.** Un constructor no puede devolver `false`. Cuando algo no puede seguir, se **lanza** una excepción con `throw`: un objeto que describe el problema. Lanzarla corta la ejecución en esa línea y sube, función a función, hasta que alguien la **captura** con `try` y `catch`. Si nadie lo hace, el programa termina con un error fatal. Una excepción es un objeto de una clase, y las clases de excepción se heredan unas de otras; PHP trae varias, y puedes escribir las tuyas con una línea.
+
+Dos aclaraciones de ese párrafo, porque las dos cosas son nuevas en el módulo.
+
+- **Heredar** es declarar una clase a partir de otra, con la palabra `extends`. La clase nueva recibe todo lo que tiene la primera y, además, cuenta como una de ellas. A la primera se le llama clase madre; a la nueva, hija. El apartado 3 lo cuenta despacio; aquí basta con esto.
+- **`try` y `catch` van siempre juntos.** Dentro de `try { … }` se pone el código que puede fallar. Si algo de ahí dentro lanza una excepción, lo que quede del `try` no se ejecuta y se salta a `catch (Clase $e) { … }`, que recibe la excepción en la variable `$e`. Si nada falla, el `catch` se ignora.
 
 La clase, protegida:
 
@@ -264,7 +391,19 @@ class Salida
 
 Hay dos clases de problema, y por eso dos clases de excepción. `InvalidArgumentException`, que trae PHP, es para **datos que no deberían haber llegado nunca**: un error de quien programa. `SalidaCompleta`, que es tuya, es para algo que **puede pasar un día normal**: la gente se apunta y las plazas se acaban. Hereda de `DomainException`, que también trae PHP, y no añade nada: su nombre es toda la información.
 
-**Ejemplo trabajado: tres intentos de estropearla.** Tocar desde fuera lo privado (`privada.php` crea una salida con 25 plazas y 24 inscritos y después hace `$oroel->inscritos = 31;`):
+El fichero, pieza a pieza:
+
+- `class SalidaCompleta extends DomainException { }` es una clase con las llaves vacías. No le hace falta nada dentro: guardar un mensaje y dejarse lanzar lo hereda de su madre.
+- `public readonly string $nombre` se puede leer desde fuera, y nadie puede cambiarlo después del constructor.
+- `private int $plazas` y `private int $inscritos = 0` solo las ve el código de la propia clase. El `= 0` es un valor por defecto: `new Salida('Mallos de Riglos', 18)` crea una salida sin inscritos.
+- El cuerpo del constructor ya no está vacío. Sus dos `if` comprueban los datos cuando ya han llegado y antes de que nadie pueda usar el objeto. `||` es «o»: el segundo `if` salta si los inscritos son negativos, o si pasan de las plazas.
+- `throw new InvalidArgumentException("…")` hace dos cosas. `new` crea la excepción, con ese texto como mensaje. `throw` la lanza. El constructor no termina, y quien escribió `new Salida(…)` se queda sin objeto.
+- `estaCompleta()` no vuelve a restar: pregunta a `$this->libres()`. La resta está escrita una sola vez, también dentro de la clase.
+- `inscribir()` es el único camino para que cambien los inscritos. Primero pregunta si cabe alguien, y si no, lanza `SalidaCompleta`. En su mensaje, las llaves de `{$this->nombre}` sirven para meter una propiedad dentro de un texto entre comillas dobles. `$this->inscritos++` suma uno. `void` quiere decir que el método no devuelve nada.
+
+**Ejemplo trabajado: tres intentos de estropearla.** Los tres guiones no están impresos: escribirlos es el E3. Cada uno tiene tres o cuatro líneas: el `require` de `Salida.php`, la que crea la salida y la que se dice aquí entre paréntesis. Los números de línea de las trazas son los de los guiones con los que se preparó el apartado; los tuyos pueden variar en una o dos.
+
+Tocar desde fuera lo privado (`privada.php` crea una salida con 25 plazas y 24 inscritos y después hace `$oroel->inscritos = 31;`):
 
 ```
 $ php privada.php
@@ -276,6 +415,8 @@ Stack trace:
   thrown in /ruta/privada.php on line 8
 ```
 
+Léelo de arriba abajo. La primera línea, «1 libres», no es un error. El guion la imprimió antes de llegar a la línea mala: 25 − 24 = 1. PHP ejecuta línea a línea, y el fallo llega en la 8. `Uncaught Error` quiere decir que se lanzó un error y nadie lo capturó. `Cannot access private property Salida::$inscritos` dice qué se intentó: tocar la propiedad `$inscritos` de la clase `Salida`, que es privada. Los dos pares de puntos, `::`, separan en los mensajes de PHP el nombre de la clase del de su propiedad o su método. Y `privada.php:8` es el fichero y la línea.
+
 Cambiar lo que es de solo lectura (`solo-lectura.php` hace `$oroel->nombre = 'Otra cosa';`):
 
 ```
@@ -285,6 +426,8 @@ Stack trace:
 #0 {main}
   thrown in /ruta/solo-lectura.php on line 7
 ```
+
+El mismo esquema, con otra frase: `Cannot modify readonly property`. Leer `$oroel->nombre` está permitido. Lo que falla es darle valor por segunda vez.
 
 Y crearla mal desde el principio (`invariante.php` hace `new Salida('Mallos de Riglos', 18, 31)`):
 
@@ -297,7 +440,7 @@ Stack trace:
   thrown in /ruta/Salida.php on line 21
 ```
 
-Lee el tercero entero, porque es la forma de todas las trazas de la unidad. La primera línea dice **qué clase de excepción** es, su mensaje y dónde se lanzó. Debajo, la pila de llamadas: quién llamó a quién, con sus argumentos. `{main}` es el guion que ejecutaste.
+Lee el tercero entero, porque es la forma de todas las trazas de la unidad. La primera línea dice **qué clase de excepción** es, su mensaje y dónde se lanzó. Debajo, la pila de llamadas: quién llamó a quién, con sus argumentos. `{main}` es el guion que ejecutaste. Aquí la excepción no se lanzó en tu guion, sino dentro de `Salida.php`, en su línea 21: el segundo `if` del constructor. La línea `#0` dice desde dónde se llegó hasta allí: la línea 6 de `invariante.php`, al hacer `new`. Según cómo esté instalado PHP, esa línea puede salir con los paréntesis vacíos, sin los argumentos. Lo demás no cambia.
 
 **Capturar: quien llama decide.** La clase avisa, pero no sabe qué hay que hacer con el aviso. Eso lo sabe quien la usa:
 
@@ -335,6 +478,10 @@ Dato incorrecto: Una salida necesita al menos una plaza: 0
 Fin de la prueba.
 ```
 
+La cuenta, primero. La salida nace con 25 plazas y 23 inscritos: quedan 25 − 23 = 2. Entra Aitana y queda 1. Entra Bruno y quedan 0. Para Carla ya no hay sitio. `inscribir()` lanza `SalidaCompleta`, el `echo` de «dentro» no llega a ejecutarse y se salta al `catch`. Allí, `$e` es la excepción, y `$e->getMessage()` devuelve el texto con el que se creó: el de la línea del `throw`, en `Salida.php`.
+
+En el segundo `try` falla el propio `new`: cero plazas no cumplen el invariante. La variable `$rara` no llega a existir.
+
 El bucle no se rompe con Carla: el `catch` recoge la excepción, se escribe el mensaje y sigue. `finally` se ejecuta siempre, haya habido excepción o no. Fíjate en lo que **no** hay en ese guion: ninguna resta y ningún `if` de plazas. La regla está en la clase, y quien la usa ya no puede equivocarse con ella.
 
 **Error típico: el `catch` que se lo traga todo.** Los `catch` se prueban en orden, y gana el primero cuya clase encaja. Una clase general encaja con todas sus hijas:
@@ -360,7 +507,7 @@ $ php orden-catch.php
 Ha fallado algo: SalidaCompleta
 ```
 
-`SalidaCompleta` es una `Exception`, como todas, así que el primer `catch` se la queda y el segundo sobra. Dos normas: **de lo concreto a lo general**, y no capturar nunca `Exception` solo para que el error «no moleste». Un `catch` vacío esconde el fallo y lo deja para quien venga detrás.
+`get_class($e)` devuelve el nombre de la clase de un objeto: aquí dice qué excepción ha llegado de verdad. La familia completa es esta: `SalidaCompleta` hereda de `DomainException`, que hereda de `LogicException`, que hereda de `Exception`. Un `catch` de cualquiera de las cuatro la recoge. `SalidaCompleta` es una `Exception`, como todas, así que el primer `catch` se la queda y el segundo sobra. Dos normas: **de lo concreto a lo general**, y no capturar nunca `Exception` solo para que el error «no moleste». Un `catch` vacío esconde el fallo y lo deja para quien venga detrás.
 
 **Cómo se comprueba.** Una clase está protegida cuando los tres intentos de arriba fallan con su error. Si alguno «funciona», hay una propiedad pública de más o una comprobación de menos.
 
@@ -392,6 +539,14 @@ class Salida
 
 Esa clase ya no se llama `Salida`. Se llama `Club\Modelo\Salida`. Para no escribir el nombre entero cada vez, el fichero que la usa lo importa con `use`, y desde ahí vale el nombre corto. Es el `package` y el `import` de Java, con otra puntuación. Un detalle que da guerra: dentro de un espacio de nombres, las clases que trae PHP se escriben con una barra delante, `\InvalidArgumentException`, porque viven en el espacio global.
 
+**Antes de seguir: tu clase `Salida`, ampliada.** El ejemplo trabajado de este apartado ya usa la clase con sus tres datos nuevos. Adelanta esa parte del E6 ahora. Cinco cosas tienen que coincidir con lo que usa el resto de la unidad:
+
+- El fichero es `src/Modelo/Salida.php`, y empieza con `namespace Club\Modelo;`.
+- El constructor recibe seis datos, en este orden: identificador, nombre, fecha, dificultad, plazas e inscritos. El identificador es un entero; la fecha, un texto como `2026-10-18`.
+- Los cuatro primeros son `public readonly`, y se llaman `id`, `nombre`, `fecha` y `dificultad`. Las plazas y los inscritos siguen siendo `private`.
+- La lista de dificultades es la del apartado 6 de la UD4: `baja`, `media` y `alta`, cada una con su texto. Allí era una constante suelta. Aquí es una **constante de la clase**: se declara dentro, con `public const DIFICULTADES = [ … ];`. Desde dentro de la clase se nombra `self::DIFICULTADES`; desde fuera, `Salida::DIFICULTADES`. El constructor rechaza una dificultad que no esté en ella.
+- `SalidaCompleta` pasa a su propio fichero, `src/Modelo/SalidaCompleta.php`, con el mismo `namespace`. Ahora su clase madre se escribe `\DomainException`, con la barra del párrafo anterior. Lo mismo las `\InvalidArgumentException` del constructor.
+
 **La convención: el nombre dice dónde está el fichero.** Todas tus clases empiezan por `Club\` y viven en `ud5/src/`. Lo que sigue al prefijo es la ruta:
 
 | Clase | Fichero |
@@ -401,6 +556,27 @@ Esa clase ya no se llama `Salida`. Se llama `Club\Modelo\Salida`. Para no escrib
 | `Club\Nucleo\Enrutador` | `src/Nucleo/Enrutador.php` |
 
 Una clase por fichero, y el fichero se llama **exactamente** como la clase, con sus mayúsculas.
+
+Al terminar este apartado, tu carpeta tiene esta forma (más los guiones del apartado 2, si los conservas):
+
+```
+ud5/
+├── arranque.php
+├── listar.php
+├── datos/
+├── funciones/
+├── publico/
+├── vistas/
+└── src/
+    └── Modelo/
+        ├── RepositorioSalidas.php
+        ├── Salida.php
+        ├── SalidaCompleta.php
+        ├── SalidasEnFichero.php
+        └── SalidasEnMemoria.php
+```
+
+Los guiones que ejecutas con `php` (`listar.php`, y después `de-memoria.php`, `cargadas.php` y los demás) van sueltos en `ud5/`, al lado de `arranque.php`. En `src/` solo hay clases.
 
 **Autocarga: PHP pregunta antes de rendirse.** Cuando el código nombra una clase que PHP no conoce, antes de dar el error llama a las funciones que le hayas registrado con `spl_autoload_register()` y les pasa el nombre completo. Si una de ellas carga el fichero, sigue como si nada. Con la convención de arriba, esa función son seis líneas:
 
@@ -423,6 +599,51 @@ spl_autoload_register(function (string $clase): void {
 
 Lo que se le pasa a `spl_autoload_register()` es una **función anónima**: una función sin nombre, escrita donde se usa. Es el único `require` de clases que queda en toda la aplicación.
 
+Línea a línea, con la clase `Club\Modelo\Salida` como ejemplo:
+
+- `$prefijo = 'Club\\';` guarda el prefijo, que es `Club\`. Se escribe con dos barras porque, dentro de unas comillas, la barra invertida sola tiene otros usos. Dos seguidas valen por una.
+- `str_starts_with($clase, $prefijo)` contesta si un texto empieza por otro. Si la clase no empieza por `Club\`, no es nuestra, y `return` sale de la función sin hacer nada.
+- `substr($clase, strlen($prefijo))` quita el prefijo. `strlen()` cuenta sus caracteres, que son 5, y `substr()` se queda con el texto desde esa posición: `Modelo\Salida`.
+- `str_replace('\\', '/', $relativa)` cambia cada barra invertida por una barra normal: `Modelo/Salida`. Es la tabla de arriba, hecha por programa.
+- `__DIR__` es la carpeta del fichero donde está escrito (apartado 8 de la UD2): aquí, `ud5/`. Con `/src/` delante y `.php` detrás, sale la ruta completa.
+- `is_file()` mira si ese fichero existe antes del `require`. Si no existe, la función termina sin cargar nada, y PHP dará su error de clase no encontrada.
+
+Las mismas cuentas, a la vista. `traza-autocarga.php` no carga nada: repite los pasos y los imprime, con dos nombres de clase:
+
+```php
+<?php
+declare(strict_types=1);
+// traza-autocarga.php — las mismas cuentas de arranque.php, paso a paso y a la vista. No carga nada: solo enseña
+foreach (['Club\Modelo\Salida', 'DateTime'] as $clase) {
+    $prefijo = 'Club\\';
+    echo "Clase pedida:  $clase\n";
+    if (!str_starts_with($clase, $prefijo)) {
+        echo "  No empieza por $prefijo: no es nuestra, no se busca.\n";
+        continue;
+    }
+    $relativa = substr($clase, strlen($prefijo));
+    echo '  Sin el prefijo (', strlen($prefijo), " caracteres): $relativa\n";
+    $ruta = str_replace('\\', '/', $relativa);
+    echo "  Con las barras cambiadas: $ruta\n";
+    $fichero = __DIR__ . '/src/' . $ruta . '.php';
+    echo '  Fichero que se busca: ', $fichero, "\n";
+    echo '  ¿Existe? ', is_file($fichero) ? 'sí: se carga' : 'no: no se hace nada', "\n";
+}
+```
+
+```
+$ php traza-autocarga.php
+Clase pedida:  Club\Modelo\Salida
+  Sin el prefijo (5 caracteres): Modelo\Salida
+  Con las barras cambiadas: Modelo/Salida
+  Fichero que se busca: /ruta/src/Modelo/Salida.php
+  ¿Existe? sí: se carga
+Clase pedida:  DateTime
+  No empieza por Club\: no es nuestra, no se busca.
+```
+
+`/ruta` es la carpeta de tu `ud5/`. La segunda clase, `DateTime`, la trae PHP: la función ni la busca. `continue` pasa a la vuelta siguiente del `foreach`; en `arranque.php`, en ese mismo sitio, hay un `return`.
+
 **Interfaces: el contrato.** Una interfaz dice **qué se le puede pedir** a un objeto, sin decir cómo lo hace. Es una lista de métodos sin cuerpo. Las salidas hoy están en un fichero; en la UD6 estarán en una base de datos. A quien las usa le da igual, mientras pueda pedir lo mismo:
 
 ```php
@@ -441,6 +662,8 @@ interface RepositorioSalidas
     public function porId(int $id): ?Salida;
 }
 ```
+
+Dos detalles del contrato. El signo de interrogación de `?Salida` significa «una `Salida`, o `null`»: `porId()` puede no encontrar nada, y lo dice en su tipo. Y el comentario `/** @return Salida[] … */` cuenta lo que el tipo `array` no sabe decir: que dentro del array hay objetos `Salida`. Esos comentarios que empiezan por `/**` tienen su sitio en el apartado 12. La **firma** de un método es su primera línea: el nombre, los parámetros con sus tipos y lo que devuelve.
 
 Una clase firma el contrato con `implements`, y queda obligada a tener esos métodos con esas firmas. Esta lee el fichero de siempre y convierte cada fila en un objeto `Salida`, que valida sus datos al nacer:
 
@@ -478,6 +701,13 @@ class SalidasEnFichero implements RepositorioSalidas
 }
 ```
 
+Léela por sus cuatro piezas.
+
+- `private ?array $salidas = null;` es donde guarda las salidas ya leídas. Empieza en `null`, que aquí significa «todavía no he leído el fichero».
+- El constructor usa la forma corta del apartado 2: `private string $fichero` declara la propiedad y guarda en ella la ruta. No lee nada todavía.
+- `todas()` mira primero si ya las tiene. Si no, las lee. `require $this->fichero` ejecuta el fichero de datos y **devuelve** su array, porque ese fichero termina en un `return`; el `foreach` lo recorre directamente. En cada vuelta, `$id` es la posición de la fila, de 0 a 11, y `$fila`, sus datos. Con ellos crea un objeto `Salida`, que comprueba sus invariantes: una fila con más inscritos que plazas no entraría en la aplicación. La segunda vez que alguien llame a `todas()`, el `if` no se cumple y se devuelve lo guardado.
+- `porId()` pide todas y se queda con la de esa posición. `??` es el operador del apartado 2 de la UD2: si esa posición no existe, devuelve lo de su derecha, `null`.
+
 **Ejemplo trabajado: un guion sin `require` de clases.**
 
 ```php
@@ -513,6 +743,10 @@ Cañón de Añisclo: 6 libres
 NULL
 ```
 
+Tres líneas, tres cosas. Doce salidas son las doce filas del fichero. Las tres completas son las que tienen tantos inscritos como plazas: Peña Oroel (25 de 25), Ibones de Anayet (12 de 12) y Basa de la Mora (16 de 16). `porId(2)` es la **tercera** fila, porque las posiciones empiezan en 0: Cañón de Añisclo, con 15 − 9 = 6 libres. Y la posición 99 no existe: `NULL`.
+
+Fíjate también en dónde están los `use`: arriba, antes del `require` de `arranque.php`. No cargan nada. Solo dicen con qué nombre corto se va a llamar cada clase en este fichero.
+
 Mira el tipo del parámetro de `completas()`: es la **interfaz**, no la clase. Esa función acepta cualquier almacén que cumpla el contrato. Aquí hay otro, que no lee nada de ningún fichero:
 
 ```php
@@ -546,7 +780,9 @@ class SalidasEnMemoria implements RepositorioSalidas
 }
 ```
 
-Los tres puntos del constructor recogen en un array todos los argumentos que se le pasen. El guion `de-memoria.php` es `listar.php` con otro almacén; la función `completas()` es la misma, letra a letra:
+Los tres puntos del constructor recogen en un array todos los argumentos que se le pasen. Dentro, cada salida se guarda en la posición de su propio identificador, `$salida->id`: por eso `porId()` la encuentra.
+
+El guion `de-memoria.php` es `listar.php` con otro almacén; la función `completas()` es la misma, letra a letra. Para escribirlo, copia `listar.php` con ese nombre y haz dos cambios. Arriba, sustituye la línea `use Club\Modelo\SalidasEnFichero;` por dos: `use Club\Modelo\Salida;` y `use Club\Modelo\SalidasEnMemoria;`. Abajo, sustituye sus cuatro últimas líneas por estas:
 
 ```php
 $almacen = new SalidasEnMemoria(
@@ -563,7 +799,7 @@ $ php de-memoria.php
 bool(true)
 ```
 
-Eso es **depender del contrato y no de la pieza**, y es el principio de diseño que más vas a usar en la unidad. `instanceof` pregunta si un objeto es de una clase o cumple una interfaz.
+Dos salidas, y completa solo la A, que tiene 10 de 10. La B tiene 8 plazas y 2 inscritos. El `true` del final lo contesta `instanceof`. Eso es **depender del contrato y no de la pieza**, y es el principio de diseño que más vas a usar en la unidad. `instanceof` pregunta si un objeto es de una clase o cumple una interfaz.
 
 **La autocarga, vista por dentro.** `cargadas.php` pregunta tres veces qué ficheros de `src/` se han cargado, con `get_included_files()`:
 
@@ -601,9 +837,20 @@ Tras pedir las salidas: SalidasEnFichero.php, RepositorioSalidas.php, Salida.php
 
 Nada se carga hasta que hace falta. Al crear el almacén entran su fichero y el de su interfaz. `Salida.php` no entra hasta que se crea la primera salida. Una petición que no usa una clase no paga por ella.
 
+Cuatro piezas de ese guion que no habías visto. `get_included_files()` devuelve la lista de todos los ficheros cargados hasta ese momento. `str_contains()` contesta si un texto contiene otro; `de_src()` lo pregunta de dos maneras, `/src/` y `\src\`, porque Windows escribe las rutas con la barra invertida. `basename()` deja solo el nombre del fichero, sin sus carpetas. Y en el primer `echo`, `?: 'ninguno'` escribe esa palabra cuando la lista sale vacía.
+
 **Herencia: lo justo.** Ya la has usado: `class SalidaCompleta extends DomainException`. Una clase que hereda de otra **es** también de la clase madre y recibe sus métodos; por eso un `catch` de la madre recoge a la hija. En esta unidad heredarás en dos sitios y solo en dos: en las excepciones, para poder capturarlas por familias, y en los controladores, que comparten una clase base (apartado 5). Para todo lo demás, una clase **recibe** las piezas que necesita en su constructor, como `SalidasEnFichero` recibe la ruta de su fichero. Se llama composición, y la razón para preferirla llega en el apartado 6.
 
-**Error típico: `Class not found`.** Es el error de este apartado, y tiene tres causas. La primera, olvidar el `use` (`sin-use.php` hace `new SalidasEnFichero(…)` sin importarla):
+**Error típico: `Class not found`.** Es el error de este apartado, y tiene tres causas. La primera, olvidar el `use`. `sin-use.php` hace `new SalidasEnFichero(…)` sin importarla:
+
+```php
+<?php
+declare(strict_types=1);
+// sin-use.php — falta el use: PHP busca la clase en el espacio global
+require __DIR__ . '/arranque.php';
+
+$almacen = new SalidasEnFichero(__DIR__ . '/datos/salidas.php');
+```
 
 ```
 $ php sin-use.php
@@ -613,7 +860,22 @@ Stack trace:
   thrown in /ruta/sin-use.php on line 6
 ```
 
-Lee el nombre que da el mensaje: `SalidasEnFichero`, sin apellido. PHP ha buscado la clase en el espacio global, donde no está. La segunda causa es que el `namespace` del fichero no coincida con su carpeta. La tercera es la que más tarda en verse: **el nombre del fichero con otras mayúsculas**. Si guardas la clase como `salidasenfichero.php`, en los equipos del aula funciona, porque Windows no distingue mayúsculas en los nombres de fichero. En el servidor donde se despliega, y en el equipo donde se corrige tu entrega, que sí las distinguen, la clase no aparece. Escribe los nombres de fichero copiándolos del nombre de la clase.
+Lee el nombre que da el mensaje: `SalidasEnFichero`, sin apellido. PHP ha buscado la clase en el espacio global, donde no está.
+
+La segunda causa es que el `namespace` del fichero no coincida con su carpeta. Si en `src/Modelo/Salida.php` escribes `namespace Club\Modelos;`, con una ese de más, `listar.php` contesta:
+
+```
+$ php listar.php
+Fatal error: Uncaught Error: Class "Club\Modelo\Salida" not found in /ruta/src/Modelo/SalidasEnFichero.php:21
+Stack trace:
+#0 /ruta/listar.php(21): Club\Modelo\SalidasEnFichero->todas()
+#1 {main}
+  thrown in /ruta/src/Modelo/SalidasEnFichero.php on line 21
+```
+
+Este despista más, porque el nombre que da el mensaje es el bueno y el fichero está en su sitio. La autocarga lo ha encontrado y lo ha cargado. Pero dentro, la clase declara otro nombre, `Club\Modelos\Salida`, y la que se pedía sigue sin existir. La traza dice quién la pidió: la línea 21 de `SalidasEnFichero.php`, que es su `new Salida(…)`.
+
+La tercera es la que más tarda en verse: **el nombre del fichero con otras mayúsculas**. Si guardas la clase como `salidasenfichero.php`, en los equipos del aula funciona, porque Windows no distingue mayúsculas en los nombres de fichero. En el servidor donde se despliega, y en el equipo donde se corrige tu entrega, que sí las distinguen, la clase no aparece. Escribe los nombres de fichero copiándolos del nombre de la clase.
 
 Y si una clase firma un contrato y no lo cumple, PHP no espera a que alguien la use:
 
@@ -640,6 +902,8 @@ Fatal error: Class SalidasDeMentira contains 1 abstract method and must therefor
 Stack trace:
 #0 {main}
 ```
+
+El mensaje es largo y dice tres cosas. `contains 1 abstract method`: a la clase le queda un método por escribir. Un método **abstracto** es el que solo tiene la firma, sin cuerpo, como los de una interfaz. Entre paréntesis, cuál es: `Club\Modelo\RepositorioSalidas::porId`. Y `on line 8`: la línea de `class SalidasDeMentira`, no una línea que la use. El guion no hace ningún `new`, y falla igual.
 
 **Cómo se comprueba.** Dos pruebas: que en tu `ud5/` no hay más `require` de clases que el de `arranque.php`, y que cada fichero de `src/` se llama como su clase:
 
@@ -868,6 +1132,8 @@ Red › club.css › Encabezados de respuesta
 HTTP/1.1 200 OK
 ```
 
+Fíjate en quién contesta cada `404`. El de `/socios`, más arriba, lo escribió tu `index.php`: lleva tu texto. Los de `rutas.php` y `datos/salidas.php` son direcciones con punto, y al preparar este apartado los contestó el propio servidor, con su página «Not Found», sin pasar por tu código. El segundo error típico de este apartado explica por qué, y por qué en otra versión de PHP podría contestarlos tu `index.php`. Las dos respuestas son correctas. Lo que importa es el código de estado, y que el fichero no se sirve.
+
 **La tabla, a la vista.** Como la tabla es un objeto, se le puede preguntar. `tabla.php`, por el terminal:
 
 ```php
@@ -945,7 +1211,7 @@ abstract class Controlador
 
 `abstract` quiere decir que de esa clase no se crean objetos: solo existe para que otras hereden de ella. Sus dos métodos son `protected`: los usan las clases hijas y nadie más. `vista()` no es nueva. Es `render_pagina()` de la UD4 con otro nombre: captura la vista y la mete en el layout, con las mismas funciones de `plantillas.php`, que traes de la partida. Lo que cambia es que **devuelve** la página como texto en vez de enviarla: quien la envía es la entrada única.
 
-**Las vistas son tus plantillas.** La carpeta `plantillas/` pasa a llamarse `vistas/`, y su contenido es el de la UD4 con dos diferencias. Reciben **objetos** en lugar de arrays. Y sus direcciones empiezan por `/`. El layout, por ahora con un menú de una entrada (las demás vuelven en el apartado 10):
+**Las vistas son tus plantillas.** La carpeta que en la UD4 se llamaba `plantillas/` aquí se llama `vistas/`. No tienes que cambiar ningún nombre: la partida ya la trae así. Su contenido es el de la UD4 con dos diferencias. Reciben **objetos** en lugar de arrays. Y sus direcciones empiezan por `/`. El layout, por ahora con un menú de una entrada (las demás vuelven en el apartado 10):
 
 ```php
 <?php declare(strict_types=1); // vistas/layout.php — recibe: $titulo, $contenido (HTML ya pintado) ?>
@@ -1020,6 +1286,22 @@ Compárala con la de la UD4. La resta ha desaparecido. La tarjeta **pregunta** a
 </dl>
 <p><a href="<?= e(url('/salidas')) ?>">Volver al calendario</a></p>
 ```
+
+La ficha llama a `$salida->plazas()`. En tu clase `Salida` del E6 las plazas son privadas, así que nadie de fuera puede leerlas. Hace falta un método público que las devuelva. Añade estos dos a `Salida`; el segundo lo usarás en el apartado 10:
+
+```php
+    public function plazas(): int
+    {
+        return $this->plazas;
+    }
+
+    public function inscritos(): int
+    {
+        return $this->inscritos;
+    }
+```
+
+No rompen la protección del apartado 2. Dejan **leer** el número; cambiarlo sigue siendo cosa de `inscribir()`.
 
 **Los dos controladores.** El de la portada, que solo redirige:
 
@@ -1107,6 +1389,22 @@ class SalidasControlador extends Controlador
 ```
 
 `ver()` recibe el `{id}` de la ruta como texto y lo comprueba, que es lo que el apartado 4 dejó pendiente. Si la salida no existe, no pinta nada ni decide el código de estado: lanza `NoEncontrado`, una excepción propia que vive en `src/Nucleo/` (una clase vacía que hereda de `\RuntimeException`, como `SalidaCompleta` heredaba de la suya). La recogerá la entrada única.
+
+Entera, en `src/Nucleo/NoEncontrado.php`:
+
+```php
+<?php
+declare(strict_types=1);
+
+namespace Club\Nucleo;
+
+/** Lo que se ha pedido no existe. La entrada única la convierte en un 404. */
+class NoEncontrado extends \RuntimeException
+{
+}
+```
+
+La barra de delante de `\RuntimeException` es la del apartado 3: esa clase la trae PHP y vive en el espacio global.
 
 **La tabla y la entrada, con controladores.** En la tabla, cada destino es ahora una pareja: la clase y el nombre de la acción. `SalidasControlador::class` es el nombre completo de la clase, como texto:
 
@@ -1378,7 +1676,7 @@ class SalidasControlador extends Controlador
 }
 ```
 
-Y en la entrada única, la fábrica le entrega el servicio: `fn() => new SalidasControlador(new Calendario($salidas), $salidas)`. Es el único cambio fuera del modelo.
+Y en la entrada única, `publico/index.php`, cambian dos líneas. Arriba, con los demás `use`, se importa la clase nueva: `use Club\Modelo\Calendario;`. Si te la dejas, sale el `Class "Calendario" not found` del apartado 3. Y la fábrica le entrega el servicio al controlador: `fn() => new SalidasControlador(new Calendario($salidas), $salidas)`. Fuera del modelo y del controlador, no cambia nada más.
 
 **El segundo servicio: apuntarse.** Es el `inscribir.php` de la UD4, con sus tres casos, convertido en una operación que no sabe nada de formularios:
 
@@ -1422,6 +1720,34 @@ class Inscripciones
 ```
 
 Cada caso que no puede seguir es una excepción con nombre. `YaInscrito` y `SalidaNoEncontrada` son como `SalidaCompleta`: una clase vacía en `src/Modelo/` que hereda de `\DomainException`. El comentario de encima del método las enumera con `@throws`: es documentación que lee tu editor, y vuelve en el apartado 12. De momento el servicio recuerda quién se ha apuntado en una propiedad suya, que dura lo que dura la petición. Guardarlo en la sesión es trabajo del apartado 10, y no cambiará ni una regla.
+
+Las dos excepciones nuevas, enteras. `src/Modelo/YaInscrito.php`:
+
+```php
+<?php
+declare(strict_types=1);
+
+namespace Club\Modelo;
+
+/** Esa persona ya estaba apuntada a la salida. */
+class YaInscrito extends \DomainException
+{
+}
+```
+
+Y `src/Modelo/SalidaNoEncontrada.php`:
+
+```php
+<?php
+declare(strict_types=1);
+
+namespace Club\Modelo;
+
+/** No hay ninguna salida con ese identificador. */
+class SalidaNoEncontrada extends \DomainException
+{
+}
+```
 
 **Ejemplo trabajado: probar las reglas sin servidor.** Esta es la ventaja que anunciaba el apartado 1. Con un almacén en memoria, tú decides qué salidas hay, y las cinco situaciones se comprueban en un segundo:
 
@@ -1495,6 +1821,8 @@ src/Modelo/Salida.php
 
 En un fichero, y en dos líneas seguidas de la misma clase. La tarjeta pregunta a `estaCompleta()`, el orden pregunta a `libres()` y la inscripción llama a `inscribir()`, que pregunta a `estaCompleta()`. La reserva de tres plazas de los monitores es ahora un cambio en una línea, la 43, y la obedecen los tres. El controlador ha pasado de 60 líneas a 48, y las que ha perdido eran las que no le correspondían.
 
+Un aviso sobre los números 43 y 48. Son los de la clase con la que se preparó este apartado. Tu `Salida.php` la escribiste tú en el E6, así que tus números de línea pueden ser otros. Lo que tiene que coincidir es lo demás: un solo fichero, y dos líneas seguidas.
+
 **Dos principios de diseño, con nombre.** Los has aplicado ya; ahora los puedes nombrar.
 
 - **Responsabilidad única.** Cada clase tiene un solo motivo para cambiar. `Salida` cambia si cambian las reglas de una salida. `SalidasEnFichero`, si cambia dónde se guardan. `SalidasControlador`, si cambia lo que se pide por la web. Si para un mismo cambio hay que abrir tres clases, o una clase se abre por tres cambios distintos, el reparto está mal.
@@ -1524,6 +1852,11 @@ No se encontraron resultados.
 ## Apartado 7. Vistas y controles de servidor: objetos que generan la página
 
 El calendario del apartado 6 ha perdido dos cosas que tenía en la UD4: las páginas y un formulario decente. Vuelven aquí, y vuelven de otra manera. En la UD4, un desplegable era un **parcial**: un trozo de plantilla al que le pasabas datos. Aquí será un **objeto**.
+
+**Antes de empezar: qué puedes probar ya y qué no.** Este apartado tiene dos partes. Las clases de los controles y `controles.php` funcionan desde ahora: se prueban por el terminal. La acción `indice()` con páginas, en cambio, pide el tamaño de página a la configuración (`$this->config`), que es del apartado 9, y el controlador no la recibe hasta el apartado 10. Y las dos búsquedas del final están hechas sobre la aplicación terminada: nombran vistas (`entrar.php`, `publicar.php`) y un formulario del layout que todavía no tienes, así que hoy te saldrán menos resultados. Tienes dos caminos, y los dos valen:
+
+- **Esperar.** Escribe y prueba los controles, lee `indice()` y deja tu calendario como está al final del apartado 6. Las páginas volverán en el apartado 10, y entonces completas el E19 y haces el E20.
+- **Verlo ya.** Sustituye en `indice()` la línea de `$this->config` por `$porPagina = 5;`, añade al controlador los `use` de `Club\Vista\Campo`, `Club\Vista\Desplegable`, `Club\Vista\Formulario` y `Club\Vista\Paginador`, y escribe antes la clase `Campo`, que está impresa en el apartado 8. La captura 7 te saldrá igual. En el apartado 10 devuelves la línea a su sitio.
 
 **Qué es un control de servidor.** Es un objeto que representa un elemento de la interfaz —un desplegable, un campo, un paginador, un formulario entero— y que sabe convertirse en HTML. Se crea en el servidor con sus datos, y de él sale el marcado, ya escapado. Quien lo usa no escribe etiquetas: dice qué quiere («un desplegable llamado dificultad, con estas opciones y esta elegida») y el control se encarga del cómo. Todos cumplen el mismo contrato, que cabe en una línea:
 
@@ -1810,13 +2143,17 @@ Buscar en archivos · expresión regular
 Buscar: <(form|select|option|input|label)\b
 Archivos para incluir: ud5/vistas
 
-2 resultados en 1 archivo
+5 resultados en 2 archivos
 vistas/layout.php
   18: <form action="<?= e(url('/salir')) ?>" method="post">
   19: <input type="hidden" name="csrf" value="<?= e($token) ?>">
+vistas/parciales/desplegable.php
+  2: <select id="<?= e($nombre) ?>" name="<?= e($nombre) ?>">
+  4: <option value=""><?= e($primera) ?></option>
+  7: <option value="<?= e($valor) ?>"<?php if ((string) $valor === $elegida): ?> selected<?php endif; ?>><?= e($texto) ?></option>
 ```
 
-Queda un formulario, el de «Salir» del layout, que es un botón con su token. Convertirlo es el E20.
+Quedan dos ficheros, y ninguno es un descuido. `parciales/desplegable.php` es el parcial que venía en la partida: desde que existe la clase `Desplegable` no lo usa ninguna vista, y puedes dejarlo donde está. El otro es el formulario de «Salir» del layout, que es un botón con su token. Convertirlo es el E20.
 
 **Ejercicios del apartado.**
 
@@ -1829,6 +2166,8 @@ Queda un formulario, el de «Salir» del layout, que es un botón con su token. 
 ## Apartado 8. Formularios generados de forma dinámica
 
 Hasta aquí los controles los ha creado el controlador uno a uno. Un formulario **generado de forma dinámica** es el que no está escrito en ningún sitio: se construye en cada petición a partir de datos, y cambia cuando cambian esos datos. Verás los dos casos que importan: el que sale de una **definición de campos** y el que sale de **lo que ha pasado** en la aplicación.
+
+**Antes de empezar: qué puedes probar ya y qué no.** `ReglasSalida`, `Campo` y `formulario.php` funcionan desde ahora, por el terminal. Las acciones `nueva()`, `publicar()` y `ver()` no: usan la sesión (`$this->sesion`, `exigirToken()`) y el servicio de inscripciones con su `opcionPara()`, y para ver sus páginas hay que entrar como monitora o como socia. Todo eso llega en el apartado 10. Léelas aquí, para entender de dónde sale cada formulario; las escribirás y las verás en el navegador en el E28. Las capturas 8 y 9 y los bloques «Formulario enviado…» son de la aplicación terminada. Del E22 y el E23 puedes hacerlo todo ya. Del E24, la parte que se ve en el navegador queda para entonces.
 
 **Primer caso: una definición, dos usos.** En la UD4, las reglas de publicar una salida estaban en constantes, y de ellas salían la validación y los atributos del formulario: «una regla, dos lados». El paso siguiente es que de la misma definición salga **el formulario entero**. La definición es del negocio, así que vive en el modelo:
 
@@ -1994,7 +2333,13 @@ En la aplicación, las dos acciones que lo usan:
     }
 ```
 
-`publicar()` no construye nada: si hay errores, llama a `nueva()` con lo enviado y con los errores, y el formulario se regenera. La vista es una línea, `<?= $formulario->pintar() ?>` bajo su título.
+`publicar()` no construye nada: si hay errores, llama a `nueva()` con lo enviado y con los errores, y el formulario se regenera. La vista es una línea, `<?= $formulario->pintar() ?>` bajo su título. Entera, en `vistas/publicar.php`:
+
+```php
+<?php declare(strict_types=1); // vistas/publicar.php — recibe: $formulario (un control) ?>
+<h1>Publicar una salida</h1>
+<?= $formulario->pintar() ?>
+```
 
 ![Captura de Chrome: la página «Publicar una salida» vista por una monitora, con cuatro campos: nombre, fecha, dificultad con la opción «Elige…» y plazas, y el botón Publicar](figuras/ud5-cap-08-formulario-generado.png)
 
@@ -2029,7 +2374,27 @@ HTTP/1.1 200 OK
 
 ```
 
-El formulario no tiene campos propios: su dirección se monta con el número de la salida y con la acción que ha dicho el modelo, y lleva el token. La misma dirección, vista por cuatro situaciones:
+El formulario no tiene campos propios: su dirección se monta con el número de la salida y con la acción que ha dicho el modelo, y lleva el token. La ficha recibe ahora dos datos más, y cualquiera de los dos puede venir a `null`. `vistas/ficha.php` queda así:
+
+```php
+<?php declare(strict_types=1); // vistas/ficha.php — recibe: $salida (un objeto Salida), $formulario (un control, o null), $nota (un texto, o null) ?>
+<h1><?= e($salida->nombre) ?></h1>
+<dl>
+    <dt>Fecha</dt><dd><?= e($salida->fecha) ?></dd>
+    <dt>Dificultad</dt><dd><?= e($salida->dificultad) ?></dd>
+    <dt>Plazas</dt><dd><?= e($salida->plazas()) ?></dd>
+    <dt>Libres</dt><dd><?= e($salida->estaCompleta() ? 'Ninguna: está completa' : $salida->libres()) ?></dd>
+</dl>
+<?php if ($formulario !== null): ?>
+<?= $formulario->pintar() ?>
+<?php endif; ?>
+<?php if ($nota !== null): ?>
+<p class="nota"><?= e($nota) ?></p>
+<?php endif; ?>
+<p><a href="<?= e(url('/salidas')) ?>">Volver al calendario</a></p>
+```
+
+Los dos `if` no deciden nada del club: solo miran si les han dado algo que pintar. La misma dirección, vista por cuatro situaciones:
 
 ```
 view-source:http://localhost:3000/salidas/2 — sin haber entrado
@@ -2070,6 +2435,8 @@ Cuando la socia pulse el botón, la misma ficha dejará de traer formulario: el 
 
 Cinco salidas por página. Quince minutos de inactividad. El nombre del club. La ruta del fichero de salidas. Son valores que hoy están repartidos por el código como constantes, y que tienen algo en común: **pueden cambiar sin que cambie el programa**, y no valen lo mismo en todos los equipos.
 
+**Antes de empezar: qué puedes probar ya y qué no.** Los ficheros de `config/`, la clase `Config` y `ver-config.php` funcionan desde ahora, por el terminal. Para que un parámetro cambie algo en el navegador hace falta que alguien cree el objeto `Config` y se lo entregue a los controladores, y eso lo hace `aplicacion.php`, en el apartado 10. Las dos tablas de recuentos, los bloques «Red ›» del `500` y las capturas 10 y 11 son de la aplicación terminada: vuelve a ellos cuando acabes el E28. El E25 puedes hacerlo entero ya. Del E26 y el E27, lo que se ve en el navegador queda para entonces.
+
 **Qué es un parámetro de configuración.** Es un valor que la aplicación necesita y que decide quien la instala, no quien la programa. La prueba para reconocerlo: ¿tendría sentido que valiera otra cosa en otro club, o en tu equipo y en el servidor? Si la respuesta es sí, va a la configuración. Una regla del negocio no es configuración: que una salida completa no admita inscripciones no depende de dónde se instale.
 
 **Un fichero para todos y otro para cada equipo.**
@@ -2101,6 +2468,24 @@ return [
 ```
 
 El día que haya una contraseña de base de datos (UD6), irá ahí y solo ahí. Un secreto en un repositorio deja de serlo.
+
+**El `.gitignore`, paso a paso.** Es un fichero de texto que está en la raíz de tu repositorio, al lado de `ud5/` y de `DECISIONES.md`. Se llama exactamente así, con el punto delante y sin extensión. Cada una de sus líneas es una ruta que Git no debe subir. Si ya lo tienes, ábrelo y añade la línea al final. Si no, créalo en VS Code con esta línea:
+
+```
+ud5/config/config.local.php
+```
+
+Compruébalo desde la raíz del repositorio, con `config.local.php` ya creado. Primero, cómo se ve sin el `.gitignore`: Git ofrece subir el fichero local. Después, con él:
+
+```
+$ git status --short
+?? ud5/config/config.local.php
+
+$ git status --short
+?? .gitignore
+```
+
+Los dos signos de interrogación marcan lo que Git ve y aún no sigue. En la segunda salida el fichero local ha desaparecido de la lista, y aparece el `.gitignore`, que sí se sube. En tu repositorio saldrán además los ficheros que tengas sin confirmar: lo que importa es que `config.local.php` no esté entre ellos.
 
 **La clase que los sirve.**
 
@@ -2210,6 +2595,8 @@ view-source:http://localhost:3000/salidas
 ![Captura de Chrome: la misma página de error, pero el aviso dice «DivisionByZeroError: Division by zero», con el nombre del fichero y el número de línea](figuras/ud5-cap-11-error-500-depuracion.png)
 
 *Captura 11 de la UD5. El mismo fallo, con `depuracion` encendido: qué ha pasado y dónde. `http://localhost:3000/salidas`*
+
+El número de línea es el del fichero con el que se preparó el apartado. El tuyo puede ser otro: es la línea de tu `SalidasControlador.php` donde está la división.
 
 En tu equipo quieres la segunda. En el servidor, siempre la primera: el nombre de una clase, un fichero y una línea son información para quien ataca. Por eso `depuracion` vale `false` en el fichero general y solo se enciende en el local.
 
@@ -2332,6 +2719,18 @@ class Sesion
 
 ```
 
+Falta una línea, y es la más fácil de olvidar. `resolver()` es quien le cuenta a la entrada qué ruta ha encontrado. Hasta ahora devolvía tres datos: el estado, el destino y los parámetros. Tiene que devolver un cuarto: el perfil de esa ruta. En `resolver()`, el `return` del caso 200 queda así:
+
+```php
+            if ($r['metodo'] === $metodo) {
+                return ['estado' => 200, 'destino' => $r['destino'], 'parametros' => array_slice($trozos, 1), 'rol' => $r['rol']];
+            }
+```
+
+**Si te la dejas, la puerta se queda abierta, y nada falla.** La entrada preguntará por `$encontrada['rol']` y no lo encontrará. PHP lo toma entonces por `null`, y en la tabla `null` quiere decir «cualquiera». Todas las rutas quedan para todo el mundo. La comprobación es una sola petición, y la harás cuando tengas la entrada completa, un poco más abajo: sin haber entrado, pide `/salidas/nueva`. Tiene que salir el `302` del ejemplo trabajado. Si en su lugar ves el formulario de publicar, te falta esta línea. Con los errores a la vista lo delatan dos avisos, `Undefined array key "rol"`, encima de la página; con los errores apagados no avisa nadie.
+
+La tabla del club, con sus perfiles:
+
 ```php
 <?php
 declare(strict_types=1);
@@ -2354,7 +2753,28 @@ $enrutador->post('/salir', [SesionControlador::class, 'salir']);
 return $enrutador;
 ```
 
-Fíjate en el orden: `/salidas/nueva` va antes que `/salidas/{id}`, porque gana la primera que encaja. `tabla.php` enseña ahora la aplicación entera, con sus perfiles:
+Fíjate en el orden: `/salidas/nueva` va antes que `/salidas/{id}`, porque gana la primera que encaja.
+
+Para que la tabla se pueda leer con sus perfiles, `tabla()` cambia dos líneas dentro de su `foreach`:
+
+```php
+            $destino  = is_array($r['destino']) ? substr(strrchr($r['destino'][0], '\\'), 1) . '::' . $r['destino'][1] : 'función';
+            $lineas[] = sprintf('%-5s %-26s %-36s %s', $r['metodo'], $r['patron'], $destino, $r['rol'] ?? 'cualquiera');
+```
+
+La primera acorta el nombre de la clase. `strrchr()` devuelve el texto desde la última barra invertida, `\PortadaControlador`, y `substr(…, 1)` le quita esa barra: de `Club\Controladores\PortadaControlador` queda `PortadaControlador`. La segunda añade una columna con el perfil; si la ruta no pide ninguno, `?? 'cualquiera'` escribe esa palabra. Los números de `sprintf` son los anchos de las columnas, que han crecido porque ahora hay direcciones más largas. Y `tabla.php` se queda sin el `foreach` de las tres pruebas del apartado 4:
+
+```php
+<?php
+declare(strict_types=1);
+// tabla.php — la tabla de rutas, por el terminal
+require __DIR__ . '/arranque.php';
+
+$enrutador = require __DIR__ . '/rutas.php';
+echo implode("\n", $enrutador->tabla()), "\n";
+```
+
+`tabla.php` enseña ahora la aplicación entera, con sus perfiles:
 
 ```
 $ php tabla.php
@@ -2451,6 +2871,20 @@ try {
 
 El paso 3 es la puerta, y es **una** para toda la aplicación. Si la ruta pide un perfil y no ha entrado nadie, redirige a identificarse. Si ha entrado alguien con otro perfil, lanza `Prohibido`, una excepción propia como `NoEncontrado`, que acaba en un `403`. Solo entonces se crea el controlador. Ninguna acción puede olvidarse de comprobarlo, porque no lo comprueba ninguna.
 
+`Prohibido`, entera, en `src/Nucleo/Prohibido.php`:
+
+```php
+<?php
+declare(strict_types=1);
+
+namespace Club\Nucleo;
+
+/** Quien lo pide no puede hacerlo. La entrada única la convierte en un 403. */
+class Prohibido extends \RuntimeException
+{
+}
+```
+
 **El estado, detrás de un contrato.** El servicio de inscripciones recordaba quién se había apuntado en una propiedad que duraba una petición. Ahora se lo pregunta a un registro, que es una interfaz, con dos clases: una en memoria, para las pruebas, y otra que guarda en la sesión:
 
 ```php
@@ -2496,7 +2930,33 @@ class RegistroEnSesion implements RegistroInscripciones
 }
 ```
 
-`[...$lista, $socio]` es un array nuevo con lo que había y uno más. `RegistroEnMemoria` es lo mismo con un array propio. El servicio, que ya no sabe dónde se guarda nada:
+`[...$lista, $socio]` es un array nuevo con lo que había y uno más. `RegistroEnMemoria` es lo mismo con un array propio. No la usa la web: la usan las pruebas del apartado 12. En `src/Modelo/RegistroEnMemoria.php`:
+
+```php
+<?php
+declare(strict_types=1);
+
+namespace Club\Modelo;
+
+/** El registro, guardado en un array del propio objeto. Sirve para probar: dura lo que dura el guion. */
+class RegistroEnMemoria implements RegistroInscripciones
+{
+    /** @var array<int, string[]> identificador de salida => quiénes se han apuntado */
+    private array $apuntados = [];
+
+    public function apuntados(int $idSalida): array
+    {
+        return $this->apuntados[$idSalida] ?? [];
+    }
+
+    public function apuntar(int $idSalida, string $socio): void
+    {
+        $this->apuntados[$idSalida][] = $socio;
+    }
+}
+```
+
+El servicio, que ya no sabe dónde se guarda nada:
 
 ```php
 <?php
@@ -2610,6 +3070,42 @@ abstract class Controlador
 }
 ```
 
+**Las cuentas.** `datos/usuarios.php` viene en la partida, y es el de la UD3, sin cambios. Devuelve un array con ocho cuentas: cinco socios, dos monitores y la junta. Cada cuenta tiene cinco datos: `usuario`, `nombre`, `correo`, `rol` y `hash`. El `hash` es la contraseña pasada por `password_hash()`: la contraseña escrita tal cual no está en ningún fichero de la aplicación. Las de aula son las de la UD3, y las tienes otra vez en el README de la partida. La clase que lee ese fichero, en `src/Modelo/Usuarios.php`:
+
+```php
+<?php
+declare(strict_types=1);
+
+namespace Club\Modelo;
+
+/** Las cuentas del club, leídas de un fichero PHP que devuelve un array. */
+class Usuarios
+{
+    public function __construct(private string $fichero)
+    {
+    }
+
+    /**
+     * Comprueba un usuario y su contraseña.
+     *
+     * @return array{usuario: string, nombre: string, rol: string}|null la cuenta, sin su hash, o null si algo no coincide
+     */
+    public function autenticar(string $usuario, string $clave): ?array
+    {
+        foreach (require $this->fichero as $cuenta) {
+            if ($cuenta['usuario'] === $usuario && password_verify($clave, $cuenta['hash'])) {
+                return ['usuario' => $cuenta['usuario'], 'nombre' => $cuenta['nombre'], 'rol' => $cuenta['rol']];
+            }
+        }
+        return null;
+    }
+}
+```
+
+`autenticar()` recorre las cuentas. Si encuentra el usuario y `password_verify()` da por buena la contraseña, devuelve los tres datos que la aplicación necesita: ni el correo ni el hash salen de esta clase. Si no, devuelve `null`, y no dice cuál de las dos cosas ha fallado: el mensaje para quien se equivoca es siempre el mismo.
+
+Una de las ocho cuentas, `junta`, tiene un perfil que esta aplicación no usa: `administracion`. Puede entrar, y no se rompe nada. En la tabla de rutas ninguna dirección es de su perfil, así que publicar e inscribirse le contestan `403`. En la ficha ve lo mismo que una monitora, los inscritos de cada salida, porque `opcionPara()` solo distingue entre visitante, socio y los demás.
+
 El controlador de la sesión. `parent::__construct()` llama al constructor de la clase madre; `Usuarios` es una clase pequeña del modelo que lee `datos/usuarios.php` y comprueba la contraseña con `password_verify()`, como en la UD3:
 
 ```php
@@ -2666,6 +3162,14 @@ class SesionControlador extends Controlador
 }
 ```
 
+Su vista, `vistas/entrar.php`, es como la de publicar:
+
+```php
+<?php declare(strict_types=1); // vistas/entrar.php — recibe: $formulario (un control) ?>
+<h1>Entrar</h1>
+<?= $formulario->pintar() ?>
+```
+
 Y la acción de inscribirse, que es el patrón Post/Redirect/Get de la UD3 con todas sus piezas en su sitio:
 
 ```php
@@ -2685,7 +3189,68 @@ Y la acción de inscribirse, que es el patrón Post/Redirect/Get de la UD3 con t
 
 ```
 
-Léela como una frase. Comprueba el token. Busca la salida. Le pide al modelo que inscriba. Si el modelo dice que no, con una excepción del negocio, lo cuenta en un aviso. Y redirige. No hay una sola regla en ella. El layout, con el menú según el perfil y el aviso:
+Léela como una frase. Comprueba el token. Busca la salida. Le pide al modelo que inscriba. Si el modelo dice que no, con una excepción del negocio, lo cuenta en un aviso. Y redirige. No hay una sola regla en ella.
+
+**El controlador de las salidas, entero.** Sus cinco acciones las tienes impresas en tres apartados. El fichero completo las junta así. Donde hay un comentario que empieza por «aquí», copia esa acción tal como está impresa, sin cambiarle nada:
+
+```php
+<?php
+declare(strict_types=1);
+
+namespace Club\Controladores;
+
+use Club\Modelo\Calendario;
+use Club\Modelo\Inscripciones;
+use Club\Modelo\ReglasSalida;
+use Club\Modelo\RepositorioSalidas;
+use Club\Modelo\Salida;
+use Club\Modelo\SalidaCompleta;
+use Club\Modelo\YaInscrito;
+use Club\Nucleo\Config;
+use Club\Nucleo\Controlador;
+use Club\Nucleo\NoEncontrado;
+use Club\Nucleo\Sesion;
+use Club\Vista\Campo;
+use Club\Vista\Desplegable;
+use Club\Vista\Formulario;
+use Club\Vista\Paginador;
+
+class SalidasControlador extends Controlador
+{
+    public function __construct(
+        Sesion $sesion,
+        Config $config,
+        private Calendario $calendario,
+        private RepositorioSalidas $salidas,
+        private Inscripciones $inscripciones,
+    ) {
+        parent::__construct($sesion, $config);
+    }
+
+    // aquí, indice(): la del apartado 7, con sus páginas
+
+    // aquí, ver(): la del apartado 8, con el formulario de la ficha
+
+    // aquí, nueva() y publicar(): las del apartado 8
+
+    // aquí, inscribir(): la de este apartado
+
+    /** La salida que corresponde al {id} de la ruta. Si no existe, o no es un número, es un 404. */
+    private function buscar(string $id): Salida
+    {
+        $numero = filter_var($id, FILTER_VALIDATE_INT);
+        $salida = $numero === false ? null : $this->salidas->porId($numero);
+        if ($salida === null) {
+            throw new NoEncontrado('Esa salida no está en el calendario.');
+        }
+        return $salida;
+    }
+}
+```
+
+Tres cosas son nuevas. Los `use` de arriba son todas las clases que nombran las cinco acciones; si falta uno, sale el `Class not found` del apartado 3, con el nombre de la clase que falta. El constructor recibe cinco piezas: las dos primeras son para la clase madre, y se las pasa con `parent::__construct()`; las otras tres son suyas, y por eso llevan `private`. Y `buscar()` es lo que hacía `ver()` en el apartado 5, sacado a un método aparte porque ahora lo necesitan dos acciones, `ver()` e `inscribir()`. Es `private`: solo lo usa esta clase.
+
+El layout, con el menú según el perfil y el aviso:
 
 ```php
 <?php declare(strict_types=1); // vistas/layout.php — recibe: $titulo, $contenido (HTML ya pintado), $club, $temporada, $yo (o null), $rol, $aviso (o null), $token ?>
@@ -2735,7 +3300,7 @@ HTTP/1.1 302 Found
 Location: /entrar
 ```
 
-Lucía entra (`lucia.ramos`, con la contraseña de aula de la UD3) y prueba cuatro cosas: publicar, que no es de su perfil; inscribirse sin token; inscribirse bien; y volver a mirar la ficha dos veces.
+Lucía entra (`lucia.ramos`, con la contraseña de aula de la UD3, que tienes también en el README de la partida) y prueba cuatro cosas: publicar, que no es de su perfil; inscribirse sin token; inscribirse bien; y volver a mirar la ficha dos veces.
 
 ```
 Formulario enviado a http://localhost:3000/salidas — como lucia.ramos
@@ -2790,7 +3355,7 @@ view-source:http://localhost:3000/salidas — como elena.pueyo
 ```
 Buscar en archivos · expresión regular
 Buscar: ^require
-Archivos para incluir: ud5
+Archivos para incluir: ud5/publico, ud5/aplicacion.php, ud5/src, ud5/vistas
 
 3 resultados en 2 archivos
 publico/index.php
@@ -2800,7 +3365,7 @@ aplicacion.php
   18: require __DIR__ . '/funciones/plantillas.php';
 ```
 
-De veintidós a tres, y ninguno en un controlador. ¿Y quién toca la sesión?
+De veintidós a tres, y ninguno en un controlador. La búsqueda mira solo lo que atiende una petición: la entrada, `aplicacion.php`, las clases y las vistas. Si buscas en toda la carpeta `ud5` te saldrán más, y está bien: `tabla.php` y los guiones de prueba que has ido escribiendo empiezan también por un `require`, porque cada uno se ejecuta solo, desde el terminal. ¿Y quién toca la sesión?
 
 ```
 Buscar en archivos · expresión regular
@@ -2826,7 +3391,7 @@ src/Nucleo/Sesion.php
   80: $_SESSION[$clave] = $valores;
 ```
 
-Un fichero.
+Un fichero. El panel dice 17 y debajo hay 15 líneas: cuenta coincidencias, y las líneas 15 y 69 tienen dos cada una.
 
 **Lista de comprobación de la unidad.** Es la que pasarás sobre tu actividad evaluativa antes de entregarla:
 
