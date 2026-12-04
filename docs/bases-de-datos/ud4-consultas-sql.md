@@ -1348,6 +1348,17 @@ Resultado:
 +-----------------+--------------+------------+----------+---------------------+
 ```
 
+**Cómo se lee.** Cada función recorre las seis filas de `productos` y devuelve un solo valor:
+
+- `COUNT(*)` cuenta las filas: 6.
+- `AVG(precio)` calcula la media: suma los seis precios, 443,39, y divide entre 6.
+- `MIN(precio)` y `MAX(precio)` devuelven el menor y el mayor: 9,99 y 249,00.
+- `SUM(stock)` suma: 12 + 40 + 5 + 0 + 60 + 8 = 125.
+
+La media sale con seis decimales porque es una división, y MySQL da las divisiones con cuatro decimales más que el dato (lo viste en el apartado 1 con `7 / 2`). Para dejarla en dos se redondea; lo harás un poco más abajo.
+
+A una consulta que usa estas funciones se la llama **consulta resumen**: no devuelve las filas, devuelve un resumen de ellas.
+
 Cuatro matices:
 
 1. **`COUNT(*)` cuenta filas; `COUNT(columna)` cuenta filas donde esa columna no es NULL.** Con nuestros datos, `COUNT(*)` sobre clientes da 5 y `COUNT(provincia)` da 4. Son preguntas distintas: "¿cuántos clientes hay?" vs. "¿de cuántos clientes conocemos la provincia?".
@@ -1374,6 +1385,70 @@ Resultado:
 ```
 
 Si lo que necesitas es un 0, se lo pides tú con la función del apartado 4: `COALESCE(SUM(stock), 0)`.
+
+**El filtro va antes que el resumen.** Si la consulta lleva `WHERE`, primero se eligen las filas y después se resumen solo esas. En la consulta de arriba no pasaba ninguna. En esta pasan tres:
+
+```sql
+SELECT COUNT(*)    AS cuantos,
+       SUM(stock)  AS unidades,
+       MAX(precio) AS mas_caro
+FROM productos
+WHERE categoria = 'Periféricos';
+```
+
+Resultado:
+
+```
++---------+----------+----------+
+| cuantos | unidades | mas_caro |
++---------+----------+----------+
+|       3 |       60 |    79.90 |
++---------+----------+----------+
+```
+
+Los tres periféricos tienen 12, 40 y 8 unidades: 60. El más caro de los tres es el teclado.
+
+`MIN` y `MAX` no son solo para números. Con textos devuelven el primero y el último por orden alfabético; con fechas, la más antigua y la más reciente:
+
+```sql
+SELECT MIN(provincia) AS primera_provincia,
+       MAX(provincia) AS ultima_provincia,
+       MIN(alta)      AS primera_alta,
+       MAX(alta)      AS ultima_alta
+FROM clientes;
+```
+
+Resultado:
+
+```
++-------------------+------------------+--------------+-------------+
+| primera_provincia | ultima_provincia | primera_alta | ultima_alta |
++-------------------+------------------+--------------+-------------+
+| Huesca            | Zaragoza         | 2025-03-10   | 2026-05-30  |
++-------------------+------------------+--------------+-------------+
+```
+
+Fíjate en la primera columna. Sara no tiene provincia y, al ordenar, su NULL salía el primero (apartado 3). Aquí no cuenta: `MIN` ignora los NULL, como dice el matiz 2, y devuelve Huesca.
+
+Dentro del paréntesis de un agregado puede ir una cuenta, no solo una columna. Y el agregado entero puede ir dentro de otra función, como `ROUND`:
+
+```sql
+SELECT AVG(precio * 1.21)           AS sin_redondear,
+       ROUND(AVG(precio * 1.21), 2) AS precio_medio_con_iva
+FROM productos;
+```
+
+Resultado:
+
+```
++---------------+----------------------+
+| sin_redondear | precio_medio_con_iva |
++---------------+----------------------+
+|   89.41698333 |                89.42 |
++---------------+----------------------+
+```
+
+`AVG(precio * 1.21)` calcula primero el precio con IVA de cada producto y después hace la media de los seis. `ROUND(…, 2)` recibe esa media y la deja en dos decimales: una función dentro de otra, como en el apartado 4.
 
 Y una regla sintáctica sin excepciones: **no se puede usar un agregado en el WHERE** (`WHERE COUNT(*) > 3` es error siempre). El WHERE se evalúa fila a fila, antes de que exista ningún recuento. Para filtrar sobre agregados está el HAVING del apartado siguiente.
 
@@ -1417,6 +1492,10 @@ Resultado:
 
 Visualiza lo que ocurre: el SGBD reparte las 6 filas en 3 montones (Periféricos, Monitores, Accesorios) y ejecuta los agregados dentro de cada montón. El resultado tiene una fila por grupo.
 
+Haz la cuenta de un montón. En «Periféricos» hay tres productos, de 79,90, 24,50 y 45,00: suman 149,40, y entre 3 da 49,80. En «Accesorios» hay dos, de 35,00 y 9,99: la media es 22,495, y `ROUND` la deja en 22,50.
+
+`GROUP BY` se escribe detrás del `FROM` (y detrás del `WHERE`, si lo hay). La columna por la que agrupas se pone también en el `SELECT`, para saber de qué grupo es cada fila del resultado.
+
 Se puede agrupar por más de una columna: cada **combinación** distinta de valores forma un grupo.
 
 ```sql
@@ -1444,7 +1523,11 @@ Resultado:
 
 Zaragoza, que agrupando solo por provincia sería un montón de dos clientes, se parte en dos montones de uno. Y fíjate en Sara: al agrupar, los NULL **sí** se juntan entre sí y forman su propio grupo, al revés de lo que pasaba en las comparaciones del apartado 2.
 
+`YEAR(alta)` está escrito dos veces, en el `SELECT` y en el `GROUP BY`: se puede agrupar por lo que devuelve una función, y entonces forman grupo las filas que dan el mismo resultado.
+
 **Regla de oro:** en un SELECT con `GROUP BY`, cada columna que aparezca fuera de una función de agregado debe estar en el `GROUP BY`. Si escribes `SELECT categoria, nombre, COUNT(*) ... GROUP BY categoria`, la pregunta "¿qué nombre?" no tiene respuesta: en el montón "Periféricos" hay tres nombres. MySQL, con el modo `only_full_group_by` activado (así viene instalado, y es el de nuestras máquinas), te dará error; sin ese modo devuelve un nombre arbitrario, que es peor porque parece funcionar.
+
+Un **modo** es un ajuste del servidor que cambia cómo responde MySQL ante ciertas consultas.
 
 ### Filtrar grupos: HAVING
 
@@ -1467,6 +1550,8 @@ Resultado:
 +-------------+---------------+
 ```
 
+«Monitores» tiene un solo producto y no pasa la condición. `HAVING` se escribe detrás del `GROUP BY`, y su condición lleva un agregado: se comprueba una vez por cada grupo, no por cada fila.
+
 La distinción que tienes que tener clara: **`WHERE` filtra filas antes de agrupar; `HAVING` filtra grupos después de agrupar.** Pueden convivir, y el orden conceptual de evaluación es:
 
 ```
@@ -1474,6 +1559,16 @@ FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT
 ```
 
 Este orden explica lo que viste en el apartado 3: el alias de una columna nace en el SELECT, así que el WHERE, que va antes, todavía no lo conoce, y el ORDER BY, que va después, sí.
+
+No confundas este orden con el orden en que se **escribe** la consulta, que es otro y no cambia nunca. Completa la lista del apartado 3:
+
+```
+SELECT → FROM → WHERE → GROUP BY → HAVING → ORDER BY → LIMIT
+```
+
+Se escribe empezando por el `SELECT`; se evalúa empezando por el `FROM`.
+
+Una excepción que verás si lo pruebas: MySQL sí admite el alias en el `HAVING` y en el `GROUP BY`, aunque vayan antes que el `SELECT`. Es una comodidad de MySQL. No todos los gestores la tienen, y por eso estos apuntes repiten la expresión.
 
 Ejemplo con los dos filtros, léelo siguiendo ese orden:
 
@@ -1497,6 +1592,31 @@ Resultado:
 | Periféricos |        49.80 |
 +-------------+--------------+
 ```
+
+Para ver qué ha quitado cada filtro, ejecuta la misma consulta sin el `HAVING` y con un recuento:
+
+```sql
+SELECT categoria,
+       COUNT(*)              AS con_stock,
+       ROUND(AVG(precio), 2) AS precio_medio
+FROM productos
+WHERE stock > 0
+GROUP BY categoria;
+```
+
+Resultado:
+
+```
++-------------+-----------+--------------+
+| categoria   | con_stock | precio_medio |
++-------------+-----------+--------------+
+| Periféricos |         3 |        49.80 |
+| Monitores   |         1 |       249.00 |
+| Accesorios  |         1 |         9.99 |
++-------------+-----------+--------------+
+```
+
+El `WHERE` ha dejado fuera un accesorio, el que no tiene stock. Por eso en «Accesorios» queda un solo producto, la alfombrilla, y su media es 9,99. Esa media no llega a 30, y el `HAVING` quita el grupo entero. «Periféricos» (49,80) y «Monitores» (249,00) pasan.
 
 Criterio de estilo: si un filtro no usa agregados, va en WHERE aunque HAVING "funcione". Es más eficiente (descarta filas antes de agrupar) y más claro.
 
@@ -1542,6 +1662,42 @@ Fíjate en los **alias de tabla** (`p`, `c`): obligatorios en este módulo en cu
 
 El mecanismo: para cada fila de `pedidos`, el SGBD busca las filas de `clientes` cuyo `id` coincide con su `cliente_id`, y produce una fila combinada por cada pareja. Las filas sin pareja **desaparecen**: Sara y Ana no salen porque no tienen pedidos. Con nuestros datos: 4 pedidos → 4 filas.
 
+**Cómo se lee, pieza a pieza.**
+
+- `FROM pedidos p` abre la tabla `pedidos` y le pone el alias `p`.
+- `INNER JOIN clientes c` le junta la tabla `clientes`, con el alias `c`.
+- `ON p.cliente_id = c.id` dice **cómo** se juntan: cada pedido, con el cliente cuyo `id` es igual a su `cliente_id`. Es la flecha `pedidos(cliente_id → clientes)` del apartado 0, escrita como condición.
+- `p.id`, `c.nombre`: alias, punto, columna. Se lee «la columna `id` de `p`».
+
+Para verlo, pide también las dos columnas que se comparan:
+
+```sql
+SELECT p.id,
+       p.cliente_id,
+       c.id AS id_del_cliente,
+       c.nombre
+FROM pedidos p
+INNER JOIN clientes c ON p.cliente_id = c.id
+ORDER BY p.id;
+```
+
+Resultado:
+
+```
++----+------------+----------------+--------------+
+| id | cliente_id | id_del_cliente | nombre       |
++----+------------+----------------+--------------+
+|  1 |          1 |              1 | Lucía Aranda |
+|  2 |          1 |              1 | Lucía Aranda |
+|  3 |          2 |              2 | Marc Ferrer  |
+|  4 |          4 |              4 | Raúl Domingo |
++----+------------+----------------+--------------+
+```
+
+En cada fila, `cliente_id` e `id_del_cliente` valen lo mismo: eso es casar. El pedido 3 tiene `cliente_id` 2, y el cliente 2 es Marc. Lucía sale dos veces porque dos pedidos apuntan a ella.
+
+En un `INNER JOIN` da igual qué tabla escribas primero: `FROM clientes c INNER JOIN pedidos p ON p.cliente_id = c.id` devuelve las mismas cuatro filas. A esta unión, en la que solo entra lo que tiene pareja, los criterios de evaluación la llaman **composición interna**.
+
 ### Apartado 7.2. LEFT JOIN: conservar la tabla izquierda
 
 ```sql
@@ -1568,6 +1724,14 @@ Resultado:
 
 Ahora salen 6 filas: los 4 pedidos con su cliente, más Sara y Ana con `pedido` y `fecha` a **NULL**. El LEFT JOIN promete: "todas las filas de la tabla izquierda saldrán, casen o no". (RIGHT JOIN es lo mismo conservando la derecha; en la práctica casi todo el mundo escribe LEFT y ordena las tablas para ello.)
 
+La **tabla izquierda** es la que escribes antes de `LEFT JOIN`, aquí `clientes`. Con `LEFT` el orden sí importa: si empezaras por `pedidos`, la tabla que se conserva entera sería esa, y Sara y Ana no saldrían.
+
+Los NULL de Sara y de Ana no están guardados en ninguna tabla. Los pone el `LEFT JOIN` para rellenar las columnas de `pedidos`, porque no hay pedido que poner. A esas filas las llamaremos **filas de relleno**.
+
+La consulta no lleva `ORDER BY`, así que el orden de las filas no está garantizado: Lucía sale con el pedido 2 antes que con el 1, y es igual de correcto.
+
+A esta unión, que conserva filas sin pareja, los criterios de evaluación la llaman **composición externa**. `LEFT JOIN` también se puede escribir `LEFT OUTER JOIN`: es lo mismo.
+
 De esa promesa sale el patrón más útil del comercio real:
 
 ```sql
@@ -1590,6 +1754,8 @@ Resultado:
 ```
 
 Léelo despacio: traigo a todos los clientes, engancho sus pedidos, y me quedo con las filas donde el enganche falló. Este patrón (**LEFT JOIN + IS NULL**) hay que saber explicarlo con tus palabras en la defensa.
+
+¿Por qué se pregunta por `p.id` y no por otra columna? Porque `p.id` es la clave primaria de `pedidos`: en un pedido de verdad nunca está vacía. Si sale NULL, solo puede ser una fila de relleno.
 
 Un matiz avanzado: en un LEFT JOIN, **no es lo mismo poner una condición en el ON que en el WHERE**. `LEFT JOIN pedidos p ON p.cliente_id = c.id AND p.fecha >= '2026-06-01'` conserva a todos los clientes y solo engancha sus pedidos de junio; la misma condición en el WHERE (`WHERE p.fecha >= '2026-06-01'`) elimina las filas con fecha NULL... y de paso convierte tu LEFT JOIN en un INNER encubierto. Compara. Con la condición en el `ON`:
 
@@ -1634,9 +1800,44 @@ Resultado:
 +--------------+--------+------------+
 ```
 
+Solo dos filas. Tras el `LEFT JOIN`, Sara y Ana tienen la fecha a NULL, y la comparación `NULL >= '2026-06-01'` da desconocido (apartado 2): el `WHERE` las quita. A Marc lo quita porque su pedido es de mayo. El resultado es el mismo que daría un `INNER JOIN`.
+
 ### Apartado 7.3. CROSS JOIN y el producto cartesiano
 
 `CROSS JOIN` (o `FROM a, b` sin condición de enlace) combina cada fila de una tabla con **todas** las de la otra: 5 clientes × 6 productos = 30 filas. Casi nunca es lo que quieres; casi siempre es el síntoma de un ON olvidado. Lo estudiamos para reconocerlo, no para usarlo.
+
+Míralo con pocas filas. Cada cliente de Zaragoza con cada periférico:
+
+```sql
+SELECT c.nombre  AS cliente,
+       pr.nombre AS producto
+FROM clientes c
+CROSS JOIN productos pr
+WHERE c.provincia = 'Zaragoza'
+  AND pr.categoria = 'Periféricos'
+ORDER BY c.nombre, pr.nombre;
+```
+
+Resultado:
+
+```
++--------------+----------------------+
+| cliente      | producto             |
++--------------+----------------------+
+| Lucía Aranda | Ratón inalámbrico    |
+| Lucía Aranda | Teclado mecánico 60% |
+| Lucía Aranda | Webcam 1080p         |
+| Raúl Domingo | Ratón inalámbrico    |
+| Raúl Domingo | Teclado mecánico 60% |
+| Raúl Domingo | Webcam 1080p         |
++--------------+----------------------+
+```
+
+Dos clientes por tres periféricos: 2 × 3 = 6 filas. No hay `ON`, porque no se pide que nada case: salen todas las combinaciones. El `WHERE` solo recorta cada tabla para que el resultado quepa; sin él serían las 30.
+
+El síntoma del `ON` olvidado es ese: muchas más filas de las que esperabas, y un número que sale de multiplicar. `FROM pedidos p, clientes c`, sin más, devuelve 4 × 5 = 20 filas en vez de 4.
+
+El producto cartesiano tiene también usos buscados, pocos: cuando de verdad quieres todas las combinaciones. El guion del apartado 10 lo usa para fabricar muchas filas a partir de pocas.
 
 ### Apartado 7.4. Encadenar JOINs: la consulta de negocio completa
 
@@ -1670,6 +1871,14 @@ Resultado:
 +--------------+------------+----------------------+----------+---------------+
 ```
 
+**Por qué salen 7 filas.** La consulta se construye de arriba abajo, un `JOIN` cada vez:
+
+- `clientes` con `pedidos`: 4 filas, una por pedido. Sara y Ana ya no están.
+- Más `lineas_pedido`: 7 filas, una por línea. El pedido de Marc tiene tres líneas, y por eso Marc sale tres veces.
+- Más `productos`: siguen siendo 7. Cada línea tiene un solo producto, así que este `JOIN` no añade filas: añade columnas, el nombre y el precio.
+
+El alias de `productos` es `pr` porque `p` ya está cogido por `pedidos`. Y `importe_linea` es una cuenta con columnas de dos tablas: en la última fila, 2 alfombrillas a 9,99 son 19,98.
+
 Cuatro tablas, y cada `ON` sigue el camino de claves ajenas del esquema. Y los JOIN combinan con todo lo anterior — agregando sobre la consulta combinada obtienes los informes de verdad:
 
 ```sql
@@ -1698,6 +1907,8 @@ Resultado:
 
 (Agrupamos por `c.id` además de por nombre: dos clientes podrían llamarse igual, y la clave primaria es lo que de verdad identifica al cliente.)
 
+Haz la cuenta de Lucía con el listado anterior: 79,90 + 19,98 + 249,00 = 348,88. El `GROUP BY` ha juntado sus tres líneas en una fila.
+
 Si el informe tiene que incluir a quien no tiene nada —los clientes sin pedidos, con un 0—, el JOIN pasa a ser LEFT, y entonces importa **qué** se cuenta:
 
 ```sql
@@ -1725,6 +1936,33 @@ Resultado:
 ```
 
 `COUNT(*)` cuenta filas, y el LEFT JOIN ha fabricado una fila para Sara y otra para Ana, con los datos del pedido a NULL: les sale 1, que es falso. `COUNT(p.id)` cuenta solo las filas en las que hay pedido, y da 0. Regla: después de un LEFT JOIN se cuenta una columna de la tabla derecha, nunca el asterisco. Se comprueba mirando a quien sabes que no tiene nada: si a Sara le sale un 1, estás contando la fila de relleno.
+
+**Un `LEFT JOIN` en mitad de una cadena.** Las filas de relleno llevan NULL en las columnas de la tabla derecha, y un NULL no casa con nada. Si detrás de un `LEFT JOIN` pones un `INNER JOIN` que se apoya en esas columnas, las filas de relleno no encuentran pareja y desaparecen: el `LEFT` no ha servido de nada. Para conservar hasta el final a quien no tiene pareja, los `JOIN` que van detrás tienen que ser `LEFT` también. Lo comprobarás en el E31.
+
+**La misma tabla, dos veces.** Una tabla puede aparecer dos veces en la misma consulta, con un alias distinto cada vez. Para la consulta son dos tablas. Hace falta cuando comparas filas de una tabla con otras filas de la misma, o cuando dos claves ajenas apuntan a la misma tabla. Por ejemplo, las parejas de clientes de la misma provincia:
+
+```sql
+SELECT a.nombre AS cliente,
+       b.nombre AS vecino,
+       a.provincia
+FROM clientes a
+INNER JOIN clientes b ON b.provincia = a.provincia
+                     AND a.id < b.id;
+```
+
+Resultado:
+
+```
++--------------+--------------+-----------+
+| cliente      | vecino       | provincia |
++--------------+--------------+-----------+
+| Lucía Aranda | Raúl Domingo | Zaragoza  |
++--------------+--------------+-----------+
+```
+
+- `clientes a` y `clientes b` son la misma tabla, leída dos veces. `a` hace de «cliente» y `b`, de «vecino».
+- El `ON` lleva dos condiciones unidas con `AND`. La primera pide la misma provincia. La segunda, `a.id < b.id`, evita que cada cliente salga emparejado consigo mismo y que cada pareja salga dos veces. Sin ella saldrían 6 filas.
+- Sara no aparece: su provincia es NULL, y NULL no es igual a nada, ni siquiera a otro NULL.
 
 ### Ejercicios del apartado
 
