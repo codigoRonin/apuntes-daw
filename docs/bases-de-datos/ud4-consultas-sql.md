@@ -248,13 +248,13 @@ Si en lugar de eso recibes `ERROR 1046: No database selected`, es que en esta se
 
 ### ¿Y dónde ejecuto esto? Herramientas para consultar
 
-Tienes tres familias de herramientas, y conviene haber tocado las tres:
+Hay tres familias de herramientas para consultar, y conviene saber distinguirlas:
 
-1. **El cliente de línea de comandos** (`mysql`). Es el mínimo común: está en cualquier servidor al que te conectes por SSH y no falla. Escribes la sentencia, terminas en `;` y ves el resultado en texto.
+1. **El cliente de línea de comandos** (`mysql`). Es el mínimo común. Escribes la sentencia, terminas en `;` y ves el resultado en texto.
 2. **Clientes gráficos**: MySQL Workbench —el que usamos en el aula—, DBeaver o phpMyAdmin. Añaden editor con coloreado, autocompletado de nombres de tablas, resultados en rejilla navegable y exportación. Para explorar una base de datos que no conoces son muy superiores a la consola.
-3. **Asistentes de consultas** (el *query builder* de Workbench o phpMyAdmin): construyes la consulta marcando tablas y columnas con el ratón y la herramienta genera el SQL. Son útiles para ver cómo se escribe algo que ya sabes expresar como idea — y para poco más.
+3. **Asistentes de consultas**: herramientas en las que no escribes la consulta. La construyes marcando tablas y columnas con el ratón, y el programa genera el SQL por ti. Algunos programas traen uno. En este módulo no se usan: las consultas se escriben a mano.
 
-Postura del módulo: usa el asistente y el cliente gráfico todo lo que quieras **para explorar**; lo que se entrega, se corrige y se defiende es siempre **el texto SQL**, porque es lo único que viaja a tu aplicación web, a un script o a un repositorio. Un asistente nunca te escribirá el LEFT JOIN + IS NULL del apartado 7 ni la subconsulta correlada del apartado 8: en cuanto la pregunta es interesante, el SQL se escribe a mano.
+Postura del módulo: usa el cliente gráfico todo lo que quieras **para explorar**; lo que se entrega, se corrige y se defiende es siempre **el texto SQL**, escrito a mano, porque es lo único que viaja a tu aplicación web, a un script o a un repositorio.
 
 ---
 
@@ -781,6 +781,8 @@ Este es el error silencioso más caro de la unidad: no da mensaje de error, simp
 
 Sin `ORDER BY`, el orden de las filas **no está garantizado** — que hoy salgan ordenadas por id es casualidad de implementación, no un contrato. Si el orden importa, se declara.
 
+Si no pides un orden, MySQL devuelve las filas en el que le resulta más cómodo. En el apartado 4 verás un resultado que sale en otro orden sin que nadie lo haya pedido.
+
 ```sql
 -- Los 3 productos más caros
 SELECT nombre, precio
@@ -800,6 +802,14 @@ Resultado:
 | Webcam 1080p         |  45.00 |
 +----------------------+--------+
 ```
+
+**Lo nuevo de la consulta.**
+
+- `ORDER BY precio` ordena las filas por el valor de la columna `precio`.
+- `DESC` es «descendente»: de mayor a menor. Su contrario es `ASC`, «ascendente», que es lo que se aplica si no escribes ninguno: `ORDER BY precio` y `ORDER BY precio ASC` son lo mismo.
+- `LIMIT 3` se queda con las tres primeras filas **del resultado ya ordenado**.
+
+«De menor a mayor» depende del tipo: en los números, del más pequeño al más grande; en las fechas, de la más antigua a la más reciente; en los textos, por orden alfabético, sin distinguir mayúsculas ni tildes (apartado 2).
 
 `ORDER BY` admite varias claves, cada una con su sentido:
 
@@ -824,6 +834,30 @@ Resultado:
 ```
 
 Ordena por provincia y, dentro de cada provincia, del cliente más reciente al más antiguo. Los NULL de ordenación van, en MySQL, antes que cualquier valor en ASC (Sara saldrá la primera).
+
+En `DESC` pasa lo contrario: los NULL van los últimos.
+
+```sql
+SELECT nombre, provincia
+FROM clientes
+ORDER BY provincia DESC, nombre;
+```
+
+Resultado:
+
+```
++--------------+-----------+
+| nombre       | provincia |
++--------------+-----------+
+| Lucía Aranda | Zaragoza  |
+| Raúl Domingo | Zaragoza  |
+| Ana Peralta  | Teruel    |
+| Marc Ferrer  | Huesca    |
+| Sara Osuna   | NULL      |
++--------------+-----------+
+```
+
+Las provincias salen en orden alfabético al revés y Sara, sin provincia, cierra la lista. La segunda clave, `nombre`, no lleva `DESC`: dentro de Zaragoza, Lucía va antes que Raúl.
 
 También se puede ordenar por una columna calculada, nombrándola por su alias:
 
@@ -874,7 +908,42 @@ Resultado:
 
 La cuenta es siempre la misma: para la página *p*, con *t* filas por página, `LIMIT t OFFSET (p − 1) × t`. Y para que las páginas no bailen de una ejecución a otra: si dos filas empatan en la clave de ordenación, el orden entre ellas no está garantizado; añade una segunda clave que desempate, como `ORDER BY precio, id`.
 
+Aplícala al ejemplo: página 2 con 2 productos por página, (2 − 1) × 2 = 2, así que `OFFSET 2`. Por orden alfabético los productos son Alfombrilla XL, Hub USB-C 7 puertos, Monitor 27" QHD, Ratón inalámbrico, Teclado mecánico 60% y Webcam 1080p: se saltan los dos primeros y salen los dos siguientes.
+
 Aviso importante: `LIMIT` sin `ORDER BY` es una lotería — "dame 3 productos cualesquiera". Casi siempre que escribas LIMIT, debe haber un ORDER BY delante.
+
+**El orden en que se escriben las cláusulas.** Cada parte de una consulta que empieza por una palabra clave se llama **cláusula**. Hasta aquí conoces cinco, y se escriben siempre en este orden:
+
+```
+SELECT → FROM → WHERE → ORDER BY → LIMIT
+```
+
+Las dos primeras hacen falta siempre que lees de una tabla; las otras tres, solo cuando las necesitas, y sin cambiarlas de sitio:
+
+```sql
+-- Clientes con provincia conocida: los tres primeros por orden alfabético
+SELECT nombre, provincia
+FROM clientes
+WHERE provincia IS NOT NULL
+ORDER BY nombre
+LIMIT 3;
+```
+
+Resultado:
+
+```
++--------------+-----------+
+| nombre       | provincia |
++--------------+-----------+
+| Ana Peralta  | Teruel    |
+| Lucía Aranda | Zaragoza  |
+| Marc Ferrer  | Huesca    |
++--------------+-----------+
+```
+
+El `WHERE` deja fuera a Sara: quedan cuatro clientes. El `ORDER BY` los pone por orden alfabético: Ana, Lucía, Marc y Raúl. El `LIMIT` se queda con los tres primeros.
+
+Si cambias el orden (un `ORDER BY` antes del `WHERE`, por ejemplo), MySQL responde con un error de sintaxis, el `ERROR 1064`. En el apartado 6 llegarán dos cláusulas más, que van entre el `WHERE` y el `ORDER BY`.
 
 ### Ejercicios del apartado
 
@@ -890,6 +959,10 @@ Aviso importante: `LIMIT` sin `ORDER BY` es una lotería — "dame 3 productos c
 ## Apartado 4. Funciones sobre filas: cadenas, números y fechas
 
 Además de operadores, SQL trae funciones que transforman el valor de cada fila. No colapsan filas (eso son los agregados del apartado 5): entran n filas, salen n filas transformadas.
+
+Una **función** es una operación ya hecha, con nombre. Se escribe el nombre y, entre paréntesis, los valores que necesita, separados por comas: sus **argumentos**. La función calcula y **devuelve** un resultado. Ya has usado una: en `ROUND(precio * 1.21, 2)`, los argumentos son `precio * 1.21` y `2`, y lo que devuelve es el número redondeado.
+
+Las funciones de este apartado se calculan **una vez por cada fila**. Eso quiere decir «no colapsan»: no juntan varias filas en una.
 
 ### Cadenas
 
@@ -971,6 +1044,8 @@ Resultado:
 
 `COALESCE` es de las funciones más usadas en aplicaciones reales: es la traducción de "si no hay dato, muestra esto".
 
+Un detalle más de `CONCAT`: admite números además de textos. `CONCAT('Quedan ', 12)` devuelve `Quedan 12`.
+
 Dos funciones más, para trocear un texto por un separador. `LOCATE(busca, texto)` devuelve la posición en la que aparece lo buscado (0 si no está), y `SUBSTRING_INDEX(texto, separador, n)` devuelve lo que hay antes del separador número *n*; con *n* negativo cuenta desde el final y devuelve lo que hay después:
 
 ```sql
@@ -993,6 +1068,37 @@ Resultado:
 | sara@example.org  |               5 | example.org |
 +-------------------+-----------------+-------------+
 ```
+
+**Cómo se lee.** En `lucia@example.org` la arroba es el sexto carácter, y eso devuelve `LOCATE`: 6. En el correo de Ana devuelve 4. En `SUBSTRING_INDEX(email, '@', -1)` el número es negativo: cuenta desde el final y se queda con lo que hay después de la última arroba.
+
+**Fíjate en el orden de las filas.** Ana sale la primera, y en las consultas sin `ORDER BY` de antes salía la última. Nadie lo ha pedido. Es lo que avisaba el apartado 3: aquí a MySQL le ha resultado más cómodo recorrer los correos por orden alfabético (el porqué tiene que ver con los índices del apartado 10). Las cinco filas están, así que el resultado es correcto; con lo que no puedes contar es con un orden que no has pedido.
+
+Con un número **positivo**, `SUBSTRING_INDEX` cuenta desde el principio y devuelve lo que hay **antes** del separador. En los nombres de los clientes, el separador es el espacio:
+
+```sql
+SELECT nombre,
+       SUBSTRING_INDEX(nombre, ' ', 1)               AS nombre_de_pila,
+       SUBSTRING_INDEX(nombre, ' ', -1)              AS apellido,
+       CHAR_LENGTH(SUBSTRING_INDEX(nombre, ' ', 1))  AS letras_del_nombre
+FROM clientes;
+```
+
+Resultado:
+
+```
++--------------+----------------+----------+-------------------+
+| nombre       | nombre_de_pila | apellido | letras_del_nombre |
++--------------+----------------+----------+-------------------+
+| Lucía Aranda | Lucía          | Aranda   |                 5 |
+| Marc Ferrer  | Marc           | Ferrer   |                 4 |
+| Sara Osuna   | Sara           | Osuna    |                 4 |
+| Raúl Domingo | Raúl           | Domingo  |                 4 |
+| Ana Peralta  | Ana            | Peralta  |                 3 |
++--------------+----------------+----------+-------------------+
+```
+
+- Con `1`, lo que hay antes del primer espacio: el nombre de pila. Con `-1`, lo que hay después del último: el apellido.
+- La última columna tiene **una función dentro de otra**. Primero se calcula la de dentro, que devuelve `Lucía`; ese resultado es el argumento de la de fuera, `CHAR_LENGTH`, que cuenta sus letras: 5.
 
 ### Números
 
@@ -1019,6 +1125,41 @@ Resultado:
 +----------------------+---------+----------+-------+
 ```
 
+Las tres funciones quitan decimales, cada una a su manera:
+
+- `ROUND(valor, 2)` redondea a dos decimales, como en el apartado 1.
+- `FLOOR(valor)` devuelve el entero que queda **por debajo**; por eso su columna se llama `truncado`.
+- `CEIL(valor)` devuelve el entero que queda **por encima**.
+
+El teclado cuesta 79,90: por debajo está el 79 y por encima, el 80. El monitor, 249,00, ya es entero: las dos devuelven 249.
+
+El segundo argumento de `ROUND` es el número de decimales. Si no lo escribes, redondea al entero más cercano:
+
+```sql
+SELECT nombre,
+       precio,
+       ROUND(precio)    AS sin_decimales,
+       ROUND(precio, 1) AS un_decimal
+FROM productos;
+```
+
+Resultado:
+
+```
++----------------------+--------+---------------+------------+
+| nombre               | precio | sin_decimales | un_decimal |
++----------------------+--------+---------------+------------+
+| Teclado mecánico 60% |  79.90 |            80 |       79.9 |
+| Ratón inalámbrico    |  24.50 |            25 |       24.5 |
+| Monitor 27" QHD      | 249.00 |           249 |      249.0 |
+| Hub USB-C 7 puertos  |  35.00 |            35 |       35.0 |
+| Alfombrilla XL       |   9.99 |            10 |       10.0 |
+| Webcam 1080p         |  45.00 |            45 |       45.0 |
++----------------------+--------+---------------+------------+
+```
+
+El ratón, 24,50, está justo entre 24 y 25: `ROUND` sube al 25. La alfombrilla, 9,99, pasa a 10; con un decimal sale `10.0`, que es el mismo valor con el decimal que has pedido.
+
 ### Fechas
 
 ```sql
@@ -1044,6 +1185,56 @@ Resultado el 20/11/2026 (lo que se calcula con `CURDATE()` cambia cada día):
 +--------------+------------+-----------+-------------------+--------------------+
 ```
 
+**Lo nuevo de la consulta.**
+
+- `YEAR(alta)` devuelve el año de una fecha, como número.
+- `CURDATE()` devuelve la fecha de hoy. No lleva argumentos, pero los paréntesis se escriben igual.
+- `DATEDIFF(fecha1, fecha2)` devuelve los días que van de la segunda fecha a la primera. **La más reciente va primero.**
+- `DATE_ADD(fecha, INTERVAL 1 YEAR)` le suma un año a la fecha. Detrás de `INTERVAL` van una cantidad y una unidad: `DAY`, `MONTH` o `YEAR`.
+
+En la fila de Lucía: alta el 10/03/2025, año 2025, 620 días hasta el 20/11/2026, y un año después del alta es el 10/03/2026.
+
+Si escribes las fechas de `DATEDIFF` en el otro orden no da error: da el mismo número en negativo.
+
+```sql
+SELECT DATEDIFF('2026-11-20', '2025-03-10') AS reciente_primero,
+       DATEDIFF('2025-03-10', '2026-11-20') AS al_reves;
+```
+
+Resultado:
+
+```
++------------------+----------+
+| reciente_primero | al_reves |
++------------------+----------+
+|              620 |     -620 |
++------------------+----------+
+```
+
+Y `DATE_ADD` con otras unidades, sobre las fechas de los pedidos:
+
+```sql
+SELECT fecha,
+       DATE_ADD(fecha, INTERVAL 15 DAY)  AS mas_15_dias,
+       DATE_ADD(fecha, INTERVAL 1 MONTH) AS mas_un_mes
+FROM pedidos;
+```
+
+Resultado:
+
+```
++------------+-------------+------------+
+| fecha      | mas_15_dias | mas_un_mes |
++------------+-------------+------------+
+| 2026-04-02 | 2026-04-17  | 2026-05-02 |
+| 2026-06-15 | 2026-06-30  | 2026-07-15 |
+| 2026-05-20 | 2026-06-04  | 2026-06-20 |
+| 2026-06-28 | 2026-07-13  | 2026-07-28 |
++------------+-------------+------------+
+```
+
+Quince días después del 02/04 es el 17/04. Un mes después es el 02/05: `MONTH` no suma 30 días, cambia el mes y deja el día.
+
 `MONTH(fecha)` y `DAY(fecha)` hacen con el mes y el día lo que `YEAR` hace con el año. `DATEDIFF` da días. Para contar **unidades completas** entre dos fechas —meses cumplidos, años cumplidos— está `TIMESTAMPDIFF(unidad, desde, hasta)`. Aquí, los meses completos que habrá cumplido cada pedido el último día de 2026, junto a los días, para comparar:
 
 ```sql
@@ -1067,6 +1258,10 @@ Resultado:
 +----+------------+-----------------+------+
 ```
 
+Lee la primera fila. El pedido es del 02/04/2026: el 02/12 cumple ocho meses y el noveno no llega hasta el 02/01/2027. El 31/12 lleva ocho completos.
+
+**Cuidado con el orden de las fechas.** Las dos líneas de la consulta llevan las mismas fechas, colocadas al revés. `TIMESTAMPDIFF(unidad, desde, hasta)` quiere primero la más antigua; `DATEDIFF(hasta, desde)`, la más reciente. Son dos funciones con costumbres distintas: compruébalo siempre con una fecha conocida.
+
 La tentación es calcular los años dividiendo los días entre 365, o restando los años de las dos fechas. Ninguna de las dos cuenta años **cumplidos**. Pruébalo con el día anterior a un primer aniversario:
 
 ```sql
@@ -1087,9 +1282,37 @@ Resultado:
 
 Todavía no ha pasado un año, y solo `TIMESTAMPDIFF` lo dice: la división da casi 1 y la resta da 1.
 
-Las funciones de fecha varían entre SGBD más que ninguna otra parte del SQL (lo que aquí es `DATEDIFF`, en PostgreSQL es una resta de fechas). Concepto estable, sintaxis a consultar en el manual del SGBD que toque.
+Las funciones de fecha varían entre SGBD más que ninguna otra parte del SQL. Concepto estable, sintaxis a consultar en el manual del SGBD que toque.
+
+**Funciones en el `WHERE` y en el `ORDER BY`.** Una función puede ir en cualquier sitio donde iría un valor, también en una condición:
+
+```sql
+-- Clientes cuyo nombre tiene más de 10 letras, del más largo al más corto
+SELECT nombre,
+       CHAR_LENGTH(nombre) AS letras
+FROM clientes
+WHERE CHAR_LENGTH(nombre) > 10
+ORDER BY letras DESC, nombre;
+```
+
+Resultado:
+
+```
++--------------+--------+
+| nombre       | letras |
++--------------+--------+
+| Lucía Aranda |     12 |
+| Raúl Domingo |     12 |
+| Ana Peralta  |     11 |
+| Marc Ferrer  |     11 |
++--------------+--------+
+```
+
+El `WHERE` calcula `CHAR_LENGTH(nombre)` en cada fila y deja pasar las que dan más de 10: Sara Osuna, con 10 letras, se queda fuera. La función está escrita dos veces porque el alias `letras` no vale en el `WHERE`; en el `ORDER BY`, sí (apartado 3).
 
 Un matiz de rendimiento: aplicar funciones a una columna **dentro del WHERE** (`WHERE YEAR(alta) = 2026`) impide al SGBD usar índices sobre esa columna. La versión eficiente es el rango: `WHERE alta BETWEEN '2026-01-01' AND '2026-12-31'`. De momento, quédate con la idea; la desarrollaremos en el apartado 10 de esta misma unidad, con una tabla lo bastante grande como para *medir* la diferencia.
+
+Por si no lo recuerdas de la UD1: un **índice** es una estructura ordenada que el gestor guarda aparte de la tabla para encontrar filas sin leerlas todas.
 
 ### Ejercicios del apartado
 
@@ -1125,7 +1348,7 @@ Resultado:
 +-----------------+--------------+------------+----------+---------------------+
 ```
 
-Cuatro matices que distinguen un aprobado de un notable:
+Cuatro matices:
 
 1. **`COUNT(*)` cuenta filas; `COUNT(columna)` cuenta filas donde esa columna no es NULL.** Con nuestros datos, `COUNT(*)` sobre clientes da 5 y `COUNT(provincia)` da 4. Son preguntas distintas: "¿cuántos clientes hay?" vs. "¿de cuántos clientes conocemos la provincia?".
 2. **Los agregados ignoran los NULL** (salvo `COUNT(*)`). Si en una columna hay tres filas con los valores 4, NULL y 5, `AVG` da 4,5 (9 entre 2) y no 3 (9 entre 3): promedia solo los valores que existen — que puede ser lo que quieres o no, pero tienes que saberlo.
@@ -1221,7 +1444,7 @@ Resultado:
 
 Zaragoza, que agrupando solo por provincia sería un montón de dos clientes, se parte en dos montones de uno. Y fíjate en Sara: al agrupar, los NULL **sí** se juntan entre sí y forman su propio grupo, al revés de lo que pasaba en las comparaciones del apartado 2.
 
-**Regla de oro:** en un SELECT con `GROUP BY`, cada columna que aparezca fuera de una función de agregado debe estar en el `GROUP BY`. Si escribes `SELECT categoria, nombre, COUNT(*) ... GROUP BY categoria`, la pregunta "¿qué nombre?" no tiene respuesta: en el montón "Periféricos" hay tres nombres. MySQL en modo estricto (`only_full_group_by`, el de nuestras máquinas) te dará error; otros modos devuelven un nombre arbitrario, que es peor porque parece funcionar.
+**Regla de oro:** en un SELECT con `GROUP BY`, cada columna que aparezca fuera de una función de agregado debe estar en el `GROUP BY`. Si escribes `SELECT categoria, nombre, COUNT(*) ... GROUP BY categoria`, la pregunta "¿qué nombre?" no tiene respuesta: en el montón "Periféricos" hay tres nombres. MySQL, con el modo `only_full_group_by` activado (así viene instalado, y es el de nuestras máquinas), te dará error; sin ese modo devuelve un nombre arbitrario, que es peor porque parece funcionar.
 
 ### Filtrar grupos: HAVING
 
@@ -1244,7 +1467,7 @@ Resultado:
 +-------------+---------------+
 ```
 
-La distinción que cae seguro en el examen: **`WHERE` filtra filas antes de agrupar; `HAVING` filtra grupos después de agrupar.** Pueden convivir, y el orden conceptual de evaluación es:
+La distinción que tienes que tener clara: **`WHERE` filtra filas antes de agrupar; `HAVING` filtra grupos después de agrupar.** Pueden convivir, y el orden conceptual de evaluación es:
 
 ```
 FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT
@@ -1343,7 +1566,7 @@ Resultado:
 +--------------+--------+------------+
 ```
 
-Ahora salen 6 filas: los 4 pedidos con su cliente, más Sara y Ana con `pedido` y `fecha` a **NULL**. El LEFT JOIN promete: "todas las filas de la tabla izquierda saldrán, casen o no". (RIGHT JOIN es lo mismo conservando la derecha; en la práctica casi todo el mundo escribe LEFT y ordena las tablas para ello. La composición que conserva las dos tablas a la vez, `FULL OUTER JOIN`, existe en otros gestores pero no en MySQL: cuando haga falta, se construye uniendo un LEFT y un RIGHT con el `UNION` del apartado 9.)
+Ahora salen 6 filas: los 4 pedidos con su cliente, más Sara y Ana con `pedido` y `fecha` a **NULL**. El LEFT JOIN promete: "todas las filas de la tabla izquierda saldrán, casen o no". (RIGHT JOIN es lo mismo conservando la derecha; en la práctica casi todo el mundo escribe LEFT y ordena las tablas para ello.)
 
 De esa promesa sale el patrón más útil del comercio real:
 
@@ -1366,9 +1589,9 @@ Resultado:
 +-------------+------------------+
 ```
 
-Léelo despacio: traigo a todos los clientes, engancho sus pedidos, y me quedo con las filas donde el enganche falló. Este patrón (**LEFT JOIN + IS NULL**) hay que saber explicarlo con tus palabras en la defensa; es de las preguntas favoritas.
+Léelo despacio: traigo a todos los clientes, engancho sus pedidos, y me quedo con las filas donde el enganche falló. Este patrón (**LEFT JOIN + IS NULL**) hay que saber explicarlo con tus palabras en la defensa.
 
-Un matiz avanzado que distingue el sobresaliente: en un LEFT JOIN, **no es lo mismo poner una condición en el ON que en el WHERE**. `LEFT JOIN pedidos p ON p.cliente_id = c.id AND p.fecha >= '2026-06-01'` conserva a todos los clientes y solo engancha sus pedidos de junio; la misma condición en el WHERE (`WHERE p.fecha >= '2026-06-01'`) elimina las filas con fecha NULL... y de paso convierte tu LEFT JOIN en un INNER encubierto. Compara. Con la condición en el `ON`:
+Un matiz avanzado: en un LEFT JOIN, **no es lo mismo poner una condición en el ON que en el WHERE**. `LEFT JOIN pedidos p ON p.cliente_id = c.id AND p.fecha >= '2026-06-01'` conserva a todos los clientes y solo engancha sus pedidos de junio; la misma condición en el WHERE (`WHERE p.fecha >= '2026-06-01'`) elimina las filas con fecha NULL... y de paso convierte tu LEFT JOIN en un INNER encubierto. Compara. Con la condición en el `ON`:
 
 ```sql
 SELECT c.nombre, p.id AS pedido, p.fecha
@@ -1802,7 +2025,7 @@ Resultado:
 
 ### INTERSECT y EXCEPT: el resto de la familia
 
-`UNION` es la suma de conjuntos; sus hermanas son `INTERSECT` (filas que están en **ambos** resultados) y `EXCEPT` (filas del primero que **no** están en el segundo). MySQL las incorpora desde la versión **8.0.31** (PostgreSQL las tiene desde siempre):
+`UNION` es la suma de conjuntos; sus hermanas son `INTERSECT` (filas que están en **ambos** resultados) y `EXCEPT` (filas del primero que **no** están en el segundo). MySQL las incorpora desde la versión **8.0.31**:
 
 ```sql
 -- Productos del catálogo que nunca aparecen en una línea de pedido
@@ -1863,7 +2086,7 @@ Lucía tiene dos pedidos y aun así sale una vez: como `UNION`, `INTERSECT` y `E
 
 ## Apartado 10. Optimización de consultas: criterios y medida
 
-Hasta aquí hemos juzgado las consultas por una sola cosa: si devuelven el resultado correcto. Ese es el 90% de la nota — pero el SQL correcto que tarda 30 segundos en responder **rompe la aplicación web** igual que el incorrecto. Este apartado te da el 10% restante: criterios para escribir consultas eficientes y, más importante, la herramienta para **medir** en lugar de opinar.
+Hasta aquí hemos juzgado las consultas por una sola cosa: si devuelven el resultado correcto. Pero el SQL correcto que tarda 30 segundos en responder **rompe la aplicación web** igual que el incorrecto. Este apartado te da lo que falta: criterios para escribir consultas eficientes y, más importante, la herramienta para **medir** en lugar de opinar.
 
 ### Apartado 10.1. Un juego de datos donde el plan importe
 
@@ -1938,7 +2161,7 @@ El plan es una fila con una docena de columnas (aquí se muestran las que import
 
 Hay una cuarta columna, `Extra`, con anotaciones. Te bastan tres: `Using index` (le ha bastado el índice, sin ir a la tabla), `Using filesort` (ha tenido que ordenar el resultado por su cuenta: caro en tablas grandes) y `Backward index scan` (recorre un índice de atrás adelante, y así se ahorra ordenar).
 
-El plan es una fila muy ancha. En Workbench se lee bien en la rejilla; si la prefieres en vertical, el menú **Query** tiene *Execute Current Statement (Vertical Text Output)*. En la consola `mysql` se consigue lo mismo terminando la sentencia en `\G` en vez de en `;`.
+El plan es una fila muy ancha. En Workbench se lee bien en la rejilla; si la prefieres en vertical, el menú **Query** tiene *Execute Current Statement (Vertical Text Output)*.
 
 `rows` es una **estimación** del optimizador, no un recuento: sirve para comparar tamaños (cien mil frente a tres mil), no para cuadrar cifras, y puede variar un poco de un equipo a otro.
 
@@ -2015,8 +2238,6 @@ Ante una consulta lenta, en este orden:
 4. **¿Lo confirma EXPLAIN?** Antes y después de cada cambio: si `type` y `rows` no mejoran, tu "optimización" es superstición. Se mide, no se opina.
 5. **¿La consulta pide trabajo que no usas?** `UNION` donde bastaba `UNION ALL` (ver apartado 9), `DISTINCT` que tapa un JOIN duplicador (ver apartado 8), ordenaciones que nadie lee.
 
-Esto es el nivel de 1.º: criterios y medida. El afinado profesional (índices compuestos, cobertura, estadísticas del optimizador) llegará con las aplicaciones reales de 2.º — pero llegará *sobre* esta checklist, no en su lugar.
-
 ### Ejercicios del apartado
 
 - **E42.** Carga el script del apartado 10.1 (si ya habías creado el índice sobre `fecha`, bórralo antes con `DROP INDEX`). Ejecuta `EXPLAIN SELECT * FROM pedidos_hist WHERE YEAR(fecha) = 2024 AND MONTH(fecha) = 6;` y anota `type`, `key` y `rows`. Explica en una línea qué va a hacer el SGBD.
@@ -2047,7 +2268,7 @@ Lógica de tres valores: `IS NULL` / `IS NOT NULL`. Este no avisa; solo lo cazas
 Has puesto un agregado en el WHERE (`WHERE COUNT(*) > 3`). Los agregados van en HAVING o en una subconsulta (ver apartados 5 y 8).
 
 **6. `HAVING` usado como `WHERE`** (`HAVING precio > 10` sin agrupar).
-Algunos SGBD lo toleran, pero es conceptualmente erróneo y penaliza en la corrección: los filtros de fila van en WHERE.
+MySQL lo tolera solo a veces: si `precio` está en el `SELECT`, la consulta se ejecuta; si no está, responde `ERROR 1054: Unknown column 'precio' in 'having clause'`. En los dos casos es conceptualmente erróneo y penaliza en la corrección: los filtros de fila van en WHERE.
 
 **7. Comillas dobles vs. simples.**
 En SQL estándar las cadenas van con comillas **simples** (`'Zaragoza'`). MySQL es permisivo con las dobles; otros gestores, como PostgreSQL, las reservan para identificadores y te darán `column "Zaragoza" does not exist`.
