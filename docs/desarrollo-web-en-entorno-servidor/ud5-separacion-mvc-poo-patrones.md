@@ -927,6 +927,22 @@ No se encontraron resultados.
 
 Hasta hoy, cada dirección era un fichero: `calendario.php`, `inscribir.php`, `login.php`. El servidor elegía el guion por su nombre, y cada guion empezaba preparándose a sí mismo. Ahora la aplicación tendrá **un solo guion público**, y será él quien decida qué código atiende cada petición. Desde aquí, el servidor sirve `ud5/publico` (el ajuste del entorno de trabajo).
 
+**Antes de empezar: el servidor y los ficheros.** Cambia `phpserver.relativePath` a `ud5/publico` en `.vscode/settings.json` y lanza `PHP Server: Reload server`. Compruébalo como decía el «Entorno de trabajo»: `http://localhost:3000/club.css` tiene que enseñar la hoja de estilos. En este apartado escribes cinco ficheros, y cada uno tiene su sitio:
+
+```
+ud5/
+├── rutas.php
+├── tabla.php
+├── publico/
+│   ├── espia.php      (se borra a mitad del apartado)
+│   └── index.php
+└── src/
+    └── Nucleo/
+        └── Enrutador.php
+```
+
+`rutas.php` y `tabla.php` van fuera de `publico/`: nadie tiene que poder pedirlos por su dirección. `Enrutador.php` va en una carpeta nueva, `src/Nucleo/`, porque su espacio de nombres es `Club\Nucleo`: es la convención del apartado 3.
+
 **Qué hace el servidor con una dirección que no es un fichero.** Empieza por un guion que solo mira, `publico/espia.php`:
 
 ```php
@@ -948,7 +964,9 @@ La ruta:        /espia.php
 $_GET:          {"orden":"fecha"}
 ```
 
-`REQUEST_URI` es la dirección tal como se pidió, con su cadena de consulta. `parse_url()` con `PHP_URL_PATH` se queda con la **ruta**: lo que va antes del signo de interrogación. Ahora viene la pieza que lo hace posible todo. El servidor de PHP, cuando le piden una dirección que **no corresponde a ningún fichero** de su carpeta, no contesta «no encontrado» sin más: antes busca un `index.php`, y si lo hay, se lo entrega a él, con la dirección original intacta en `REQUEST_URI`. Si en `publico/` solo hay un `index.php`, todas las direcciones acaban en él. Eso es un **controlador frontal**: una única entrada por la que pasa toda petición.
+`REQUEST_URI` es la dirección tal como se pidió, con su cadena de consulta. `parse_url()` con `PHP_URL_PATH` se queda con la **ruta**: lo que va antes del signo de interrogación. El resto del guion ya lo conoces. `$_SERVER['REQUEST_METHOD']` es el método de la petición, del apartado 9 de la UD2. La primera línea, `header('Content-Type: text/plain; charset=utf-8')`, le dice al navegador que lo que llega es texto y no HTML (la cabecera del apartado 1 de la UD1): así ves los saltos de línea tal cual. Y `json_encode($_GET)` escribe el array en una sola línea, para poder leerlo.
+
+ Ahora viene la pieza que lo hace posible todo. Al servidor de PHP le piden una dirección que **no corresponde a ningún fichero** de su carpeta. No contesta «no encontrado» sin más. Antes busca un `index.php`. Si lo hay, le entrega la petición a él, con la dirección original intacta en `REQUEST_URI`. Si en `publico/` solo hay un `index.php`, todas las direcciones acaban en él. Eso es un **controlador frontal**: una única entrada por la que pasa toda petición.
 
 **El enrutador: una tabla.** Con todas las peticiones en un mismo guion, hace falta decidir a dónde va cada una. Esa decisión es una tabla de tres columnas: **método**, **patrón de la dirección** y **destino**. La clase que la guarda y la consulta es el enrutador:
 
@@ -1012,6 +1030,56 @@ class Enrutador
 
 Tres cosas de `resolver()`. Un patrón puede llevar **parámetros** entre llaves: `/salidas/{id}` vale para `/salidas/2` y para `/salidas/7`, y lo que ocupa el sitio de `{id}` se devuelve aparte. Para compararlo, el patrón se convierte en una expresión regular en la que cada parámetro es «uno o más caracteres que no sean una barra». Y hay **tres resultados**, no dos: la ruta existe con ese método; la dirección existe pero con otro método; o no existe.
 
+La clase, de arriba abajo. Primero, lo que guarda:
+
+- `private array $rutas = [];` es la tabla: un array al que se le añade una fila por ruta. `$this->rutas[] = […]` añade al final, como en el apartado 5 de la UD2.
+- El comentario de encima, `@var array<int, array{metodo: string, patron: string, destino: mixed}>`, describe esa tabla para quien la lea: una lista de filas, y cada fila con tres claves. PHP no lo comprueba; tu editor sí lo usa.
+- `mixed` es un tipo que quiere decir «cualquier cosa». El destino lo lleva porque hoy es una función, y en el apartado 5 será una pareja de textos.
+- `get()` y `post()` hacen lo mismo: añaden una fila. Solo cambia el método que apuntan.
+
+Después, `resolver()`. Recorre las rutas con un `foreach` y, con cada una, hace esto:
+
+1. **Convierte el patrón en una expresión regular.** `preg_replace(qué busco, por qué lo cambio, dónde)` sustituye cada trozo entre llaves, como `{id}`, por `([^/]+)`. Los corchetes con el acento, `[^/]`, significan «un carácter que no sea una barra»; el `+`, «uno o más»; y los paréntesis mandan **guardar** lo que haya ocupado ese sitio. Delante se pega `#^` y detrás `$#`. Las almohadillas marcan dónde empieza y dónde acaba la expresión. `^` y `$` son el principio y el final del texto: la dirección tiene que coincidir entera, no solo un trozo.
+2. **La compara con la ruta pedida.** `preg_match()` ya salió en el apartado 6 de la UD3. Devuelve `1` si la ruta encaja. Su tercer argumento, `$trozos`, es nuevo: es un array que la función rellena. En la posición 0 deja el texto entero, y en las siguientes, lo que guardó cada paréntesis.
+3. **Si no encaja, pasa a la siguiente ruta.** Eso hace `continue`.
+4. **Si encaja y el método es el mismo, ha terminado.** Devuelve un array con el estado `200`, el destino y los parámetros. `array_slice($trozos, 1)`, que conoces del apartado 6 de la UD4, se queda con todo menos la posición 0: solo lo guardado.
+5. **Si encaja pero el método es otro, lo apunta** en `$permitidos` y sigue buscando. Esa dirección existe, pero no así.
+
+Al salir del bucle sin haber devuelto nada, la última línea decide. Si `$permitidos` está vacío, ninguna ruta tenía esa dirección: `404`. Si tiene algo, la dirección existe con otros métodos: `405`, y se devuelven para poder decir cuáles.
+
+Los pasos 1 y 2, a la vista. `patron.php` repite esas dos líneas fuera del enrutador, con un patrón y cuatro direcciones:
+
+```php
+<?php
+declare(strict_types=1);
+// patron.php — lo que hace resolver() con un patrón, paso a paso. No usa el enrutador: repite sus dos líneas
+$patron    = '/salidas/{id}';
+$expresion = '#^' . preg_replace('#\{[a-z]+\}#', '([^/]+)', $patron) . '$#';
+echo "Patrón:    $patron\n";
+echo "Expresión: $expresion\n";
+foreach (['/salidas/7', '/salidas/doce', '/salidas', '/salidas/7/fotos'] as $ruta) {
+    if (preg_match($expresion, $ruta, $trozos) !== 1) {
+        echo "$ruta: no coincide\n";
+        continue;
+    }
+    echo "$ruta: coincide. Trozos: ", implode(' | ', $trozos), ' → parámetros: ', implode(' | ', array_slice($trozos, 1)), "\n";
+}
+```
+
+```
+$ php patron.php
+Patrón:    /salidas/{id}
+Expresión: #^/salidas/([^/]+)$#
+/salidas/7: coincide. Trozos: /salidas/7 | 7 → parámetros: 7
+/salidas/doce: coincide. Trozos: /salidas/doce | doce → parámetros: doce
+/salidas: no coincide
+/salidas/7/fotos: no coincide
+```
+
+Cuatro direcciones, cuatro lecciones. `/salidas/7` encaja, y el paréntesis ha guardado el `7`. `/salidas/doce` también encaja: «doce» son caracteres que no son una barra, y al enrutador le basta. `/salidas` no encaja, porque le falta la segunda parte. Y `/salidas/7/fotos` tampoco: después del `7` hay otra barra, y `[^/]+` no la deja pasar.
+
+Queda `tabla()`, que devuelve la tabla como líneas de texto. `sprintf()` monta un texto a partir de un molde. En el molde `'%-5s %-22s %s'`, cada `%s` es un hueco para un texto; `%-5s` es un hueco de cinco caracteres, relleno con espacios por la derecha. Así las columnas salen alineadas. `is_array()` pregunta si el destino es un array; hoy no lo es nunca, y por eso la tercera columna dirá «función».
+
 La tabla del club vive en su propio fichero. De momento cada destino es una función anónima que devuelve texto; `use ($salidas)` le deja usar esa variable de fuera:
 
 ```php
@@ -1045,6 +1113,13 @@ $enrutador->get('/salidas/{id}', function (string $id) use ($salidas): string {
 return $enrutador;
 ```
 
+Léelo por sus cuatro partes.
+
+- **Las dos primeras líneas de código** crean el almacén del apartado 3 y un enrutador vacío.
+- **Cada `$enrutador->get(…)`** añade una fila a la tabla. El segundo argumento es una función anónima, como la de `arranque.php`. No se ejecuta ahora: se guarda, y se ejecutará si alguien pide esa dirección. Una función normal no ve las variables de fuera (apartado 6 de la UD2). Por eso las dos que necesitan el almacén lo piden con `use ($salidas)`.
+- **La ruta `/salidas/{id}`** recibe en `$id` lo que el enrutador guardó. Es un texto, y lo comprueba en dos pasos. `filter_var($id, FILTER_VALIDATE_INT)`, del apartado 10 de la UD2, devuelve el número si el texto lo es, y `false` si no. La línea siguiente dice: si salió `false`, no hay salida (`null`); si no, pídesela al almacén, que también puede contestar `null`. La tercera elige el texto según haya salida o no.
+- **La última línea, `return $enrutador;`,** hace que este fichero **devuelva** el enrutador, igual que `datos/salidas.php` devuelve su array. Quien lo cargue con `require` lo recibe: es lo que hace la entrada única, justo debajo.
+
 Y la entrada única:
 
 ```php
@@ -1073,7 +1148,17 @@ if ($encontrada['estado'] === 405) {
 echo $encontrada['destino'](...$encontrada['parametros']);
 ```
 
-La última línea llama al destino pasándole los parámetros de la ruta: los tres puntos, aquí, reparten un array en argumentos. Borra `espia.php`, que ya no hace falta, y pide:
+La última línea llama al destino pasándole los parámetros de la ruta: los tres puntos, aquí, reparten un array en argumentos. Paso a paso:
+
+1. `require` de `arranque.php`: desde aquí, las clases se cargan solas.
+2. `$enrutador = require …/rutas.php;` recibe el enrutador que ese fichero devuelve, ya con sus tres rutas.
+3. `$ruta` es la dirección sin su cadena de consulta. El `(string)` de delante está porque `parse_url()` puede no devolver un texto si la dirección está mal formada.
+4. `resolver()` contesta con el array que has leído arriba, y se guarda en `$encontrada`.
+5. Si el estado es `404`, tres líneas: `http_response_code(404)` pone el código de estado, como en el apartado 7 de la UD3; `echo` escribe el cuerpo; y `exit` corta el guion ahí, para que no siga hacia abajo.
+6. Si es `405`, lo mismo, más la cabecera `Allow`. `implode(', ', …)` une con comas los métodos que apuntó `resolver()`.
+7. Si se llega a la última línea, es un `200`. `$encontrada['destino']` es la función que guardaste en la tabla. Unos paréntesis detrás de algo que contiene una función **la llaman**. Los tres puntos son los del apartado 3, al revés: allí recogían argumentos en un array, y aquí reparten un array en argumentos. Con `/salidas/2`, esa línea equivale a llamar a la función con `'2'`.
+
+ Borra `espia.php`, que ya no hace falta, y pide:
 
 ```
 http://localhost:3000/
@@ -1117,7 +1202,7 @@ Allow: GET
 405 — Esa dirección existe, pero no admite este método.
 ```
 
-La cabecera `Allow` dice qué métodos sí admite esa dirección. Un `404` ahí sería mentir: la dirección existe.
+La orden, por piezas. `-s` quita la barra de progreso y `-i` enseña las cabeceras de la respuesta, como en el apartado 10 de la UD3. `-X POST` es nueva: elige el método de la petición. Sin ella, `curl` pide con `GET`. La cabecera `Allow` dice qué métodos sí admite esa dirección. Un `404` ahí sería mentir: la dirección existe.
 
 **Lo que sigue sin tener dirección.** Todo lo que está fuera de `publico/`, como en la UD4, y lo que está dentro y es un fichero de verdad se sirve tal cual:
 
@@ -1162,6 +1247,13 @@ POST /salidas → 405
 
 Es la primera vez que puedes ver **todas** las direcciones de tu aplicación en un solo sitio. En la UD4, para saberlo había que listar una carpeta.
 
+Del guion, una cosa nueva: `as [$metodo, $ruta]`. Cada elemento de esa lista es una pareja, y los corchetes del `foreach` la reparten en dos variables. De la salida:
+
+- Las tres primeras líneas son la tabla. La tercera columna dice «función» porque los destinos, de momento, lo son.
+- `GET /salidas/7 → 200 ["7"]`: la ruta existe, y entre corchetes están sus parámetros. Aquí sí se usa `json_encode()`, para ver que es un array con un texto.
+- `GET /salidas/7/fotos → 404`: es el cuarto caso de `patron.php`. Ninguna ruta tiene dos barras después de `/salidas`.
+- `POST /salidas → 405`: la dirección está en la tabla, pero solo con `GET`.
+
 **Errores típicos.** Dos, y los dos vienen de olvidar que la dirección ya no es un fichero.
 
 - **Un `404` para lo que es un `405`**, o un `200` con el texto «no existe». El código de estado es parte de la respuesta: es lo que leen los programas, los buscadores y la pestaña Red.
@@ -1182,6 +1274,27 @@ Es la primera vez que puedes ver **todas** las direcciones de tu aplicación en 
 Las funciones anónimas de `rutas.php` han servido para probar el enrutador, pero no van a aguantar: con veinte rutas, ese fichero sería otra vez un guion que lo hace todo. El destino de una ruta será un **método de una clase**, y esa clase es un controlador.
 
 **Qué es un controlador.** Es la pieza que atiende una petición. Su trabajo tiene siempre los mismos tres pasos: **lee** lo que pide la petición, **pide** al modelo lo que haga falta y **elige** la respuesta, que es una vista con sus datos o una redirección. Y tiene dos prohibiciones: no escribe HTML y no contiene reglas del negocio. Cada método público es una **acción**, y atiende una ruta. Se agrupan por lo que manejan: todo lo de las salidas, en `SalidasControlador`.
+
+En este apartado escribes ocho ficheros nuevos y cambias tres: `rutas.php`, `publico/index.php` y tu `Salida.php`, a la que añades dos métodos. Los nuevos van aquí:
+
+```
+ud5/
+├── src/
+│   ├── Controladores/
+│   │   ├── PortadaControlador.php
+│   │   └── SalidasControlador.php
+│   └── Nucleo/
+│       ├── Controlador.php
+│       └── NoEncontrado.php
+└── vistas/
+    ├── calendario.php
+    ├── ficha.php
+    ├── layout.php
+    └── parciales/
+        └── tarjeta.php
+```
+
+`vistas/error.php` y `parciales/desplegable.php` no están en el dibujo porque ya los tenías: venían en la partida.
 
 **La clase base.** Todos los controladores contestan de las mismas dos maneras, así que eso se escribe una vez, en una clase de la que heredan:
 
@@ -1211,7 +1324,13 @@ abstract class Controlador
 
 `abstract` quiere decir que de esa clase no se crean objetos: solo existe para que otras hereden de ella. Sus dos métodos son `protected`: los usan las clases hijas y nadie más. `vista()` no es nueva. Es `render_pagina()` de la UD4 con otro nombre: captura la vista y la mete en el layout, con las mismas funciones de `plantillas.php`, que traes de la partida. Lo que cambia es que **devuelve** la página como texto en vez de enviarla: quien la envía es la entrada única.
 
-**Las vistas son tus plantillas.** La carpeta que en la UD4 se llamaba `plantillas/` aquí se llama `vistas/`. No tienes que cambiar ningún nombre: la partida ya la trae así. Su contenido es el de la UD4 con dos diferencias. Reciben **objetos** en lugar de arrays. Y sus direcciones empiezan por `/`. El layout, por ahora con un menú de una entrada (las demás vuelven en el apartado 10):
+Tres detalles de esa clase.
+
+- **Los dos `capturar()` de `vista()`, de dentro afuera.** `capturar()` es la función del apartado 4 de la UD4: pinta una plantilla y, en vez de enviarla, devuelve su HTML como texto. El de dentro pinta la vista con sus datos. El de fuera pinta el layout, y le pasa ese HTML en el dato `contenido`, junto al título.
+- **`capturar` no lleva barra delante**, aunque estás dentro de un espacio de nombres. Con las funciones, PHP busca primero en el espacio de nombres y, si no la encuentra, en el global. Con las clases no hace ese segundo intento: por eso `\RuntimeException` sí la lleva.
+- **`header('Location: ' . $ruta, true, 302)`** es la redirección del apartado 4 de la UD3, con dos argumentos más. El `true` dice que esta cabecera sustituye a otra igual que pudiera haber. El `302` es el código de estado, escrito a la vista. Allí PHP lo ponía solo.
+
+**Las vistas son tus plantillas.** La carpeta que en la UD4 se llamaba `plantillas/` aquí se llama `vistas/`. No tienes que cambiar ningún nombre: la partida ya la trae así. Su contenido es el de la UD4 con dos diferencias. Reciben **objetos** en lugar de arrays. Y sus direcciones empiezan por `/`. En la práctica, donde la UD4 escribía `$salida['nombre']`, con corchetes, aquí se escribe `$salida->nombre`, con la flecha. Y donde hacía una cuenta, aquí llama a un método. El layout, por ahora con un menú de una entrada (las demás vuelven en el apartado 10):
 
 ```php
 <?php declare(strict_types=1); // vistas/layout.php — recibe: $titulo, $contenido (HTML ya pintado) ?>
@@ -1286,6 +1405,8 @@ Compárala con la de la UD4. La resta ha desaparecido. La tarjeta **pregunta** a
 </dl>
 <p><a href="<?= e(url('/salidas')) ?>">Volver al calendario</a></p>
 ```
+
+Las dos se leen como las plantillas de la UD4. En el calendario, cada `render('parciales/desplegable', […])` pinta el parcial de la partida con cuatro datos: el nombre del campo, las opciones, la elegida y, si se quiere, el texto de una primera opción sin valor. El `foreach` pinta una tarjeta por salida, pasándole el objeto entero. La línea del resumen elige entre «1 salida» y «N salidas» con `count()`. En la ficha, la última fila hace lo mismo que la tarjeta, con otra frase: pregunta a `estaCompleta()` y, según conteste, escribe el aviso o las plazas libres.
 
 La ficha llama a `$salida->plazas()`. En tu clase `Salida` del E6 las plazas son privadas, así que nadie de fuera puede leerlas. Hace falta un método público que las devuelva. Añade estos dos a `Salida`; el segundo lo usarás en el apartado 10:
 
@@ -1388,6 +1509,22 @@ class SalidasControlador extends Controlador
 }
 ```
 
+Empieza por arriba.
+
+- **Los cuatro `use`** son las clases que este fichero nombra y que están en otro espacio de nombres.
+- **`private const ORDENES`** es una constante de la clase, como `DIFICULTADES` en `Salida`. Guarda los dos órdenes que admite el calendario, cada uno con su texto. Dentro de la clase se nombra `self::ORDENES`.
+- **El constructor** usa la forma corta: recibe el almacén y lo guarda en `$this->salidas`. Fíjate en su tipo.
+
+`indice()` hace los tres pasos de un controlador, y por ahora uno más.
+
+1. **Lee la petición.** `texto($_GET, 'q')` es la función del apartado 6 de la UD4, que viene en `plantillas.php`: devuelve ese parámetro como texto recortado, o `''` si no viene.
+2. **La pasa por dos listas cerradas.** `array_key_exists()`, del apartado 10 de la UD2, pregunta si un valor es una clave de la lista. Una dificultad que no está en `Salida::DIFICULTADES` se cambia por `''`, que no filtra. Un orden que no está en `self::ORDENES` se cambia por `'fecha'`.
+3. **Elige las salidas.** El `foreach` las recorre, y cada una tiene que pasar dos preguntas. `$pasaDificultad` es fácil: o no se filtra, o la dificultad coincide. `$pasaTexto` busca el texto dentro del nombre con `preg_match()`. La expresión se monta en tres trozos: `'/'`, que la abre; `preg_quote($texto, '/')`, que es lo que escribió el visitante con sus caracteres especiales desactivados, para que un punto sea un punto; y `'/iu'`, que la cierra y añade dos letras. La `i` quita la distinción entre mayúsculas y minúsculas. La `u` hace que eso valga también para la `ñ` y las vocales con tilde. En la UD4 esta búsqueda la hacía `mb_stripos()`, que es de una extensión.
+4. **Las ordena, si se pidió por plazas libres.** `usort()` es la del apartado 6 de la UD4. Allí recibía el nombre de una función; aquí recibe la función misma, escrita con `fn`, la forma corta de una función anónima. Compara dos salidas con `<=>`. Como pone `$b` delante de `$a`, salen de más plazas libres a menos.
+5. **Elige la respuesta.** `$this->vista(…)` es el método de la clase base: la vista `calendario`, sus cuatro datos y el título de la página.
+
+El paso 3 y el 4 no son trabajo de un controlador. Están aquí a propósito, y el apartado 6 se los lleva.
+
 `ver()` recibe el `{id}` de la ruta como texto y lo comprueba, que es lo que el apartado 4 dejó pendiente. Si la salida no existe, no pinta nada ni decide el código de estado: lanza `NoEncontrado`, una excepción propia que vive en `src/Nucleo/` (una clase vacía que hereda de `\RuntimeException`, como `SalidaCompleta` heredaba de la suya). La recogerá la entrada única.
 
 Entera, en `src/Nucleo/NoEncontrado.php`:
@@ -1469,6 +1606,47 @@ try {
 
 Léela por sus tres pasos. En el primero se crean las piezas. Para cada controlador hay una función anónima que sabe fabricarlo con lo que necesita; `fn() => …` es la forma corta de escribir una función que solo devuelve un valor, y usa las variables de fuera sin `use`. Nadie más en la aplicación hace `new SalidasEnFichero`. En el tercero, el `try` envuelve la llamada a la acción: cualquier `NoEncontrado`, la lance quien la lance, acaba en el mismo `catch`, con el mismo código de estado y la misma página. Un solo sitio decide cómo es un 404.
 
+Las tres líneas que llaman a la acción son las más densas del fichero. Sirven para cualquier ruta, y por eso no nombran ninguna:
+
+- `[$clase, $accion] = $encontrada['destino'];` reparte la pareja de la tabla en dos variables, como el `foreach` de `tabla.php`. Con `/salidas/2`, `$clase` vale `Club\Controladores\SalidasControlador` y `$accion` vale `ver`.
+- `$fabricas[$clase]` es la función que sabe fabricar ese controlador. Los paréntesis de detrás la llaman, y lo que devuelve, el objeto, se guarda en `$controlador`.
+- `$controlador->$accion(…)` llama a un método cuyo nombre está en una variable. Si `$accion` vale `ver`, es lo mismo que escribir `$controlador->ver(…)`.
+
+Las mismas tres líneas, por el terminal, con una clase de juguete:
+
+```php
+<?php
+declare(strict_types=1);
+// despacho.php — las tres líneas con las que la entrada única llama a una acción, con una clase de juguete
+class SaludoControlador
+{
+    public function hola(string $nombre): string
+    {
+        return "Hola, $nombre.\n";
+    }
+}
+
+$fabricas   = [SaludoControlador::class => fn() => new SaludoControlador()];
+$encontrada = ['destino' => [SaludoControlador::class, 'hola'], 'parametros' => ['Lucía']];
+
+[$clase, $accion] = $encontrada['destino'];
+echo "Clase: $clase · acción: $accion\n";
+$controlador = $fabricas[$clase]();
+echo 'Objeto creado: ', get_class($controlador), "\n";
+echo $controlador->$accion(...$encontrada['parametros']);
+```
+
+```
+$ php despacho.php
+Clase: SaludoControlador · acción: hola
+Objeto creado: SaludoControlador
+Hola, Lucía.
+```
+
+Nadie ha escrito `new SaludoControlador()` ni `->hola('Lucía')` en esas tres líneas. Lo han dicho los datos.
+
+Y una pregunta que te harás al leer el `try`: por qué el `405` se contesta ahí mismo, con `exit`, y el `404` se lanza como excepción. Porque un `405` solo puede salir de la tabla. Un `404` puede salir de dos sitios, la tabla y una acción que no encuentra su salida, y los dos tienen que acabar en la misma página. Lanzar `NoEncontrado` desde los dos y recogerla en un solo `catch` es la manera de no escribir esa página dos veces.
+
 **Ejemplo trabajado: tres peticiones.** La portada redirige, y la dirección de destino empieza por `/`:
 
 ```
@@ -1490,7 +1668,7 @@ El calendario:
 | `/salidas?dificultad=marte` | `class="tarjeta"` | 12 |
 | `/salidas` | `<!doctype` | 1 |
 
-Una dificultad que no está en la lista se trata como en la UD4: no filtra. Y la ficha de la tercera salida del fichero, que es la número 2:
+Una dificultad que no está en la lista se trata como en la UD4: no filtra. Las otras tres filas: sin filtros salen las doce salidas del fichero. Con `dificultad=alta` salen cuatro: Cañón de Añisclo, Ibones de Anayet, Moncayo por Agramonte y Peña Foratata. Y `<!doctype` aparece una sola vez porque el layout se pinta una sola vez, alrededor de la vista. Y la ficha de la tercera salida del fichero, que es la número 2:
 
 ![Captura de Chrome: la ficha de la salida «Cañón de Añisclo», con su fecha, su dificultad, sus 15 plazas y sus 6 libres, y un enlace para volver al calendario](figuras/ud5-cap-04-ficha.png)
 
