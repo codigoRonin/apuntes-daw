@@ -1799,7 +1799,14 @@ class Calendario
 }
 ```
 
-`buscar()` recibe tres textos y devuelve salidas. No sabe de dónde vienen esos textos ni a dónde van las salidas. La búsqueda sin distinguir mayúsculas se hace con una expresión regular: la `i` final quita la distinción y la `u` hace que valga también para la `ñ` y las vocales con tilde; `preg_quote()` desactiva los caracteres del texto que tendrían significado en la expresión. Así no depende de ninguna extensión opcional de PHP.
+`buscar()` recibe tres textos y devuelve salidas. No sabe de dónde vienen esos textos ni a dónde van las salidas.
+
+Es el código que leíste en `indice()`, con cuatro diferencias:
+
+- **Los tres parámetros tienen valor por defecto.** `buscar()`, sin nada entre los paréntesis, devuelve todas las salidas, por fecha.
+- **La expresión de la búsqueda se monta una sola vez**, antes del bucle, y se guarda en `$patron`. Sus tres trozos, `preg_quote()`, la `i` y la `u`, son los que leíste en el apartado 5.
+- **`ORDENES` es ahora `public`** y vive aquí. Qué órdenes existen es cosa del calendario, no de la web.
+- **Ordena siempre.** Si no se pide por plazas libres, ordena por fecha, de la primera a la última. Compara las fechas como textos, y funciona: escritas como `AAAA-MM-DD`, el orden de las letras es el del calendario, como en el apartado 6 de la UD4.
 
 El controlador, sin esas líneas:
 
@@ -1854,6 +1861,8 @@ class SalidasControlador extends Controlador
 }
 ```
 
+Tres cambios respecto al del apartado 5. El constructor recibe dos piezas: el calendario, para el listado, y el almacén, que sigue haciendo falta en `ver()`. `indice()` se ha quedado en sus tres pasos: lee, pide y elige. Y la lista de órdenes ya no es suya: la pregunta con `Calendario::ORDENES`. `ver()` no ha cambiado.
+
 Y en la entrada única, `publico/index.php`, cambian dos líneas. Arriba, con los demás `use`, se importa la clase nueva: `use Club\Modelo\Calendario;`. Si te la dejas, sale el `Class "Calendario" not found` del apartado 3. Y la fábrica le entrega el servicio al controlador: `fn() => new SalidasControlador(new Calendario($salidas), $salidas)`. Fuera del modelo y del controlador, no cambia nada más.
 
 **El segundo servicio: apuntarse.** Es el `inscribir.php` de la UD4, con sus tres casos, convertido en una operación que no sabe nada de formularios:
@@ -1896,6 +1905,14 @@ class Inscripciones
     }
 }
 ```
+
+Léelo de arriba abajo.
+
+- `private array $apuntados = [];` apunta quién va a cada salida. La clave es el identificador de la salida; el valor, una lista de nombres.
+- Primero busca la salida. Si el almacén contesta `null`, lanza `SalidaNoEncontrada`.
+- Después mira si esa persona ya está. `$this->apuntados[$id] ?? []` es la lista de esa salida, o una lista vacía si aún no se ha apuntado nadie. `in_array()`, del apartado 5 de la UD2, pregunta si el nombre está en ella. El `true` del final exige que coincida también el tipo.
+- Después llama a `$salida->inscribir()`, el método del apartado 2. El servicio no mira las plazas: eso lo sabe la salida. Si está completa, la excepción la lanza ella, y las dos líneas de debajo ya no se ejecutan.
+- Si todo ha ido bien, apunta el nombre, con `[] =`, que añade al final de la lista, y devuelve la salida, que ya tiene un inscrito más.
 
 Cada caso que no puede seguir es una excepción con nombre. `YaInscrito` y `SalidaNoEncontrada` son como `SalidaCompleta`: una clase vacía en `src/Modelo/` que hereda de `\DomainException`. El comentario de encima del método las enumera con `@throws`: es documentación que lee tu editor, y vuelve en el apartado 12. De momento el servicio recuerda quién se ha apuntado en una propiedad suya, que dura lo que dura la petición. Guardarlo en la sesión es trabajo del apartado 10, y no cambiará ni una regla.
 
@@ -1967,7 +1984,15 @@ carla en 1: Club\Modelo\SalidaCompleta — La salida «Salida de prueba» está 
 carla en 7: Club\Modelo\SalidaNoEncontrada — No hay ninguna salida con el número 7.
 ```
 
-Un `catch` puede recoger varias clases separadas por una barra vertical. Piensa en lo que habría costado esa misma comprobación en la UD4: iniciar sesión con tres socios, tres tarros de cookies, cinco envíos con su token y leer cinco mensajes en la página.
+Cinco intentos, cinco líneas. La salida de prueba tiene 3 plazas y 1 ocupada: caben 3 − 1 = 2.
+
+1. Aitana entra. Queda 1.
+2. Aitana otra vez: `YaInscrito`. No ha gastado plaza.
+3. Bruno entra. Quedan 0.
+4. Carla: `SalidaCompleta`. Esta excepción no la lanza el servicio. Sale de dentro de `Salida`, y atraviesa el servicio hasta el `catch` del guion.
+5. Carla en la salida 7, que no está en el almacén: `SalidaNoEncontrada`.
+
+En el guion, `as [$id, $socio]` reparte cada pareja en dos variables, como en `tabla.php`. `get_class($e)` escribe el nombre completo de la clase, con su espacio de nombres. Un `catch` puede recoger varias clases separadas por una barra vertical. Piensa en lo que habría costado esa misma comprobación en la UD4: iniciar sesión con tres socios, tres tarros de cookies, cinco envíos con su token y leer cinco mensajes en la página.
 
 La aplicación, por fuera, responde igual, y la búsqueda encuentra «Ibón» escrito de cualquier manera:
 
@@ -1996,6 +2021,8 @@ src/Modelo/Salida.php
   43: return $this->plazas - $this->inscritos;
   48: return $this->libres() <= 0;
 ```
+
+La expresión tiene tres partes separadas por `|`: una resta de plazas, una comparación de inscritos y un `<= 0`. Y busca en las tres carpetas donde hay código de la aplicación.
 
 En un fichero, y en dos líneas seguidas de la misma clase. La tarjeta pregunta a `estaCompleta()`, el orden pregunta a `libres()` y la inscripción llama a `inscribir()`, que pregunta a `estaCompleta()`. La reserva de tres plazas de los monitores es ahora un cambio en una línea, la 43, y la obedecen los tres. El controlador ha pasado de 60 líneas a 48, y las que ha perdido eran las que no le correspondían.
 
@@ -2092,6 +2119,14 @@ class Desplegable implements Control
 }
 ```
 
+Ábrelo al lado del parcial de la partida, `vistas/parciales/desplegable.php`. Hace lo mismo, línea por línea. La diferencia es que el parcial imprime, y el control va **juntando texto** y lo devuelve.
+
+- El constructor guarda seis datos con la forma corta. Los tres últimos tienen valor por defecto. `?string $primera = null` es «un texto, o nada».
+- `$html .= …` añade un trozo al final de lo que ya había. Es el `.=` de `rutas.php`.
+- Cada trozo mezcla dos clases de comillas. Entre comillas simples va el HTML que lleva comillas dobles dentro, como `'<select id="'`. Entre comillas dobles van los finales de línea, porque solo ahí `\n` es un salto. Y dentro de unas comillas dobles, `\"` es una comilla doble escrita.
+- Todo lo que viene de fuera pasa por `e()`: el nombre, la etiqueta, cada valor y cada texto.
+- `(string) $valor === $this->elegida` decide qué opción lleva `selected`. El `(string)` hace falta por lo que enseñó `claves.php` en el apartado 6 de la UD4: PHP guarda como números las claves que parecen números, y con `===` un número y un texto nunca son iguales.
+
 Y el paginador, que conserva los filtros en sus enlaces como hacía el parcial:
 
 ```php
@@ -2125,6 +2160,8 @@ class Paginador implements Control
     }
 }
 ```
+
+Tres cosas del paginador. Si solo hay una página, devuelve un texto vacío: no pinta nada. «Anterior» y «Siguiente» solo se añaden si hay página a ese lado. Y `$filtros + ['pagina' => …]` une dos arrays con el signo más: el resultado tiene los filtros y, además, la página. `url()` lo convierte en la cadena de consulta.
 
 `fn(string $valor): bool => $valor !== ''` es la función que `array_filter()` aplica a cada filtro para decidir si se queda. `Campo` es igual de corto: recibe el nombre, la etiqueta, el tipo, el valor, una lista de atributos y, si lo hay, el mensaje de error, y pinta la etiqueta, el `<input>` y el error debajo. Está impreso en el apartado 8, donde se usa a fondo.
 
@@ -2164,7 +2201,15 @@ $ php controles.php
 </nav>
 ```
 
-Todo ha salido escapado, cada cosa a su manera: el `&` y el `<` de las opciones, como entidades; el texto de la búsqueda, codificado para una dirección por `url()`; y el `&` que separa los parámetros del enlace, como `&amp;`, porque va dentro de un atributo. **El control escapa; quien lo usa, no.**
+Todo ha salido escapado, cada cosa a su manera:
+
+- El `&` y el `<` de las opciones, como entidades: `&amp;` y `&lt;`.
+- El texto de la búsqueda, codificado para una dirección por `url()`: `ib%C3%B3n+%26+c%C3%ADa`.
+- El `&` que separa los parámetros del enlace, como `&amp;`, porque va dentro de un atributo.
+
+Dos cosas más de esa salida. «Guara» lleva `selected` porque `'guara'` es el cuarto argumento del desplegable, la opción elegida. Y el paginador está en la página 2 de 3: tiene página a los dos lados, y pinta los dos enlaces.
+
+**El control escapa; quien lo usa, no.**
 
 **El formulario, otro control.** Un formulario es un control que contiene controles:
 
@@ -2223,7 +2268,7 @@ class Formulario implements Control
 }
 ```
 
-Su constructor recibe la lista de controles; `pintar()` los recorre y les pide a cada uno su HTML, sin saber de qué clase son: le basta con que cumplan `Control`. El método `desdeDefinicion()` es del apartado siguiente. La palabra `static` quiere decir que se llama sobre la clase, `Formulario::desdeDefinicion(…)`, sin tener todavía ningún objeto: es otra forma de construir uno.
+Su constructor recibe la lista de controles; `pintar()` los recorre y les pide a cada uno su HTML, sin saber de qué clase son: le basta con que cumplan `Control`. El método `desdeDefinicion()` es del apartado siguiente. La palabra `static` quiere decir que se llama sobre la clase, `Formulario::desdeDefinicion(…)`, sin tener todavía ningún objeto: es otra forma de construir uno. Dentro de una clase, `self` es la propia clase. `new self(…)` es aquí `new Formulario(…)`, y el `: self` del final de la firma dice que el método devuelve un `Formulario`.
 
 **Quién crea los controles.** El controlador, que es quien sabe qué se ha pedido. La acción del calendario, con sus páginas de vuelta:
 
@@ -2257,6 +2302,50 @@ Su constructor recibe la lista de controles; `pintar()` los recorre y les pide a
 
 ```
 
+Lo nuevo son cuatro líneas, y las cuatro son la paginación del apartado 6 de la UD4, más apretada.
+
+- `$todas` son las salidas que pasan los filtros. De ahí sale el total.
+- `$paginas`: 12 salidas de 5 en 5 son 12 / 5 = 2,4, y `ceil()` redondea hacia arriba: 3. `max(1, …)` hace que una lista vacía tenga una página, y no cero.
+- `$pagina` se lee de dentro afuera. `filter_var()` devuelve el número, o `false` si lo que llega no lo es. `(int)` convierte ese `false` en 0. `max(1, …)` sube a 1 todo lo que sea menor. `min($paginas, …)` baja a la última todo lo que se pase.
+- `array_slice()` corta la página. Empieza en `($pagina - 1) * $porPagina` y coge `$porPagina` salidas. Para la página 2, (2 − 1) × 5 = 5: la posición 5, que es la sexta salida.
+
+Las dos líneas del medio, probadas con lo que alguien puede escribir en la dirección:
+
+```php
+<?php
+declare(strict_types=1);
+// paginas.php — las dos líneas que cuentan las páginas y eligen una, probadas con lo que puede llegar en la dirección
+$porPagina = 5;
+foreach ([12, 0] as $total) {
+    $paginas = max(1, (int) ceil($total / $porPagina));
+    echo "$total salidas: $paginas páginas\n";
+    foreach (['', '2', '99', 'abc', '-4'] as $pedida) {
+        $pagina = min($paginas, max(1, (int) filter_var($pedida, FILTER_VALIDATE_INT)));
+        echo '  pagina=', str_pad($pedida, 3), ' → página ', $pagina, ', desde la posición ', ($pagina - 1) * $porPagina, "\n";
+    }
+}
+```
+
+```
+$ php paginas.php
+12 salidas: 3 páginas
+  pagina=    → página 1, desde la posición 0
+  pagina=2   → página 2, desde la posición 5
+  pagina=99  → página 3, desde la posición 10
+  pagina=abc → página 1, desde la posición 0
+  pagina=-4  → página 1, desde la posición 0
+0 salidas: 1 páginas
+  pagina=    → página 1, desde la posición 0
+  pagina=2   → página 1, desde la posición 0
+  pagina=99  → página 1, desde la posición 0
+  pagina=abc → página 1, desde la posición 0
+  pagina=-4  → página 1, desde la posición 0
+```
+
+Con doce salidas, lo que no es un número y lo que es menor que 1 acaban en la página 1, y `99`, en la última, que es la 3. Con una lista vacía hay una sola página, pidan lo que pidan. `str_pad()` solo está para alinear la salida: rellena un texto con espacios hasta un ancho.
+
+Después, el controlador crea dos controles y se los pasa a la vista con nombre. `buscador` es un `Formulario` con tres controles dentro: un campo y dos desplegables. `paginador` recibe los filtros, la página y el total de páginas.
+
 El tamaño de la página ya no es una constante: sale de la configuración, que es el apartado 9. Y la vista se queda en nada:
 
 ```php
@@ -2288,6 +2377,8 @@ view-source:http://localhost:3000/salidas?orden=libres&pagina=2
     <span>Página 2 de 3</span>
     <a href="/salidas?orden=libres&amp;pagina=3">Siguiente</a>
 ```
+
+Es la página 2 del orden por plazas libres. En la página 1 están las cinco salidas con más sitio. Aquí, las cinco siguientes: tres con 6 plazas libres, una con 3 y la primera de las completas. Los dos enlaces conservan `orden=libres` y cambian solo la página. Los filtros vacíos, `q` y `dificultad`, no viajan: los quitó `array_filter()`.
 
 **La segunda impresión sin `e()`.** En la UD4 había una sola impresión sin escapar, la del hueco del layout. Ahora hay otra clase de ellas, y hay que saber por qué son correctas: `<?= $buscador->pintar() ?>` imprime HTML que **ya ha escapado el control**. Escaparlo otra vez enseñaría las etiquetas en pantalla. La norma queda así: en una vista, todo lo que se imprime lleva `e()`, salvo el hueco del layout y lo que devuelve `pintar()`. Se vigila con una búsqueda de las impresiones que no empiezan por `e(`:
 
@@ -2343,7 +2434,7 @@ Quedan dos ficheros, y ninguno es un descuido. `parciales/desplegable.php` es el
 
 ## Apartado 8. Formularios generados de forma dinámica
 
-Hasta aquí los controles los ha creado el controlador uno a uno. Un formulario **generado de forma dinámica** es el que no está escrito en ningún sitio: se construye en cada petición a partir de datos, y cambia cuando cambian esos datos. Verás los dos casos que importan: el que sale de una **definición de campos** y el que sale de **lo que ha pasado** en la aplicación.
+Hasta aquí los controles los ha creado el controlador uno a uno. Un formulario **generado de forma dinámica** es el que no está escrito en ningún sitio: se construye en cada petición a partir de datos, y cambia cuando cambian esos datos. Verás los dos casos que importan: el que sale de una **definición de campos** y el que sale de **lo que ha pasado** en la aplicación. A eso segundo se le llama responder a los **eventos**. Un evento es algo que ocurre en la aplicación y cambia lo que se puede hacer después: que una socia se inscriba, o que una salida se llene.
 
 **Antes de empezar: qué puedes probar ya y qué no.** `ReglasSalida`, `Campo` y `formulario.php` funcionan desde ahora, por el terminal. Las acciones `nueva()`, `publicar()` y `ver()` no: usan la sesión (`$this->sesion`, `exigirToken()`) y el servicio de inscripciones con su `opcionPara()`, y para ver sus páginas hay que entrar como monitora o como socia. Todo eso llega en el apartado 10. Léelas aquí, para entender de dónde sale cada formulario; las escribirás y las verás en el navegador en el E28. Las capturas 8 y 9 y los bloques «Formulario enviado…» son de la aplicación terminada. Del E22 y el E23 puedes hacerlo todo ya. Del E24, la parte que se ve en el navegador queda para entonces.
 
@@ -2404,7 +2495,44 @@ class ReglasSalida
 }
 ```
 
-`validar()` recorre los campos y aplica a cada uno la comprobación de su tipo. La longitud del nombre se cuenta con una expresión regular que encuentra «cualquier carácter»: así la `ñ` cuenta uno, sin extensiones. Y `Formulario::desdeDefinicion()`, que ya has leído, recorre **la misma lista** y crea un control por campo: un `Desplegable` para el tipo `lista` y un `Campo` para los demás, con sus límites como atributos. El control que faltaba por imprimir:
+**La definición.** `CAMPOS` es una constante de la clase, con una fila por campo. La clave de cada fila es el nombre del campo. La fila dice su etiqueta, su tipo y sus límites: `min` y `max`, o la lista de `opciones`.
+
+**`validar()`** recorre esa lista, `self::CAMPOS`, y aplica a cada campo la comprobación de su tipo. Es `static`: se llama sobre la clase, `ReglasSalida::validar(…)`, sin crear ningún objeto, porque no necesita guardar nada. Rama a rama:
+
+- **`text`.** `preg_match_all()` cuenta cuántas veces encaja una expresión. La expresión es un punto, que significa «cualquier carácter». Con la `u`, la `ñ` cuenta uno, y no dos, como contaba `strlen()` en el apartado 2 de la UD2. La `s` hace que el punto valga también para un salto de línea. El número que sale tiene que estar entre el mínimo y el máximo.
+- **`date`.** Dos comprobaciones, las mismas de `fecha_valida()` en el apartado 7 de la UD4. Primero, la forma: cuatro cifras, guion, dos, guion, dos. Los paréntesis guardan el año, el mes y el día en `$p[1]`, `$p[2]` y `$p[3]`. Después, que la fecha exista: `checkdate(mes, día, año)`, con los argumentos en ese orden. Si pasa las dos, se compara con los límites, como textos.
+- **`lista`.** El valor tiene que ser una clave de sus opciones: `array_key_exists()`.
+- **`number`.** `filter_var()` comprueba que es un entero, y después se mira que esté entre los límites.
+
+Un campo con error deja su mensaje en `$errores`, bajo su propia clave. Si al final el array está vacío, todo es correcto.
+
+La rama de la fecha, con cuatro fechas:
+
+```php
+<?php
+declare(strict_types=1);
+// fechas.php — la rama de la fecha de validar(), con cuatro fechas
+use Club\Modelo\ReglasSalida;
+
+require __DIR__ . '/arranque.php';
+
+foreach (['2027-02-14', '14/02/2027', '2027-02-30', '2027-04-02'] as $fecha) {
+    $errores = ReglasSalida::validar(['nombre' => 'Raquetas en Lizara', 'fecha' => $fecha, 'dificultad' => 'media', 'plazas' => '20']);
+    echo $fecha, ': ', $errores['fecha'] ?? 'correcta', "\n";
+}
+```
+
+```
+$ php fechas.php
+2027-02-14: correcta
+14/02/2027: Fecha: escribe una fecha que exista, como AAAA-MM-DD.
+2027-02-30: Fecha: escribe una fecha que exista, como AAAA-MM-DD.
+2027-04-02: Fecha: entre el 2027-01-10 y el 2027-03-28.
+```
+
+La primera es correcta. La segunda no tiene la forma. La tercera la tiene, pero el 30 de febrero no existe. La cuarta existe y está bien escrita, pero cae fuera del plazo: es el 2 de abril, y el límite es el 28 de marzo.
+
+**`Formulario::desdeDefinicion()`**, que está impreso en el apartado 7, recorre **la misma lista** y crea un control por campo. Para el tipo `lista`, un `Desplegable` con la primera opción «Elige…». Para los demás, un `Campo`. Sus límites salen de una línea con dos casos: si el tipo es `text`, son `minlength` y `maxlength`; si no, `min` y `max`. El signo más los une a `['required' => 'required']`, como en el paginador. Al final, `new self(…)` crea el formulario con esos controles, el método `post` y el token. El control que faltaba por imprimir:
 
 ```php
 <?php
@@ -2440,6 +2568,8 @@ class Campo implements Control
     }
 }
 ```
+
+`Campo` se parece al desplegable. Lo propio es el `foreach` del principio: recorre los atributos de más y monta con ellos un texto como ` required="required" min="5" max="40"`, que después se pega dentro del `<input>`.
 
 **Ejemplo trabajado: el formulario, con un envío que trae errores.** Por el terminal, para verlo entero:
 
@@ -2511,7 +2641,7 @@ En la aplicación, las dos acciones que lo usan:
     }
 ```
 
-`publicar()` no construye nada: si hay errores, llama a `nueva()` con lo enviado y con los errores, y el formulario se regenera. La vista es una línea, `<?= $formulario->pintar() ?>` bajo su título. Entera, en `vistas/publicar.php`:
+`nueva()` tiene dos parámetros con valor por defecto. Cuando la llama la tabla de rutas llegan vacíos, y el formulario sale en blanco. `publicar()` recoge del envío solo los campos de la definición: `array_keys(ReglasSalida::CAMPOS)` son sus cuatro nombres, y `texto()` lee cada uno. Lo que alguien añada de más al formulario se queda fuera. `publicar()` no construye nada: si hay errores, llama a `nueva()` con lo enviado y con los errores, y el formulario se regenera. La vista es una línea, `<?= $formulario->pintar() ?>` bajo su título. Entera, en `vistas/publicar.php`:
 
 ```php
 <?php declare(strict_types=1); // vistas/publicar.php — recibe: $formulario (un control) ?>
@@ -2535,7 +2665,7 @@ HTTP/1.1 200 OK
     <input type="number" id="plazas" name="plazas" value="20" required="required" min="5" max="40">
 ```
 
-**Segundo caso: el formulario que responde a lo que ha pasado.** En la ficha de una salida, lo que alguien puede hacer depende de quién es y de cómo está la salida en ese momento. Esa decisión es una regla del club, y está en el modelo: es el método `opcionPara()` de `Inscripciones`, que devuelve o una acción con su texto o un aviso (lo tienes impreso en el apartado 10, con el resto de la clase). El controlador convierte la respuesta en un formulario, si hay acción:
+**Segundo caso: el formulario que responde a lo que ha pasado.** En la ficha de una salida, lo que alguien puede hacer depende de quién es y de cómo está la salida en ese momento. Esa decisión es una regla del club, y está en el modelo. Es el método `opcionPara()` de `Inscripciones`, que devuelve o una acción con su texto o un aviso. Lo tienes impreso en el apartado 10, con el resto de la clase. El controlador convierte la respuesta en un formulario, si hay acción:
 
 ```php
     /** GET /salidas/{id} — la ficha de una salida, con lo que quien mira puede hacer con ella. */
@@ -2551,6 +2681,14 @@ HTTP/1.1 200 OK
     }
 
 ```
+
+Línea a línea:
+
+- `$this->buscar($id)` devuelve la salida, o lanza el 404. Es un método del propio controlador, impreso en el apartado 10.
+- `$yo` es quien ha entrado, o `null` si no ha entrado nadie. Por eso su nombre de usuario se pide con `$yo['usuario'] ?? null`.
+- `opcionPara()` contesta con un array que tiene una de dos formas. O trae `accion` y `texto`: hay algo que ofrecer, y cómo se llama el botón. O trae `aviso`: no hay nada que ofrecer, y por qué.
+- `isset($opcion['accion'])` distingue las dos. Si hay acción, se crea un `Formulario` sin controles (el array vacío, `[]`), con su botón y su token. Si no, `null`.
+- La dirección se monta dentro de unas comillas dobles. Para la salida 2 y la acción `inscripcion`, sale `/salidas/2/inscripcion`.
 
 El formulario no tiene campos propios: su dirección se monta con el número de la salida y con la acción que ha dicho el modelo, y lleva el token. La ficha recibe ahora dos datos más, y cualquiera de los dos puede venir a `null`. `vistas/ficha.php` queda así:
 
@@ -2588,6 +2726,8 @@ view-source:http://localhost:3000/salidas/1 — como lucia.ramos
 view-source:http://localhost:3000/salidas/2 — como elena.pueyo
 <p class="nota">9 de 15 inscritos.</p>
 ```
+
+Cuatro situaciones, cuatro respuestas de `opcionPara()`. Quien no ha entrado recibe un aviso. Lucía, que es socia, ve el botón en la salida 2, porque quedan plazas: 15 − 9 = 6. En la salida 1, que tiene 25 inscritos de 25, recibe otro aviso. Y Elena, que es monitora, no se inscribe: ve cuántos van.
 
 ![Captura de Chrome: la ficha del Cañón de Añisclo vista por una socia, con los datos de la salida y el botón «Inscribirme»](figuras/ud5-cap-09-ficha-de-socia.png)
 
@@ -2633,6 +2773,12 @@ return [
     'fichero_usuarios' => __DIR__ . '/../datos/usuarios.php',
 ];
 ```
+
+Es un fichero como `datos/salidas.php`: no declara nada, **devuelve** un array. Tres detalles.
+
+- `15 * 60` son 900 segundos. Está escrito como una cuenta para que se lea «quince minutos».
+- Las dos rutas empiezan por `__DIR__ . '/../datos/'`. `__DIR__` es la carpeta de este fichero, `config/`, y los dos puntos suben una carpeta, hasta `ud5/`.
+- `zona_horaria` es el reloj de la aplicación. La entrada se la pasará a PHP, con `date_default_timezone_set()`, antes de hacer nada más. Hoy la aplicación no hace cuentas con la hora. El día que las haga, darán lo mismo en todos los equipos, estén configurados como estén.
 
 Ese fichero se sube al repositorio y vale para todos. Al lado puede haber otro, `config/config.local.php`, con **solo lo que cambia en un equipo concreto**, que no se sube nunca: su nombre está en `.gitignore`. Para que quien llegue sepa que existe, se sube un ejemplo:
 
@@ -2701,7 +2847,13 @@ class Config
 }
 ```
 
-`array_merge()` superpone el fichero local al general: lo que está en los dos vale lo que diga el local. Y pedir una clave que no existe **lanza una excepción** en vez de devolver `null`: un nombre mal escrito tiene que notarse el primer día.
+Por piezas.
+
+- **El constructor** recibe el array ya hecho y lo guarda, con la forma corta.
+- **`desdeFicheros()`** es `static`, como `Formulario::desdeDefinicion()`: otra manera de construir el objeto, con un nombre que dice de dónde salen los valores. Carga el fichero general, que tiene que existir. El local es opcional: solo se carga si `is_file()` lo encuentra.
+- **`get()`** devuelve `mixed`, cualquier tipo, porque hay parámetros que son textos, otros números y otros `true` o `false`.
+
+`array_merge()` superpone el fichero local al general: lo que está en los dos vale lo que diga el local. Y pedir una clave que no existe **lanza una excepción** en vez de devolver `null`: un nombre mal escrito tiene que notarse el primer día. `\OutOfBoundsException` es otra de las excepciones que trae PHP. Su nombre dice «has pedido algo que está fuera de lo que hay».
 
 ```php
 <?php
@@ -2730,6 +2882,8 @@ depuracion   = false
 Parámetro de configuración desconocido: por_pajina
 ```
 
+Tres parámetros y un nombre mal escrito. `str_pad()` rellena cada clave con espacios hasta 12 caracteres, para alinear, como en el apartado 7 de la UD3. `var_export($valor, true)` es nueva: devuelve el valor escrito como lo escribirías en PHP. Por eso el texto sale entre comillas y `false` sale con su palabra; un `echo false` a secas no imprimiría nada. La cuarta línea es la excepción de `get()`. `por_pajina`, con jota, no existe, y el `catch` escribe su mensaje.
+
 **Ejemplo trabajado: cambiar un parámetro.** Crea `config/config.local.php` con `return ['por_pagina' => 4];` y vuelve a preguntar:
 
 ```
@@ -2745,9 +2899,13 @@ Parámetro de configuración desconocido: por_pajina
 | `/salidas` | `class="tarjeta"` | 4 |
 | `/salidas?pagina=3` | `class="tarjeta"` | 4 |
 
-Tres páginas de cuatro, sin tocar una línea de código ni de `config.php`.
+12 salidas de 4 en 4 son 12 / 4 = 3 páginas, y la tercera sale llena. Tres páginas de cuatro, sin tocar una línea de código ni de `config.php`.
 
-**El parámetro que decide qué se enseña cuando algo falla.** Ahora pon `'por_pagina' => 0`. El controlador divide entre el tamaño de la página, y dividir entre cero lanza un error que nadie captura. En la entrada de la aplicación, que tienes impresa en el apartado 10, hay una función registrada con `set_exception_handler()`: recibe todo lo que nadie ha capturado, lo anota en el registro del servidor y contesta con un `500`. Qué texto lleva la página lo decide `depuracion`:
+**El parámetro que decide qué se enseña cuando algo falla.** Ahora pon `'por_pagina' => 0`. El controlador divide entre el tamaño de la página, y dividir entre cero lanza un error que nadie captura. En la entrada de la aplicación, que tienes impresa en el apartado 10, hay una función registrada con `set_exception_handler()`: recibe todo lo que nadie ha capturado, lo anota en el registro del servidor y contesta con un `500`.
+
+Dos aclaraciones. El **registro del servidor** es el panel **Salida** de VS Code, canal «PHP Server», el del «Entorno de trabajo» de la UD4: ahí queda la línea del error aunque el visitante no la vea. Y el `500` es el código de estado que dice «ha fallado el servidor, no tu petición».
+
+Qué texto lleva la página lo decide `depuracion`:
 
 ```
 Red › salidas › Encabezados de respuesta
@@ -2880,6 +3038,18 @@ class Sesion
     }
 }
 ```
+
+Los mecanismos de dentro no son nuevos. Lo nuevo es que cada uno tiene nombre. Método a método, con el apartado de la UD3 donde se explicó:
+
+- **El constructor** arranca la sesión. `session_set_cookie_params()` endurece la cookie y `session_start()` la abre. Después mira la caducidad por inactividad. Si desde la última petición han pasado más segundos que `$inactividadMax`, vacía la sesión, la destruye, abre otra y deja un aviso. Las dos cosas son del apartado 8 de la UD3. El límite ya no es una constante: llega como argumento, y lo pondrá la configuración.
+- **`usuario()` y `rol()`** dicen quién ha entrado. Si no ha entrado nadie, `usuario()` devuelve `null` y `rol()` devuelve `'visitante'`. Así el resto de la aplicación nunca tiene que preguntar si la clave existe.
+- **`entrar()`** cambia el identificador de la sesión con `session_regenerate_id(true)`, como en el apartado 6 de la UD3, y guarda tres datos de la cuenta. El hash no entra en la sesión.
+- **`salir()`** vacía la sesión y la destruye, como en el apartado 3 de la UD3.
+- **`avisar()` y `aviso()`** son el mensaje de un solo uso del apartado 4 de la UD3. Uno lo deja; el otro lo devuelve y lo borra.
+- **`token()` y `tokenValido()`** son el token de los formularios del apartado 8 de la UD3. `??=` asigna solo si no había nada (apartado 3 de la UD3): el token se crea la primera vez que se pide, y después es siempre el mismo. `hash_equals()` compara el que llega con el guardado.
+- **`lista()` y `guardarLista()`** son las únicas nuevas. Guardan y devuelven una lista bajo la clave que se les diga. Las usa el registro de inscripciones, un poco más abajo.
+
+Fíjate en lo que esta clase **no** hace: no decide nada. No sabe qué es un monitor ni qué es una salida. Guarda y devuelve.
 
 **La puerta, en la tabla.** En la UD3 cada página privada empezaba llamando a `requiere_rol()`, y la que se olvidaba quedaba abierta. Ahora quién puede pedir cada dirección se dice en el mismo sitio que la dirección. `get()` y `post()` admiten un tercer argumento:
 
@@ -3047,7 +3217,50 @@ try {
 }
 ```
 
-El paso 3 es la puerta, y es **una** para toda la aplicación. Si la ruta pide un perfil y no ha entrado nadie, redirige a identificarse. Si ha entrado alguien con otro perfil, lanza `Prohibido`, una excepción propia como `NoEncontrado`, que acaba en un `403`. Solo entonces se crea el controlador. Ninguna acción puede olvidarse de comprobarlo, porque no lo comprueba ninguna.
+Es el fichero más largo de la unidad que no es una clase. Se lee por sus tramos, que llevan número en los comentarios.
+
+**Paso 0: la configuración.** Se crea lo primero, porque todo lo demás la necesita. La segunda línea le pasa a PHP la zona horaria.
+
+**Las dos redes de seguridad.** Van antes que las piezas, para que ya estén puestas si una pieza falla.
+
+- `pagina_de_error()` es una función normal, declarada en este fichero. Pone el código de estado y pinta la vista `error` dentro del layout. Al layout le da los ocho datos que espera, pero sin tocar la sesión: «no ha entrado nadie», sin aviso y con el token vacío. Así sirve también cuando lo que ha fallado es la propia sesión.
+- `set_exception_handler()` registra una función anónima. PHP la llamará cuando una excepción recorra todo el programa sin que ningún `catch` la recoja. Su parámetro es de tipo `Throwable`, que es la familia más grande que hay: todo lo que se puede lanzar. Hace falta tanto porque el error de dividir entre cero, `DivisionByZeroError`, no es una `Exception`.
+- Dentro de esa función hay tres líneas. La primera monta un texto con la clase, el mensaje, el fichero y la línea. La segunda lo anota con `error_log()`, que escribe en el registro del servidor. La tercera pinta la página del `500`, con ese texto o con uno amable, según diga `depuracion`. `use ($config)` le deja usar la configuración, que es una variable de fuera.
+
+Un manejador así, por el terminal:
+
+```php
+<?php
+declare(strict_types=1);
+// manejador.php — qué hace set_exception_handler(): recibe lo que nadie ha capturado
+set_exception_handler(function (Throwable $e): void {
+    echo 'Lo recoge el manejador: ', get_class($e), ': ', $e->getMessage(), ' (', basename($e->getFile()), ', línea ', $e->getLine(), ")\n";
+});
+
+try {
+    throw new DomainException('esta tiene quien la capture');
+} catch (DomainException $e) {
+    echo 'Lo recoge el catch: ', $e->getMessage(), "\n";
+}
+
+$porPagina = 0;
+echo 12 / $porPagina, "\n";
+echo "Esta línea no llega a ejecutarse\n";
+```
+
+```
+$ php manejador.php
+Lo recoge el catch: esta tiene quien la capture
+Lo recoge el manejador: DivisionByZeroError: Division by zero (manejador.php, línea 15)
+```
+
+La primera excepción tiene su `catch`, y el manejador ni se entera. La división no lo tiene: la recoge el manejador, y el programa termina ahí. La última línea del guion no se ejecuta. Es el `500` del apartado 9, visto por dentro.
+
+**Paso 1: las piezas.** Aquí, y solo aquí, hay `new`. La sesión recibe el límite de inactividad, y el almacén, la ruta de su fichero: los dos valores salen de la configuración. Cada fábrica crea su controlador con lo que necesita. La más larga se lee de dentro afuera: un `RegistroEnSesion` con la sesión; un `Inscripciones` con el almacén y ese registro; y el controlador, con la sesión, la configuración, el calendario, el almacén y las inscripciones. Ningún controlador se crea todavía. Son funciones guardadas, como las del apartado 5.
+
+**Paso 2: qué se pide.** Igual que en el apartado 5.
+
+**Paso 3: quién lo atiende, si puede pedirlo.** El paso 3 es la puerta, y es **una** para toda la aplicación. Si la ruta pide un perfil y no ha entrado nadie, redirige a identificarse. Si ha entrado alguien con otro perfil, lanza `Prohibido`, una excepción propia como `NoEncontrado`, que acaba en un `403`. Solo entonces se crea el controlador. Ninguna acción puede olvidarse de comprobarlo, porque no lo comprueba ninguna. Los dos `return;` sueltos de ese paso terminan el fichero ahí mismo. `aplicacion.php` se cargó con un `require`, y un `return` fuera de toda función devuelve el control a quien lo cargó. Ese es `index.php`, donde ya no queda nada por hacer.
 
 `Prohibido`, entera, en `src/Nucleo/Prohibido.php`:
 
@@ -3108,7 +3321,7 @@ class RegistroEnSesion implements RegistroInscripciones
 }
 ```
 
-`[...$lista, $socio]` es un array nuevo con lo que había y uno más. `RegistroEnMemoria` es lo mismo con un array propio. No la usa la web: la usan las pruebas del apartado 12. En `src/Modelo/RegistroEnMemoria.php`:
+El registro guarda una lista por salida, bajo una clave que lleva su número: para la salida 2, `inscritos_2`. `[...$lista, $socio]` es un array nuevo con lo que había y uno más. `RegistroEnMemoria` es lo mismo con un array propio. No la usa la web: la usan las pruebas del apartado 12. En `src/Modelo/RegistroEnMemoria.php`:
 
 ```php
 <?php
@@ -3201,6 +3414,15 @@ class Inscripciones
 
 Compáralo con el del apartado 6: las tres reglas de `inscribir()` están donde estaban. Ha cambiado **dónde se recuerda**, no qué se exige. En la UD6 habrá un tercer registro, con la base de datos, y esta clase tampoco se enterará. Las plazas que ves siguen saliendo del fichero: lo apuntado en la sesión lo ve solo quien se apuntó, como en la UD4.
 
+`opcionPara()` son cuatro preguntas en orden, y la primera que se cumple contesta.
+
+1. ¿Es un visitante? Aviso: que entre.
+2. ¿No es socio? Entonces es monitor, o la junta: ve cuántos van.
+3. ¿Ya está apuntado? Aviso.
+4. ¿Está completa la salida? Aviso.
+
+Si pasa las cuatro, hay acción: `inscripcion`, con el texto del botón. El `(string)` de delante de `$socio` está porque ese parámetro puede llegar a `null`, y `estaApuntado()` pide un texto.
+
 **Los controladores, con sesión.** La clase base recibe la sesión y la configuración, y con ellas le da al layout lo que necesita en todas las páginas: quién ha entrado, su perfil, el aviso pendiente y el token:
 
 ```php
@@ -3247,6 +3469,12 @@ abstract class Controlador
     }
 }
 ```
+
+Tres cambios en la clase base.
+
+- **El constructor** recibe la sesión y la configuración con la palabra `protected`. Es la forma corta: las deja como propiedades, y `protected` permite que las usen las clases hijas, con `$this->sesion` y `$this->config`.
+- **`vista()`** le pasa al layout ocho datos en vez de dos. Los seis nuevos salen de la configuración y de la sesión. Por eso ninguna acción tiene que acordarse de ellos.
+- **`exigirToken()`** compara el token que llega en el envío con el de la sesión. Si no coinciden, lanza `Prohibido`, que acaba en un `403`.
 
 **Las cuentas.** `datos/usuarios.php` viene en la partida, y es el de la UD3, sin cambios. Devuelve un array con ocho cuentas: cinco socios, dos monitores y la junta. Cada cuenta tiene cinco datos: `usuario`, `nombre`, `correo`, `rol` y `hash`. El `hash` es la contraseña pasada por `password_hash()`: la contraseña escrita tal cual no está en ningún fichero de la aplicación. Las de aula son las de la UD3, y las tienes otra vez en el README de la partida. La clase que lee ese fichero, en `src/Modelo/Usuarios.php`:
 
@@ -3339,6 +3567,12 @@ class SesionControlador extends Controlador
     }
 }
 ```
+
+Sus tres acciones.
+
+- **`formulario()`** crea el formulario de entrada, con dos campos. Sus dos parámetros con valor por defecto sirven para volver a pintarlo con el usuario ya escrito y un mensaje de error.
+- **`entrar()`** comprueba el token, lee los dos campos y pregunta a `Usuarios`. Si contesta `null`, vuelve a pintar el formulario; la contraseña no se repuebla nunca. Si hay cuenta, la guarda en la sesión, deja el saludo y redirige.
+- **`salir()`** va por `POST` y con token. Nadie puede cerrarte la sesión con un enlace.
 
 Su vista, `vistas/entrar.php`, es como la de publicar:
 
@@ -3470,6 +3704,8 @@ El layout, con el menú según el perfil y el aviso:
 </html>
 ```
 
+Tres `if`, y ninguno es una regla del club. El primero pinta el enlace de publicar solo a quien es monitor: decide qué se **ofrece**. Lo que se **permite** ya lo decidió la tabla. El segundo elige entre el formulario de «Salir», con su token, y el enlace de «Entrar». El tercero pinta el aviso, si lo hay.
+
 **Ejemplo trabajado: una socia, de principio a fin.** Sin haber entrado, la dirección de publicar lleva a identificarse:
 
 ```
@@ -3478,7 +3714,7 @@ HTTP/1.1 302 Found
 Location: /entrar
 ```
 
-Lucía entra (`lucia.ramos`, con la contraseña de aula de la UD3, que tienes también en el README de la partida) y prueba cuatro cosas: publicar, que no es de su perfil; inscribirse sin token; inscribirse bien; y volver a mirar la ficha dos veces.
+Lucía entra con `lucia.ramos` y la contraseña de aula de la UD3, que tienes también en el README de la partida. Prueba cuatro cosas: publicar, que no es de su perfil; inscribirse sin token; inscribirse bien; y volver a mirar la ficha dos veces. Los dos primeros envíos no salen de un formulario tal como la página lo pinta. Se preparan como dice el «Entorno de trabajo»: editando un formulario en el panel Elementos.
 
 ```
 Formulario enviado a http://localhost:3000/salidas — como lucia.ramos
@@ -3555,21 +3791,10 @@ src/Nucleo/Sesion.php
   6: /** Todo lo que la aplicación guarda en la sesión, con nombre. Nadie más toca $_SESSION. */
   15: if (isset($_SESSION['ultima_actividad']) && $ahora - $_SESSION['ultima_actividad'] > $inactividadMax) {
   19: $_SESSION['flash'] = 'Tu sesión caducó por inactividad. Vuelve a entrar.';
-  21: $_SESSION['ultima_actividad'] = $ahora;
-  27: return $_SESSION['usuario'] ?? null;
-  32: return $_SESSION['usuario']['rol'] ?? 'visitante';
-  38: $_SESSION['usuario'] = ['usuario' => $usuario['usuario'], 'nombre' => $usuario['nombre'], 'rol' => $usuario['rol']];
-  50: $_SESSION['flash'] = $mensaje;
-  56: $mensaje = $_SESSION['flash'] ?? null;
-  57: unset($_SESSION['flash']);
-  63: $_SESSION['csrf'] ??= bin2hex(random_bytes(32));
-  64: return $_SESSION['csrf'];
-  69: return is_string($recibido) && isset($_SESSION['csrf']) && hash_equals($_SESSION['csrf'], $recibido);
-  75: return $_SESSION[$clave] ?? [];
-  80: $_SESSION[$clave] = $valores;
+  … y doce líneas más, todas de ese mismo fichero
 ```
 
-Un fichero. El panel dice 17 y debajo hay 15 líneas: cuenta coincidencias, y las líneas 15 y 69 tienen dos cada una.
+Un fichero. El bloque enseña las tres primeras líneas de las quince que salen. El panel dice 17 porque cuenta coincidencias, y dos de esas líneas, la 15 y la 69, tienen dos cada una.
 
 **Lista de comprobación de la unidad.** Es la que pasarás sobre tu actividad evaluativa antes de entregarla:
 
