@@ -1770,7 +1770,16 @@ El R² en prueba **baja**, de 0,884 a 0,768: aquí la regularización no ayuda, 
 
 ## Apartado 6. Agrupamiento: cuando no hay etiqueta
 
-La tercera pregunta del portal no tiene respuesta en los datos: «¿qué perfiles de vivienda se anuncian?». Nadie ha etiquetado cada anuncio con un perfil, porque los perfiles no existen todavía — son lo que se quiere descubrir. Es el enfoque **no supervisado** del apartado 1.2: sin `y`, el algoritmo busca estructura en `X` sola. El algoritmo de la unidad es **k-medias** (`KMeans`): elige *k* centros, asigna cada fila al centro más cercano, mueve cada centro al promedio de sus filas, y repite hasta que nada cambia. El resultado son *k* grupos y sus *k* **centroides**, y la palabra clave es *cercano*: k-medias mide **distancias**, y eso cambia cómo se preparan los datos.
+La tercera pregunta del portal no tiene respuesta en los datos: «¿qué perfiles de vivienda se anuncian?». Nadie ha etiquetado cada anuncio con un perfil, porque los perfiles no existen todavía — son lo que se quiere descubrir. Es el enfoque **no supervisado** del apartado 1.2: sin `y`, el algoritmo busca estructura en `X` sola. **Agrupar** es repartir las filas en grupos de filas que se parecen entre sí.
+
+El algoritmo de la unidad es **k-medias** (`KMeans`). La *k* es el número de grupos, y lo eliges tú. Trabaja en cuatro pasos:
+
+1. Elige *k* centros.
+2. Asigna cada fila al centro más cercano.
+3. Mueve cada centro al promedio de sus filas.
+4. Repite los pasos 2 y 3 hasta que nada cambia.
+
+El resultado son *k* grupos y sus *k* **centroides**: el centroide es el centro de un grupo, una vivienda «media» que resume a las suyas. La palabra clave es *cercano*: k-medias mide **distancias**, y eso cambia cómo se preparan los datos.
 
 ### Apartado 6.1. Escalar antes de medir distancias
 
@@ -1806,7 +1815,30 @@ grupo_sin_escalar
 2                           168  258        820  1530                2  65
 ```
 
-Los tres grupos son **tramos de precio** — hasta 500 €, de 490 a 815, más de 820 — y nada más: la superficie se solapa entre grupos y la antigüedad va de 1 a 95 en dos de ellos. La razón es aritmética. El precio va de 160 a 1.530, la antigüedad de 1 a 95: una diferencia de 400 € pesa en la distancia cuatro veces más que la mayor diferencia de antigüedad posible, y el algoritmo solo ve precios. **Escalar** — restar la media y dividir por la desviación típica, con `StandardScaler` — pone las tres columnas en la misma unidad, y se hace dentro de un pipeline por la misma razón que en el apartado 2.4: para que la escala se aprenda una vez y se aplique igual a los anuncios nuevos.
+**Lo nuevo del código.**
+
+- `Z = v[columnas]` es la tabla con las tres columnas. Se llama `Z` y no `X` para no confundirla con las tablas de los modelos anteriores. No hay `y`.
+- `KMeans(n_clusters=3, ...)` crea el estimador: `n_clusters` es la *k*, tres grupos. Las otras dos opciones se explican al final del apartado.
+- `.fit(Z)` hace los cuatro pasos de arriba. Recibe solo la tabla: no hay respuesta que aprender.
+- `sin_escalar.labels_` es lo aprendido: un número de grupo (0, 1 o 2) por fila, en el orden de la tabla. Se guarda en una columna nueva de `v`.
+- `groupby(...)[columnas].agg(["min", "max"])` calcula, para cada grupo, el valor más bajo y el más alto de cada columna.
+
+**La salida.** Una fila por grupo; para cada columna, su mínimo y su máximo. Los tres grupos son **tramos de precio** — hasta 500 €, de 490 a 815, más de 820 — y nada más: la superficie se solapa entre grupos y la antigüedad va de 1 a 95 en dos de ellos.
+
+La razón es aritmética. La **distancia** entre dos viviendas se calcula restando columna a columna, elevando cada diferencia al cuadrado, sumando y haciendo la raíz. Con las dos primeras viviendas del fichero:
+
+| | Superficie | Precio | Antigüedad | Suma |
+|---|---|---|---|---|
+| VIV-001 | 50 | 270 | 69 | |
+| VIV-002 | 147 | 685 | 12 | |
+| Diferencia | 97 | 415 | 57 | |
+| Diferencia al cuadrado | 9.409 | 172.225 | 3.249 | 184.883 |
+
+La distancia es la raíz de 184.883: 430. De esa suma, el precio pone 172.225, el 93 %. No es que el precio importe más: es que se mide en números más grandes.
+
+El precio va de 160 a 1.530, la antigüedad de 1 a 95: una diferencia de 400 € pesa en la distancia cuatro veces más que la mayor diferencia de antigüedad posible, y el algoritmo solo ve precios.
+
+**Escalar** — restar la media y dividir por la desviación típica, con `StandardScaler` — pone las tres columnas en la misma unidad. Se hace dentro de un pipeline por la misma razón que en el apartado 2.4: para que la escala se aprenda una vez y se aplique igual a los anuncios nuevos.
 
 ```python
 agrupador = Pipeline([("escala", StandardScaler()),
@@ -1824,11 +1856,47 @@ grupo
 Name: count, dtype: int64
 ```
 
+**Lo nuevo del código.**
+
+- El pipeline tiene dos pasos: `"escala"`, que escala, y `"kmeans"`, que agrupa lo ya escalado.
+- `agrupador.fit(Z)` aprende la media y la desviación típica de cada columna, escala la tabla y agrupa.
+- `named_steps["kmeans"].labels_` son los grupos, como antes. `value_counts().sort_index()` cuenta cuántos anuncios hay en cada uno, ordenados por número de grupo.
+
+**La salida.** Tres grupos de 79, 171 y 70 anuncios: 79 + 171 + 70 = 320, todos tienen grupo. Qué hay en cada uno se ve en el apartado 6.3.
+
+Para ver qué ha hecho el escalado, pídele al paso `"escala"` lo que aprendió:
+
+```python
+escala = agrupador.named_steps["escala"]
+print(escala.mean_.round(1), escala.scale_.round(1))
+```
+
+```
+[123.7 527.6  35.9] [ 53.6 235.2  22.9]
+```
+
+`mean_` son las tres medias y `scale_`, las tres desviaciones típicas, en el orden de `columnas`. La **desviación típica** dice cuánto se separan los valores de su media, por término medio. Escalar un valor es hacer esta cuenta:
+
+| | Superficie | Precio | Antigüedad |
+|---|---|---|---|
+| VIV-001 | (50 − 123,7) ÷ 53,6 = −1,37 | (270 − 527,6) ÷ 235,2 = −1,10 | (69 − 35,9) ÷ 22,9 = 1,45 |
+| VIV-002 | (147 − 123,7) ÷ 53,6 = 0,43 | (685 − 527,6) ÷ 235,2 = 0,67 | (12 − 35,9) ÷ 22,9 = −1,05 |
+| Diferencia al cuadrado | 3,27 | 3,11 | 6,22 |
+
+Las cuentas están hechas con todos los decimales; con los redondeados de la tabla puede bailar la última cifra. Un valor escalado dice a cuántas desviaciones típicas está de la media: negativo, por debajo; positivo, por encima. Ahora las tres columnas pesan parecido en la suma, 3,27 + 3,11 + 6,22 = 12,60, y entre estas dos viviendas lo que más las separa es la antigüedad.
+
 Dos opciones del estimador que no son cosméticas. `random_state` fija los centros iniciales, que se eligen al azar; sin ella, dos ejecuciones pueden dar grupos distintos. `n_init=10` repite el algoritmo diez veces desde centros distintos y se queda con la mejor solución, porque k-medias puede quedarse atascado en un reparto mediocre según dónde empiece. Las dos van siempre.
 
 ### Apartado 6.2. Elegir k
 
-k-medias no decide cuántos grupos hay: *k* es un hiperparámetro y lo fijas tú. Sin etiqueta no hay exactitud que maximizar, así que se usan dos medidas internas. La **inercia** es la suma de las distancias al cuadrado de cada fila a su centroide: siempre baja al aumentar *k* (con 320 grupos sería cero), y lo que se busca es el **codo**, el punto a partir del cual añadir un grupo apenas la reduce. El **coeficiente de silueta** mide, para cada fila, cómo de cerca está de su propio grupo comparado con el grupo vecino: va de −1 a 1, y su media es mejor cuanto mayor. Para calcularlas se escala la tabla una vez, fuera del pipeline — `fit_transform` es `fit` y `transform` seguidos —: aquí no hay conjunto de prueba al que se le pueda contar nada, porque en un agrupamiento todas las filas son de entrenamiento.
+k-medias no decide cuántos grupos hay: *k* es un hiperparámetro y lo fijas tú. Sin etiqueta no hay exactitud que maximizar, así que se usan dos medidas internas. Se llaman internas porque se calculan solo con la tabla y los grupos, sin ninguna respuesta con la que comparar.
+
+- La **inercia** es la suma de las distancias al cuadrado de cada fila a su centroide. Mide lo apretados que están los grupos: cuanto menor, más cerca está cada fila de su centro. Siempre baja al aumentar *k* (con 320 grupos sería cero, porque cada vivienda sería su propio centro), así que no se busca el mínimo. Se busca el **codo**, el punto a partir del cual añadir un grupo apenas la reduce. Se llama así por la forma de la curva: baja deprisa y de pronto se dobla.
+- El **coeficiente de silueta** mide, para cada fila, cómo de cerca está de su propio grupo comparado con el grupo vecino, el más cercano de los otros. Va de −1 a 1: cerca de 1, la fila está bien dentro de su grupo; cerca de 0, está en la frontera entre dos; negativo, estaría mejor en el vecino. Se usa su media, que es mejor cuanto mayor.
+
+Ninguna de las dos fórmulas hay que saberlas: hay que saber qué dice cada cifra.
+
+Para calcularlas se escala la tabla una vez, fuera del pipeline — `fit_transform` es `fit` y `transform` seguidos —: aquí no hay conjunto de prueba al que se le pueda contar nada, porque en un agrupamiento todas las filas son de entrenamiento.
 
 ```python
 from sklearn.metrics import silhouette_score
@@ -1853,9 +1921,29 @@ print(tabla_k.to_string(index=False))
  8    167.6    0.297
 ```
 
+**Lo nuevo del código.**
+
+- `escalado` es la tabla `Z` ya escalada: 320 filas y 3 columnas de números como los de la cuenta anterior.
+- `for k in range(2, 9)` prueba con *k* de 2 a 8: `range` no incluye el último número.
+- En cada vuelta se entrena un `KMeans` con esa *k*. `km.inertia_` es su inercia y `silhouette_score(escalado, km.labels_)`, su silueta media: recibe la tabla y el grupo de cada fila.
+- Cada vuelta guarda una fila en la lista, y al final se convierte en tabla, como en el apartado 5.2.
+
+**La salida.** Una fila por valor de *k*. Lo que hay que mirar en la inercia no es la cifra, sino cuánto baja de una fila a la siguiente:
+
+| De *k* a *k* | Inercia | Baja |
+|---|---|---|
+| 2 → 3 | 561,4 → 378,9 | 182,5 |
+| 3 → 4 | 378,9 → 294,7 | 84,2 |
+| 4 → 5 | 294,7 → 248,3 | 46,4 |
+| 5 → 6 | 248,3 → 219,1 | 29,2 |
+
 ![Inercia y coeficiente de silueta frente al número de grupos, con la línea de k = 3](figuras/ud3-fig05-elegir-k.png)
 
-Ninguna de las dos decide sola, y este es un caso típico. La inercia cae fuerte de 2 a 3 (561 → 379) y de 3 a 4 (→ 295), y después se aplana: el codo está entre 3 y 4, no *en* uno. La silueta prefiere 2 (0,385) por muy poco sobre 3 (0,377) y cae a partir de 4. Con dos grupos el portal tendría «caras» y «baratas», que ya lo sabía; con tres aparece algo que no sabía, como verás en un momento. **La decisión final es de negocio**: se elige el *k* más pequeño que dé grupos distinguibles, con sentido para quien los va a usar y que las medidas no desaconsejen. Aquí, tres. Y la elección se apunta en `DECISIONES.md` con la tabla al lado, porque otra persona podría defender dos. Estas cifras, inercia y silueta, son de las que bailan en el segundo decimal entre versiones de la librería: las conclusiones no.
+Ninguna de las dos decide sola, y este es un caso típico. La inercia cae fuerte de 2 a 3 (561 → 379) y de 3 a 4 (→ 295), y después se aplana: el codo está entre 3 y 4, no *en* uno. La silueta prefiere 2 (0,385) por muy poco sobre 3 (0,377) y cae a partir de 4.
+
+Con dos grupos el portal tendría «caras» y «baratas», que ya lo sabía; con tres aparece algo que no sabía, como verás en un momento. **La decisión final es de negocio**: se elige el *k* más pequeño que dé grupos distinguibles, con sentido para quien los va a usar y que las medidas no desaconsejen. Aquí, tres. Y la elección se apunta en `DECISIONES.md` con la tabla al lado, porque otra persona podría defender dos.
+
+Estas cifras, inercia y silueta, son de las que bailan en el segundo decimal entre versiones de la librería: las conclusiones no.
 
 ### Apartado 6.3. Interpretar los grupos y utilizarlos
 
@@ -1887,13 +1975,38 @@ grupo
 2                 0.17  0.83
 ```
 
-Ahora los grupos tienen nombre. El **grupo 0** son **casas grandes**: 200 m², 833 € de media, 67 casas de 79 anuncios. Los otros dos tienen la misma superficie (99 m²) y los separa la **antigüedad**: el **grupo 1**, **medianas recientes** (23 años, 447 €, sobre todo pisos), y el **grupo 2**, **medianas antiguas** (68 años, 380 €). Y la tercera tabla es el hallazgo que el portal no tenía: las medianas recientes son las que **peor se alquilan** — un 47 % tardan más de un mes, frente al 17 % de las antiguas y el 23 % de las casas —. Un grupo descubierto sin etiqueta acaba de explicar algo sobre la etiqueta de otro problema; ese cruce es lo que hace útil el agrupamiento.
+**Lo nuevo del código.** Sigue en la sesión del apartado 6.1: `agrupador`, `columnas` y la columna `v["grupo"]` son los de allí.
+
+- `cluster_centers_` son los tres centroides que aprendió k-medias, uno por fila, en números escalados.
+- `inverse_transform(...)` deshace el escalado: multiplica por la desviación típica y suma la media. Devuelve los centroides en metros, euros y años.
+- `perfiles` es esa tabla con sus nombres de columna, más una columna con los anuncios de cada grupo. `.values` se queda con los tres recuentos, sin su índice, para pegarlos tal cual.
+- `pd.crosstab(a, b)` hace una **tabla cruzada**: cuenta cuántas filas hay de cada combinación de `a` y `b`. La primera cruza el grupo con el tipo de vivienda. La segunda, el grupo con `alquilada_rapido`; con `normalize="index"` no da recuentos, sino la proporción dentro de cada fila, así que cada fila suma 1.
+
+**La salida.** Tres tablas. La primera son los centroides: cada fila es un grupo y cada número, la **media** de esa columna entre los anuncios del grupo. Lo puedes comprobar:
+
+```python
+print(v.groupby("grupo")[columnas].mean().round(0))
+```
+
+```
+       superficie_m2  precio_mes  antiguedad_anios
+grupo                                             
+0              200.0       833.0              35.0
+1               99.0       447.0              23.0
+2               99.0       380.0              68.0
+```
+
+Son las mismas cifras: el centroide es la vivienda media de su grupo.
+
+Ahora los grupos tienen nombre. El **grupo 0** son **casas grandes**: 200 m², 833 € de media, 67 casas de 79 anuncios. Los otros dos tienen la misma superficie (99 m²) y los separa la **antigüedad**: el **grupo 1**, **medianas recientes** (23 años, 447 €, sobre todo pisos: 126 de 171), y el **grupo 2**, **medianas antiguas** (68 años, 380 €).
+
+Y la tercera tabla es el hallazgo que el portal no tenía: las medianas recientes son las que **peor se alquilan** — un 47 % tardan más de un mes, frente al 17 % de las antiguas y el 23 % de las casas —. Un grupo descubierto sin etiqueta acaba de explicar algo sobre la etiqueta de otro problema; ese cruce es lo que hace útil el agrupamiento. Ojo: `alquilada_rapido` no ha entrado en el agrupamiento. Se usa después, solo para describir los grupos.
 
 ![Dispersión de superficie frente a precio con los tres grupos en marcadores distintos y los centroides](figuras/ud3-fig06-grupos-viviendas.png)
 
-En la figura los grupos 1 y 2 se pisan, y es correcto: en el plano superficie-precio son la misma nube, porque lo que los separa es la tercera columna, la antigüedad, que no está dibujada. Una figura de dos ejes nunca enseña un agrupamiento de tres columnas entero; enseña una proyección, y hay que decir cuál.
+En la figura los grupos 1 y 2 se pisan, y es correcto: en el plano superficie-precio son la misma nube, porque lo que los separa es la tercera columna, la antigüedad, que no está dibujada. Una figura de dos ejes nunca enseña un agrupamiento de tres columnas entero; enseña una proyección, es decir, lo que se ve mirando solo dos de las columnas, y hay que decir cuál.
 
-Utilizar el modelo es asignar cada anuncio nuevo al perfil más cercano — `predict` sobre el pipeline escala y busca el centroide —, y **verificar** un agrupamiento, sin etiqueta con la que comparar, tiene tres patas: la silueta (ya vista), la **estabilidad** (¿con otros centros iniciales salen los mismos grupos?) y el sentido para quien lo usa (los nombres de arriba se sostienen o no):
+Utilizar el modelo es asignar cada anuncio nuevo al perfil más cercano — `predict` sobre el pipeline escala y busca el centroide —. Y **verificar** un agrupamiento, sin etiqueta con la que comparar, tiene tres patas: la silueta (ya vista), la **estabilidad** (¿con otros centros iniciales salen los mismos grupos?) y el sentido para quien lo usa (los nombres de arriba se sostienen o no):
 
 ```python
 nuevas = pd.read_csv("resultados/precios_orientativos.csv").rename(columns={"precio_orientativo": "precio_mes"})
@@ -1922,7 +2035,18 @@ grupo
 2       0    0  70
 ```
 
-Con otra semilla, los mismos 320 anuncios en los mismos tres grupos, fila a fila: la tabla cruzada es diagonal. Ese es el resultado de estabilidad que se busca; si con otra semilla la tabla se llenara fuera de la diagonal, los grupos serían un artefacto del azar inicial y no una estructura de los datos. Ten en cuenta que los números de grupo son **etiquetas arbitrarias**: con otra semilla el «grupo 0» puede llamarse «grupo 2», y por eso la comparación se hace con una tabla cruzada y no comparando las cifras una a una.
+**Lo nuevo del código.**
+
+- `nuevas` son los ocho anuncios con su precio orientativo, renombrado a `precio_mes` como en el apartado 4.3.
+- `agrupador.predict(nuevas[columnas])` escala los ocho anuncios con las medias y desviaciones aprendidas y da a cada uno el número del centroide más cercano. No mueve los centroides: el agrupamiento ya está hecho.
+- `otro` es el mismo pipeline con otra semilla, `random_state=7`: otros centros iniciales.
+- `pd.crosstab(v["grupo"], otro...labels_)` cruza los grupos de la semilla 26, en filas, con los de la semilla 7, en columnas.
+
+**La salida.** Primero, los ocho anuncios con su grupo. Las dos casas de más de 200 m² van al grupo 0, las casas grandes. Fíjate en NUE-04 y NUE-07: casi la misma superficie y el mismo precio, y caen en grupos distintos. Los separa la antigüedad: 49 años frente a 34.
+
+Después, la tabla cruzada. Con otra semilla, los mismos 320 anuncios en los mismos tres grupos, fila a fila: la tabla cruzada es diagonal. Ese es el resultado de estabilidad que se busca; si con otra semilla la tabla se llenara fuera de la diagonal, los grupos serían un artefacto del azar inicial y no una estructura de los datos.
+
+Ten en cuenta que los números de grupo son **etiquetas arbitrarias**: con otra semilla el «grupo 0» puede llamarse «grupo 2», y por eso la comparación se hace con una tabla cruzada y no comparando las cifras una a una. Lo que cuenta es que cada fila de la tabla tenga todos sus anuncios en una sola columna, sea la que sea.
 
 **Ejercicios del apartado.**
 
@@ -1936,9 +2060,16 @@ Con otra semilla, los mismos 320 anuncios en los mismos tres grupos, fila a fila
 
 Ya sabes medir: coeficiente de determinación, errores en euros, matriz de confusión, validación cruzada, silueta. Este apartado va de lo que una métrica **no** te dice, y de las cuatro comprobaciones que hay que hacer antes de dar un modelo por bueno. Es el criterio RA3.e en su versión adulta: no «¿qué cifra tiene?», sino «¿me puedo fiar de esta cifra?».
 
+| Comprobación | Pregunta que responde | Apartado |
+|---|---|---|
+| Línea base | ¿Es mejor que no tener modelo? | 7.1 |
+| Fuga de datos | ¿Ha visto algo que no tendrá al predecir? | 7.2 |
+| Sesgo | ¿Falla más con unos grupos que con otros? | 7.3 |
+| Estabilidad y plausibilidad | ¿Cambia la cifra con otra división? ¿Tiene sentido lo que predice? | 7.4 |
+
 ### Apartado 7.1. La línea base: un modelo se juzga contra no tener modelo
 
-Toda métrica es relativa. Un R² de 0,884 o una exactitud de 0,775 solo significan algo comparados con lo que se conseguiría **sin aprender nada**: predecir la media, o la clase más frecuente. Ya conoces los dos estimadores tontos; aquí se formaliza la costumbre de ponerlos siempre en la misma tabla que el modelo.
+Toda métrica es relativa. Un R² de 0,884 o una exactitud de 0,775 solo significan algo comparados con lo que se conseguiría **sin aprender nada**: predecir la media, o la clase más frecuente. Esa referencia es la **línea base**. Ya conoces los dos estimadores tontos; aquí se formaliza la costumbre de ponerlos siempre en la misma tabla que el modelo.
 
 **Para seguir este apartado en un cuaderno nuevo.** Empieza por esta celda, que reúne lo que el apartado usa de los anteriores:
 
@@ -1980,11 +2111,22 @@ línea base (media)   R² -0.010   MAE  180.9 €
 regresión lineal     R²  0.884   MAE   59.0 €
 ```
 
-El error medio de no tener modelo es 181 €; el del modelo, 59: la regresión ahorra 122 € de error por anuncio. Esa es la frase que va en la ficha y la que entiende el portal — un R² de 0,884 no se lo dice —. Fíjate en el R² de la línea base: −0,010 y no 0,0, porque la media que aprendió es la del entrenamiento y la prueba tiene otra; es la prueba de que un R² ligeramente negativo no es un error de cálculo. Regla: **ningún modelo se presenta sin su línea base al lado**, y un modelo que no la supera claramente no ha aprendido, tenga la métrica que tenga.
+**Lo nuevo del código.**
+
+- `def pipeline(numericas, estimador):` define una función que fabrica el pipeline de siempre con el estimador que le pases. Es la misma idea que la función `arbol` del apartado 5.3. El último paso se llama `"modelo"`.
+- La división es la del apartado 3: mismas columnas, misma semilla.
+- `DummyRegressor()`, sin opciones, usa la estrategia por defecto: responder siempre la media del entrenamiento (apartado 2.2).
+- El bucle entrena los dos modelos con los mismos datos e imprime, de cada uno, el R² y el MAE en la misma prueba.
+
+**La salida.** Una línea por modelo. El error medio de no tener modelo es 181 €; el del modelo, 59: la regresión ahorra 122 € de error por anuncio (180,9 − 59,0 = 121,9). Esa es la frase que va en la ficha y la que entiende el portal — un R² de 0,884 no se lo dice —.
+
+Fíjate en el R² de la línea base: −0,010 y no 0,0, porque la media que aprendió es la del entrenamiento y la prueba tiene otra. La del entrenamiento es 533,3 € y la de la prueba, 510,5 €. R² compara con la media de la prueba, y la línea base responde 22,8 € más: lo hace un poco peor. Es la prueba de que un R² ligeramente negativo no es un error de cálculo.
+
+Regla: **ningún modelo se presenta sin su línea base al lado**, y un modelo que no la supera claramente no ha aprendido, tenga la métrica que tenga.
 
 ### Apartado 7.2. La fuga de datos
 
-La **fuga de datos** (*data leakage*) es que el modelo vea, al entrenar, información que **no existirá cuando tenga que predecir**. Produce métricas magníficas en el aula y modelos inútiles en producción, y es el error más grave de la unidad porque no da ningún mensaje de error: todo funciona, y funciona demasiado bien. `viviendas.csv` trae dos fugas a propósito, una evidente y una sutil:
+La **fuga de datos** (*data leakage*) es que el modelo vea, al entrenar, información que **no existirá cuando tenga que predecir**. Produce métricas magníficas en el aula y modelos inútiles en producción, es decir, cuando el modelo se usa de verdad. Es el error más grave de la unidad porque no da ningún mensaje de error: todo funciona, y funciona demasiado bien. `viviendas.csv` trae dos fugas a propósito, una evidente y una sutil:
 
 ```python
 yc = v["alquilada_rapido"]
@@ -2006,9 +2148,42 @@ columnas honestas        validación cruzada 0.671   prueba 0.775
 + dias_hasta_alquiler    validación cruzada 0.996   prueba 1.000
 ```
 
-La evidente: `dias_hasta_alquiler` es la etiqueta disfrazada — `alquilada_rapido` se calculó a partir de ella —, y con esa columna el árbol acierta el 100 %. Nadie la incluiría a propósito; se cuela cuando se hace `X = v.drop(columns=["alquilada_rapido"])` sin pensar qué queda dentro. La sutil: `visitas_anuncio` sube la validación cruzada de 0,671 a 0,758 y **también es fuga**, porque las visitas se acumulan *después* de publicar, y la pregunta del portal se hace *al* publicar. Un modelo con esa columna funcionaría de maravilla evaluado sobre anuncios ya cerrados y no serviría para uno nuevo, donde las visitas valen cero. La pregunta que detecta toda fuga es una sola, y se hace columna a columna: **«¿este dato existe en el momento en que hay que predecir?»**. Si la respuesta es no, fuera, aunque duela la métrica.
+**Lo nuevo del código.** Sigue en la sesión del apartado 7.1: usa `v`, `num_reg`, `categoricas` y la función `pipeline`.
 
-Hay una tercera fuga, más silenciosa, que la unidad lleva evitando desde el apartado 2.4: hacer cualquier preprocesado — imputar, escalar, codificar — sobre la tabla **entera** antes de dividir. La media con la que imputas, o la desviación con la que escalas, se ha calculado con filas de prueba; el modelo no ha visto sus etiquetas, pero sí su distribución. El pipeline lo impide por construcción, y por eso es obligatorio. Señal de alarma general: **cuando una métrica sube mucho de golpe, sospecha antes de celebrar**.
+- `yc` es el objetivo de clasificación, `alquilada_rapido`. `base` son las seis numéricas del árbol del apartado 4.
+- El bucle recorre tres parejas: un rótulo y una lista de columnas numéricas. La primera es la lista honesta; las otras dos le añaden una columna cada una.
+- Dentro, todo es conocido: la división estratificada, el árbol de profundidad 4, la validación cruzada del apartado 5.3 y la exactitud en prueba.
+
+**La salida.** Tres líneas, el mismo árbol con tres listas de columnas. La primera es el árbol del apartado 4: 0,671 y 0,775. En aciertos sobre los 80 anuncios de prueba:
+
+| Columnas | Validación cruzada | Prueba | Aciertos en prueba |
+|---|---|---|---|
+| Honestas | 0,671 | 0,775 | 62 de 80 |
+| Con `visitas_anuncio` | 0,758 | 0,812 | 65 de 80 |
+| Con `dias_hasta_alquiler` | 0,996 | 1,000 | 80 de 80 |
+
+**La evidente.** `dias_hasta_alquiler` es la etiqueta disfrazada — `alquilada_rapido` se calculó a partir de ella —, y con esa columna el árbol acierta el 100 %. Le basta una pregunta: ¿tardó 30 días o menos? El 0,996 de la validación cruzada son 239 aciertos de 240. El único fallo es un anuncio de 31 días: en su pliegue, el entrenamiento no tenía ninguno de 31 y el corte del árbol cayó justo ahí. Nadie la incluiría a propósito; se cuela cuando se hace `X = v.drop(columns=["alquilada_rapido"])` sin pensar qué queda dentro. `drop` quita la columna que nombras y deja **todas** las demás, también las que no deberían entrar.
+
+**La sutil.** `visitas_anuncio` sube la validación cruzada de 0,671 a 0,758 y **también es fuga**, porque las visitas se acumulan *después* de publicar, y la pregunta del portal se hace *al* publicar. Mira por qué ayuda tanto:
+
+```python
+print(v.groupby("alquilada_rapido")["visitas_anuncio"].mean().round(1))
+```
+
+```
+alquilada_rapido
+no    15.8
+sí     6.7
+Name: visitas_anuncio, dtype: float64
+```
+
+Los anuncios lentos acumulan 15,8 visitas de media y los rápidos, 6,7: un anuncio que tarda sigue recibiendo visitas. La columna no anuncia que el piso tardará; lo cuenta cuando ya ha tardado.
+
+Un modelo con esa columna funcionaría de maravilla evaluado sobre anuncios ya cerrados y no serviría para uno nuevo, donde las visitas valen cero. La pregunta que detecta toda fuga es una sola, y se hace columna a columna: **«¿este dato existe en el momento en que hay que predecir?»**. Si la respuesta es no, fuera, aunque duela la métrica.
+
+Hay una tercera fuga, más silenciosa, que la unidad lleva evitando desde el apartado 2.4: hacer cualquier preprocesado — imputar, escalar, codificar — sobre la tabla **entera** antes de dividir. La media con la que imputas, o la desviación con la que escalas, se ha calculado con filas de prueba; el modelo no ha visto sus etiquetas, pero sí su distribución, es decir, cómo se reparten sus valores. El pipeline lo impide por construcción, y por eso es obligatorio.
+
+Señal de alarma general: **cuando una métrica sube mucho de golpe, sospecha antes de celebrar**.
 
 ### Apartado 7.3. Sesgo: el error no se reparte igual
 
@@ -2043,9 +2218,22 @@ casa     93.0     28
 piso     38.4     43
 ```
 
-El precio orientativo de un **piso** falla 38 € de media; el de una **casa**, 93: más del doble, y ya sabías por qué desde los residuos del apartado 3.3. Por localidad el error va de 36 € (Biota) a 88 (Sos del Rey Católico), pero mira la columna `count` antes de creer la primera: dos anuncios de prueba no dicen nada de Sos, y cinco poco de Luna. El error por subgrupo se calcula **con el tamaño del subgrupo al lado**, y las conclusiones se limitan a los grupos con filas suficientes: Tauste (22) y Ejea (20) sí son comparables, y el modelo es casi el doble de preciso en el primero.
+**Lo nuevo del código.**
 
-Esto conecta con algo que va más allá de la métrica. Un modelo que es peor en las localidades pequeñas — porque tiene menos ejemplos de ellas — y que se despliega igual para todas **trata peor a quien menos datos aporta**, sin que nadie lo haya decidido. Trasladado a un modelo que puntúa personas en vez de viviendas, ese mecanismo es la definición de un sesgo algorítmico, y la comprobación es la misma que acabas de hacer: la métrica **por grupo**, con el tamaño al lado, antes de dar el modelo por bueno. Con el signo del residuo (no su valor absoluto) se ve además si un grupo va sistemáticamente sobrevalorado o infravalorado; en E23 lo harás.
+- Las cuatro primeras líneas vuelven a la regresión del precio y la entrenan con la función `pipeline`.
+- `res` es una tabla con la localidad y el tipo de los 80 anuncios de prueba. `.copy()` hace una copia, para añadirle una columna sin tocar `X_pru`.
+- `error_abs` es el error sin signo de cada anuncio: lo real menos lo predicho, con `.abs()`.
+- `groupby("localidad")["error_abs"].agg(["mean", "count"])` calcula, por localidad, el error medio y cuántos anuncios hay. La media de cada grupo es el MAE de ese grupo. `sort_values("mean")` ordena de menor a mayor error.
+
+**La salida.** Dos tablas: por localidad y por tipo. `mean` es el error medio en euros y `count`, cuántos anuncios de prueba hay en el grupo.
+
+El precio orientativo de un **piso** falla 38 € de media; el de una **casa**, 93: más del doble, y ya sabías por qué desde los residuos del apartado 3.3. Por localidad el error va de 36 € (Biota) a 88 (Sos del Rey Católico), pero mira la columna `count` antes de creer la primera: dos anuncios de prueba no dicen nada de Sos, y cinco poco de Luna.
+
+El error por subgrupo se calcula **con el tamaño del subgrupo al lado**, y las conclusiones se limitan a los grupos con filas suficientes: Tauste (22) y Ejea (20) sí son comparables, y el modelo es casi el doble de preciso en el primero (41,4 € frente a 74,3 €).
+
+Esto conecta con algo que va más allá de la métrica. Un modelo que es peor en las localidades pequeñas — porque tiene menos ejemplos de ellas — y que se despliega — se pone en uso — igual para todas **trata peor a quien menos datos aporta**, sin que nadie lo haya decidido. Trasladado a un modelo que puntúa personas en vez de viviendas, ese mecanismo es la definición de un **sesgo algorítmico**: un modelo que falla más con unos grupos que con otros. La comprobación es la misma que acabas de hacer: la métrica **por grupo**, con el tamaño al lado, antes de dar el modelo por bueno.
+
+En el apartado 3.3, «sesgado» era otra cosa: equivocarse casi siempre hacia el mismo lado. Las dos ideas se juntan aquí: con el signo del residuo (no su valor absoluto) se ve además si un grupo va sistemáticamente sobrevalorado o infravalorado; en E23 lo harás.
 
 ### Apartado 7.4. Estabilidad y plausibilidad
 
@@ -2063,9 +2251,13 @@ print(r2, round(pd.Series(r2).mean(), 3), round(pd.Series(r2).std(), 3))
 [0.884, 0.92, 0.932, 0.936, 0.943] 0.923 0.023
 ```
 
+**Lo nuevo del código.** Es el bucle de semillas del apartado 5.3, ahora con la regresión. Las cinco semillas son cualesquiera; lo que importa es que sean varias. En cada vuelta divide con una semilla, entrena y guarda el R² en prueba en la lista `r2`. La última línea imprime la lista, su media y su desviación típica.
+
+**La salida.** Cinco R², uno por semilla; el primero es el de la semilla 26. La media: (0,884 + 0,920 + 0,932 + 0,936 + 0,943) ÷ 5 = 4,615 ÷ 5 = 0,923.
+
 El 0,884 de toda la unidad resulta ser la **peor** de cinco divisiones; la media es 0,923 con una desviación de 0,023. Ninguna de las dos cifras es «la verdadera»: lo honesto es comunicar un rango — «R² entre 0,88 y 0,94 según la división» —, y que la semilla 26 caiga en el extremo bajo es una advertencia de que el modelo depende un poco de qué casas grandes le toquen en prueba. Un modelo cuyas cifras bailaran entre 0,6 y 0,9 no estaría diciendo nada.
 
-**Plausibilidad.** La comprobación final no es estadística: es mirar la predicción y preguntarse si tiene sentido. Dos formas de que no lo tenga. La primera, **predecir fuera del dominio** de los datos de entrenamiento:
+**Plausibilidad.** Algo es plausible cuando tiene sentido para quien conoce el problema. La comprobación final no es estadística: es mirar la predicción y preguntarse si tiene sentido. Dos formas de que no lo tenga. La primera, **predecir fuera del dominio** de los datos de entrenamiento. El **dominio** es el rango de valores que el modelo ha visto: de qué superficie a qué superficie, de qué antigüedad a qué antigüedad.
 
 ```python
 modelo = pipeline(num_reg, LinearRegression()).fit(X, y)
@@ -2081,7 +2273,26 @@ print(v[["superficie_m2", "antiguedad_anios"]].max().to_dict())
 {'superficie_m2': 258, 'antiguedad_anios': 95}
 ```
 
-Un piso de 400 m² y 120 años a reformar en Erla, sin ascensor ni calefacción: 1.259 € al mes, dice el modelo, sin protestar. No ha visto nunca una vivienda de más de 258 m² ni de más de 95 años; la recta se prolonga sin límite y la predicción es una **extrapolación** sin base. Un modelo no avisa cuando le preguntas algo que no sabe: eso lo tienes que comprobar tú, comparando cada entrada con los rangos de los datos de entrenamiento — es la comprobación que la aplicación web de la UD6 tendrá que hacer antes de llamar a `predict`.
+**Lo nuevo del código.**
+
+- `fit(X, y)` entrena con las 320 filas, sin dividir. Aquí no se va a medir nada: solo se quiere ver qué responde el modelo.
+- `raro` es una tabla de una fila, hecha con una lista que contiene un diccionario: cada clave es una columna. Lleva las once características, con los mismos nombres que el entrenamiento.
+- `modelo.predict(raro)` devuelve un *array* con una predicción, y `[0]` la saca.
+- `v[[...]].max().to_dict()` da el valor más alto de dos columnas en los datos.
+
+**La salida.** Un piso de 400 m² y 120 años a reformar en Erla, sin ascensor ni calefacción: 1.259 € al mes, dice el modelo, sin protestar. No ha visto nunca una vivienda de más de 258 m² ni de más de 95 años; la recta se prolonga sin límite y la predicción es una **extrapolación** sin base: una predicción para valores que quedan fuera de lo que el modelo ha visto. Para medir el disparate:
+
+```python
+print(v.loc[v["localidad"] == "Erla", "precio_mes"].max(), (v["precio_mes"] > 1259).sum())
+```
+
+```
+660 2
+```
+
+El anuncio más caro de Erla es de 660 €, y en toda la tabla solo 2 de los 320 pasan de 1.259 €. El modelo le pone casi el doble que al más caro de su pueblo a un piso viejo y por reformar, solo porque 400 m² multiplicados por el coeficiente de la superficie dan mucho.
+
+Un modelo no avisa cuando le preguntas algo que no sabe: eso lo tienes que comprobar tú, comparando cada entrada con los rangos de los datos de entrenamiento — es la comprobación que la aplicación web de la UD6 tendrá que hacer antes de llamar a `predict`.
 
 La segunda forma es **aplicar un modelo a datos que no son los suyos**, y es donde aparece el R² negativo que el apartado 3.3 prometió:
 
@@ -2098,7 +2309,15 @@ print(round(solo_recientes.score(antiguas[num_reg + categoricas], antiguas["prec
 -2.785
 ```
 
-Un modelo entrenado solo con las 30 viviendas de menos de diez años, aplicado a las 51 de más de sesenta: R² de **−2,785**, casi cuatro veces peor que predecir la media. No es que el algoritmo falle; es que aprendió sobre un mundo (pisos recientes, con treinta ejemplos para decenas de columnas) y se le pregunta por otro. Es exactamente lo que pasaría con el modelo del portal aplicado a otra comarca, o el año que viene si el mercado cambia: **un modelo vale para los datos que se parecen a los suyos**, y la ficha del apartado 8 tiene una casilla para decir cuáles son.
+**Lo nuevo del código.**
+
+- `v[v["antiguedad_anios"] <= 10]` se queda con las filas que cumplen la condición: las viviendas de diez años o menos. `antiguas`, las de sesenta o más.
+- `solo_recientes` se entrena **solo** con las recientes.
+- `solo_recientes.score(...)` lo mide sobre las antiguas, que no ha visto nunca.
+
+**La salida.** Un modelo entrenado solo con las 30 viviendas de diez años o menos, aplicado a las 51 de sesenta o más: R² de **−2,785**, casi cuatro veces peor que predecir la media. La cuenta sale de la fórmula del apartado 3.3: si R² = 1 − cociente, el cociente vale 1 + 2,785 = 3,785. Los errores al cuadrado del modelo suman 3,785 veces los de responder siempre la media.
+
+No es que el algoritmo falle; es que aprendió sobre un mundo (pisos recientes, con treinta ejemplos para decenas de columnas) y se le pregunta por otro. Es exactamente lo que pasaría con el modelo del portal aplicado a otra comarca, o el año que viene si el mercado cambia: **un modelo vale para los datos que se parecen a los suyos**, y la ficha del apartado 8 tiene una casilla para decir cuáles son.
 
 **Ejercicios del apartado.**
 
@@ -2111,6 +2330,14 @@ Un modelo entrenado solo con las 30 viviendas de menos de diez años, aplicado a
 ## Apartado 8. Documentar el entrenamiento, el ajuste y los resultados
 
 Un modelo sin documentación es un fichero binario que predice cosas y del que nadie sabe con qué datos se entrenó, qué columnas espera ni cuánto se equivoca. El criterio RA3.f pide documentar el proceso de entrenamiento, ajuste y obtención de resultados, y en este módulo esa documentación tiene tres piezas que ya conoces en parte: el `DECISIONES.md` del repositorio, ahora con una **tabla de experimentos**; una pieza nueva, la **ficha del modelo**, que acompaña a cada modelo guardado; y el **script que lo reentrena desde cero**, que es la única prueba de que todo lo anterior es verdad.
+
+| Pieza | Fichero | Pregunta que responde | Apartado |
+|---|---|---|---|
+| Ficha del modelo | `FICHA_MODELO.md` | ¿Qué es este modelo y cuánto me puedo fiar de él? | 8.1 |
+| Decisiones y tabla de experimentos | `DECISIONES.md` | ¿Qué se probó y por qué se eligió este? | 8.2 |
+| Script de reentrenamiento | `entrenar_regresion.py` | ¿Puedo volver a obtenerlo yo, con las mismas cifras? | 8.3 |
+
+Las dos primeras son texto en Markdown, como el `DECISIONES.md` de las unidades anteriores. La tercera es un programa.
 
 ### Apartado 8.1. La ficha del modelo
 
@@ -2163,11 +2390,52 @@ Python, pandas y scikit-learn en las versiones anotadas en `regresion_precio.ent
 `python entrenar_regresion.py` regenera `modelos/regresion_precio.joblib` con estas mismas cifras.
 ```
 
-Cada casilla está escrita para que **alguien que no ha visto el cuaderno** pueda usar el modelo bien y no usarlo mal. Las casillas 3 y 4 son la memoria de las decisiones de los apartados 2.1 y 7.2; la 7 es el resumen honesto — validación cruzada, prueba, estabilidad y línea base, las cuatro, porque cada una cuenta algo que las otras no —; la 8 es la más valiosa y la que más cuesta escribir, porque obliga a decir en qué falla lo que has hecho. Y la 9 es nueva en este módulo: los materiales no fijan versiones, pero **tu modelo sí las tiene** — el fichero `joblib` que guardaste se carga con garantías solo en el entorno en que se creó, y quien reproduzca tu entrega necesita saber cuál era. El script del apartado 8.3 las anota por ti.
+**Cómo se rellena.** Ninguna casilla se inventa ni se escribe de memoria: cada dato sale de algo que ya has hecho en la unidad. De dónde sale cada uno:
+
+| Casilla | Pregunta que responde | De dónde sale |
+|---|---|---|
+| 1. Pregunta que responde | ¿Para qué sirve y para qué no? | La pregunta del portal (apartado 3) |
+| 2. Datos de entrenamiento | ¿Con qué se entrenó y qué rangos cubre? | El fichero y sus mínimos y máximos (abajo) |
+| 3. Columnas de entrada | ¿Qué hay que darle para predecir? | Las listas `numericas` y `categoricas` (apartado 3.2) |
+| 4. Columnas excluidas | ¿Qué se dejó fuera y por qué? | Apartados 2.1 y 7.2 |
+| 5. División y semilla | ¿Cómo se repartieron las filas? | `train_test_split` (apartado 2.3) |
+| 6. Algoritmo e hiperparámetros | ¿Qué modelo es y con qué opciones? | El pipeline (apartado 3.2) y lo descartado (apartado 5.4) |
+| 7. Métricas | ¿Cuánto acierta? | Apartado 3.3 (prueba), apartado 8.3 (validación cruzada), apartado 7.4 (estabilidad), apartado 7.1 (línea base) |
+| 8. Limitaciones | ¿Dónde falla? | Apartados 7.3 y 7.4 |
+| 9. Entorno | ¿Con qué versiones se entrenó? | El fichero que escribe el script (apartado 8.3) |
+| 10. Reproducir | ¿Cómo lo vuelvo a obtener? | El script (apartado 8.3) |
+
+Los rangos de la casilla 2 se le piden a la tabla `v`, cargada como siempre:
+
+```python
+print(v[["superficie_m2", "antiguedad_anios", "precio_mes"]].agg(["min", "max"]))
+print(v["localidad"].nunique(), len(v))
+```
+
+```
+     superficie_m2  antiguedad_anios  precio_mes
+min             45                 1         160
+max            258                95        1530
+8 320
+```
+
+`agg(["min", "max"])` da el valor más bajo y el más alto de cada columna, y `nunique()` cuenta las localidades distintas. De ahí salen «45-258 m², 1-95 años, ocho localidades, 160-1.530 €/mes» y los 320 anuncios. Esos rangos son el **dominio** del apartado 7.4: fuera de ellos, el modelo extrapola.
+
+**Cómo se lee.** Cada casilla está escrita para que **alguien que no ha visto el cuaderno** pueda usar el modelo bien y no usarlo mal.
+
+- La casilla 1 dice también lo que el modelo **no** es. Una tasación es la valoración oficial que hace un profesional; el modelo solo orienta.
+- Las casillas 3 y 4 son la memoria de las decisiones de los apartados 2.1 y 7.2.
+- La 7 es el resumen honesto — validación cruzada, prueba, estabilidad y línea base, las cuatro, porque cada una cuenta algo que las otras no —. La validación cruzada dice con qué cifra se eligió el modelo; la prueba, cuánto acierta con anuncios que no vio; la estabilidad, cuánto baila esa cifra; la línea base, cuánto mejora a no tener modelo.
+- La 8 es la más valiosa y la que más cuesta escribir, porque obliga a decir en qué falla lo que has hecho.
+- La 9 es nueva en este módulo: los materiales no fijan versiones, pero **tu modelo sí las tiene** — el fichero `joblib` que guardaste se carga con garantías solo en el entorno en que se creó, y quien reproduzca tu entrega necesita saber cuál era. El script del apartado 8.3 las anota por ti.
+
+**La tentación.** Copiar esta ficha y cambiarle las cifras a mano. Una ficha vale lo que valen sus cifras, y una cifra tecleada de memoria acaba siendo falsa el día que cambias algo y no la actualizas. Dos señales de una ficha mala: una casilla 8 que dice «ninguna», y una cifra que no encuentras en ninguna salida.
+
+**Cómo se comprueba.** Recorre la casilla 7 con el dedo: cada número tiene que estar en una salida de tu cuaderno o de tu script. Aquí, 0,884, 59,0 y 79,2 están en el apartado 3.3; 0,930, en la salida del apartado 8.3; el rango 0,884-0,943, en el apartado 7.4; −0,010 y 180,9, en el apartado 7.1.
 
 ### Apartado 8.2. `DECISIONES.md` con tabla de experimentos
 
-El `DECISIONES.md` de esta unidad hereda la estructura del módulo — protección de datos, decisiones técnicas con sus cifras, herramientas de IA — y añade una sección que en aprendizaje automático es imprescindible: la **tabla de experimentos**. Ajustar un modelo es probar cosas, y la tabla registra **qué probaste, con qué resultado y con qué te quedaste**, incluidos los intentos que no salieron. El de la unidad, tal como debería quedar en tu repositorio:
+El `DECISIONES.md` de esta unidad hereda la estructura del módulo — protección de datos, decisiones técnicas con sus cifras, herramientas de IA — y añade una sección que en aprendizaje automático es imprescindible: la **tabla de experimentos**. Un **experimento** es cada cosa que pruebas y mides: otro modelo, otras columnas, otro hiperparámetro. Ajustar un modelo es probar cosas, y la tabla registra **qué probaste, con qué resultado y con qué te quedaste**, incluidos los intentos que no salieron. El de la unidad, tal como debería quedar en tu repositorio:
 
 ```markdown
 # DECISIONES — UD3, portal comarcal de vivienda
@@ -2210,11 +2478,44 @@ El `DECISIONES.md` de esta unidad hereda la estructura del módulo — protecci�
 - Asistente usado para: (declarar aquí, o "no se ha usado").
 ```
 
-Fíjate en las filas 3 y 4 de la tabla: dos experimentos **descartados**, con sus cifras. Un `DECISIONES.md` que solo recoge lo que funcionó parece más limpio y vale menos: quien lo lea no sabe si probaste Ridge y no mejoró o si no se te ocurrió, y esa diferencia es exactamente lo que se defiende. La fila 8 contiene la decisión de negocio de la unidad — el modelo elegido para el portal no es el de mayor exactitud —, y la tabla es lo que permite explicarla en treinta segundos.
+**Cómo se lee la tabla.** Cada fila es un experimento y tiene seis columnas:
+
+- **n.º**: el orden en que se hicieron.
+- **modelo / pregunta**: a cuál de las tres preguntas del portal pertenece.
+- **cambio probado**: qué se prueba en ese experimento, dicho en pocas palabras.
+- **validación cruzada**: la cifra con la que se decide. Una raya, «—», significa que no se midió.
+- **prueba**: la cifra en los 80 anuncios apartados. Se anota, pero no se usa para elegir (apartado 5.3).
+- **decisión**: qué se hace con ese experimento. «Referencia» es el punto de partida con el que se compara; «candidato», uno que podría valer; «ELEGIDO», el que se queda; «descartado», el que no, con el motivo.
+
+En el fichero hay tres abreviaturas: «CV» es la validación cruzada, por sus siglas en inglés; «prof.» es la profundidad del árbol; y «Dummy», el estimador tonto de la línea base.
+
+Ninguna fila es nueva. Cada una es un resultado que ya has visto:
+
+| Filas | De dónde salen |
+|---|---|
+| 1 | Apartado 3.1 (recta) y apartado 3.3 (su MAE en prueba) |
+| 2 | Apartados 3.2 y 3.3; la validación cruzada, del script del apartado 8.3 |
+| 3 | Apartado 5.4 (`Ridge`) |
+| 4 | Apartado 4.4 |
+| 5 | Apartados 4.1 y 5.3; el 0,65, del apartado 4.2 |
+| 6 | Apartado 5.2, segunda tabla, profundidad 1 |
+| 7 y 8 | Apartado 5.4, las dos búsquedas |
+| 9 | Apartado 6.2 |
+| 10 | Apartado 6.3 |
+
+Una tabla en Markdown se escribe con barras verticales: cada fila es una línea, las barras separan las columnas y la segunda línea, la de guiones, separa la cabecera.
+
+Fíjate en las filas 3 y 4 de la tabla: dos experimentos **descartados**, con sus cifras. Un `DECISIONES.md` que solo recoge lo que funcionó parece más limpio y vale menos: quien lo lea no sabe si probaste Ridge y no mejoró o si no se te ocurrió, y esa diferencia es exactamente lo que se defiende.
+
+La fila 8 contiene la decisión de negocio de la unidad — el modelo elegido para el portal no es el de mayor exactitud —, y la tabla es lo que permite explicarla en treinta segundos. La fila 7 acierta más (0,812 frente a 0,725), pero la 8 detecta 26 de los 28 anuncios lentos, que es lo que el portal pidió.
+
+**La tentación.** Rellenar la tabla al final, de memoria, y solo con lo que salió bien. La tabla se rellena **según pruebas**: una fila cada vez que mides algo, antes de pasar a lo siguiente. La otra tentación es elegir mirando la columna de prueba. Se elige con la de validación cruzada.
+
+**Cómo se comprueba.** Como en la ficha: cada cifra de la tabla está en una salida. Y cuenta los «descartado»: si no hay ninguno, falta trabajo o falta contarlo.
 
 ### Apartado 8.3. Reproducibilidad: el script que reentrena desde cero
 
-Un cuaderno es un documento; un modelo reproducible necesita además un **script** que, ejecutado en una carpeta limpia, produzca el mismo fichero `joblib` con las mismas cifras. El de la regresión del apartado 3, completo:
+Un cuaderno es un documento; un modelo reproducible necesita además un **script** que, ejecutado en una carpeta limpia, produzca el mismo fichero `joblib` con las mismas cifras. Un script es un fichero `.py` que se ejecuta entero, de arriba abajo, desde el terminal. **Reproducible** quiere decir que otra persona, con tu script y tus datos, obtiene lo mismo que tú. El de la regresión del apartado 3, completo:
 
 ```python
 """Reentrena desde cero el modelo de precio orientativo del portal (UD3, apartado 3)."""
@@ -2283,9 +2584,59 @@ filas_prueba: 80
 modelo guardado y comprobado; versiones del entorno anotadas en modelos/regresion_precio.entorno.txt
 ```
 
-Ejecutado dos veces seguidas, imprime exactamente lo mismo — es la prueba de la semilla —, y las cinco cifras son las de la ficha. Lo que hace el script, y lo que se te exigirá en cada entrega: **constantes** arriba (semilla y columnas, para que nadie tenga que buscarlas), **funciones** separadas para cargar, construir y entrenar (las mismas que importa el cuaderno, así el cuaderno y el script no pueden divergir), la **aserción** de que el modelo recuperado del disco predice lo mismo que el recién entrenado, y el fichero de **entorno** con las versiones de Python, pandas y scikit-learn que se usaron, que es lo que la casilla 9 de la ficha referencia. `pip freeze > requirements.txt` completa el cuadro con todas las dependencias.
+**Cómo se ejecuta.** Guarda el código en un fichero llamado `entrenar_regresion.py`, en la misma carpeta que `viviendas.csv`. Con el entorno virtual de la unidad activado, escribe en el terminal, dentro de esa carpeta:
 
-Dos avisos sobre el fichero `joblib`. Guarda el pipeline entero — preprocesado y modelo — y solo se garantiza que se carga bien **con las mismas versiones** con que se guardó; con otras puede cargar con un aviso, o no cargar. Por eso el script es la pieza principal y el `joblib` la secundaria: si el fichero deja de cargar, se reentrena. Y un fichero `joblib` es código serializado: **nunca cargues uno de origen desconocido**, porque cargarlo puede ejecutar lo que contenga. En el proyecto de la UD6, el modelo que la aplicación web cargue será el tuyo, generado por tu script, y así se documenta.
+```
+python entrenar_regresion.py
+```
+
+**Lo nuevo del código.** El pipeline, la división y las métricas son los de los apartados 3.2 y 3.3. Lo nuevo es cómo está organizado:
+
+- La primera línea, entre tres comillas, es una cadena de documentación: dice qué hace el fichero.
+- `import platform` e `import sklearn` solo se usan al final, para preguntar las versiones.
+- `SEMILLA`, `NUMERICAS` y `CATEGORICAS` son **constantes**: valores que no cambian en todo el programa. Se escriben en mayúsculas por costumbre y van arriba.
+- Hay tres funciones. `cargar(ruta)` lee el fichero sin la columna de contacto. `construir()` devuelve el pipeline sin entrenar. `entrenar(v)` divide, mide y entrena.
+- Dentro de `entrenar`, `cross_val_score(..., scoring="r2")` calcula el R² en validación cruzada, solo con el entrenamiento. `metricas` es un diccionario con las cinco cifras, y `return modelo, metricas, X_pru` devuelve tres cosas a la vez. `X_pru` se devuelve porque el programa principal la necesita para la aserción.
+- `if __name__ == "__main__":` separa las funciones del programa principal. Lo que va debajo se ejecuta **solo** cuando lanzas el fichero desde el terminal. Si otro programa hace `import` de este fichero, se queda con las funciones y no entrena ni guarda nada.
+- `assert condición, "mensaje"` es la aserción del apartado 3.4, ahora con el texto que se verá si falla.
+- `platform.python_version()`, `pd.__version__` y `sklearn.__version__` devuelven la versión instalada de cada pieza.
+- `with open(ruta, "w") as f:` abre un fichero para escribir y lo cierra solo al terminar. `f.write(...)` escribe en él una línea por pieza.
+- El último bucle recorre el diccionario e imprime cada cifra con su nombre.
+
+**La salida.** Seis líneas: las cinco cifras y un mensaje final. `0.93` es 0,930: al imprimir, Python no escribe el cero final. El script deja además dos ficheros en `modelos/`: el modelo, `regresion_precio.joblib`, y `regresion_precio.entorno.txt`, con tres líneas que dicen la versión de Python, de pandas y de scikit-learn con que se entrenó.
+
+Ejecutado dos veces seguidas, imprime exactamente lo mismo — es la prueba de la semilla —, y las cinco cifras son las de la ficha.
+
+**Lo que se te exigirá en cada entrega.** Cuatro cosas, que son las que hace el script:
+
+- **Constantes** arriba (semilla y columnas, para que nadie tenga que buscarlas).
+- **Funciones** separadas para cargar, construir y entrenar (las mismas que importa el cuaderno, así el cuaderno y el script no pueden divergir).
+- La **aserción** de que el modelo recuperado del disco predice lo mismo que el recién entrenado.
+- El fichero de **entorno** con las versiones de Python, pandas y scikit-learn que se usaron, que es lo que la casilla 9 de la ficha referencia.
+
+`pip freeze > requirements.txt` completa el cuadro con todas las dependencias.
+
+«Las mismas que importa el cuaderno» es esto. En un cuaderno guardado en la misma carpeta:
+
+```python
+from entrenar_regresion import cargar, entrenar
+
+modelo, metricas, X_pru = entrenar(cargar("viviendas.csv"))
+print(metricas["r2_prueba"], metricas["mae_prueba"])
+```
+
+```
+0.884 59.0
+```
+
+El cuaderno no vuelve a escribir el pipeline: lo pide al script. Y fíjate en lo que **no** ha salido: ni las seis líneas ni el mensaje de «modelo guardado». Es el `if __name__ == "__main__":` en acción. Así, si cambias una columna en el script, el cuaderno la cambia también, y nunca dan cifras distintas.
+
+**La tentación.** Entregar el cuaderno y el fichero `joblib` sin el script, o un script que solo funciona en tu ordenador porque depende de variables que quedaron en memoria. La comprobación es la «carpeta limpia»: copia a una carpeta vacía solo el script y `viviendas.csv`, ejecútalo y mira si salen las mismas cifras.
+
+Dos avisos sobre el fichero `joblib`.
+
+- Guarda el pipeline entero — preprocesado y modelo — y solo se garantiza que se carga bien **con las mismas versiones** con que se guardó; con otras puede cargar con un aviso, o no cargar. Por eso el script es la pieza principal y el `joblib` la secundaria: si el fichero deja de cargar, se reentrena.
+- Un fichero `joblib` es código serializado, es decir, un objeto de Python convertido en bytes para guardarlo en disco. **Nunca cargues uno de origen desconocido**, porque cargarlo puede ejecutar lo que contenga. En el proyecto de la UD6, el modelo que la aplicación web cargue será el tuyo, generado por tu script, y así se documenta.
 
 **Ejercicios del apartado.**
 
@@ -2298,33 +2649,54 @@ Dos avisos sobre el fichero `joblib`. Guarda el pipeline entero — preprocesado
 
 Los mensajes de scikit-learn son largos pero precisos; la mayoría de los errores de la unidad se resuelven leyendo la primera línea. Los nueve que más se repiten, con el mensaje tal como aparece.
 
-**`ValueError: Expected a 2-dimensional container but got <class 'pandas.Series'> instead.`** Has pasado `v["superficie_m2"]` (una `Series`, un corchete) donde el estimador espera una tabla. `X` es siempre un `DataFrame`: `v[["superficie_m2"]]`, dos corchetes, aunque sea una columna.
+**Dónde mirar.** Cuando algo falla, Python imprime un bloque largo, la **traza** (*traceback*): la lista de llamadas que llevaron al error. Lo que importa está al final: la última parte empieza por el **tipo** de error (`ValueError`, `KeyError`…) y sigue con el mensaje. Un poco más arriba está la línea de **tu** código que lo provocó: en un cuaderno la señala una flecha; en el terminal, la palabra `line` y su número. Cada error de la lista lleva su traducción, la causa, el arreglo y una comprobación de una línea.
 
-**`ValueError: could not convert string to float: 'Erla'`** Una columna de texto ha llegado al estimador sin codificar. Falta el `OneHotEncoder` para esa columna en el `ColumnTransformer`, o la columna no está en ninguna de las dos listas (numéricas o categóricas) y ha pasado por defecto. Comprueba las listas contra `v.dtypes`.
+**`ValueError: Expected a 2-dimensional container but got <class 'pandas.Series'> instead.`** «Esperaba una tabla y ha recibido una `Series`». Has pasado `v["superficie_m2"]` (una `Series`, un corchete) donde el estimador espera una tabla. `X` es siempre un `DataFrame`: `v[["superficie_m2"]]`, dos corchetes, aunque sea una columna. Lo viste en el apartado 2.2. Comprobación: `type(X).__name__` tiene que decir `DataFrame`.
 
-**`ValueError: Input X contains NaN.`** Hay ausentes y el estimador no los admite. Dos salidas correctas: un `SimpleImputer` dentro del pipeline para esa columna (mediana o moda del entrenamiento), o volver a la UD2 y decidir sobre esos ausentes con criterio. La salida incorrecta es `dropna()` sobre la tabla entera sin apuntar cuántas filas se pierden.
+**`ValueError: could not convert string to float: 'Erla'`** «No he podido convertir este texto en un número». Una columna de texto ha llegado al estimador sin codificar. Falta el `OneHotEncoder` para esa columna en el `ColumnTransformer`, o la columna no está en ninguna de las dos listas (numéricas o categóricas) y ha pasado por defecto. Comprueba las listas contra `v.dtypes`: toda columna de tipo texto tiene que estar en la lista de categóricas. Es el error del apartado 2.4.
 
-**`ValueError: Found input variables with inconsistent numbers of samples: [300, 320]`** `X` e `y` no tienen las mismas filas: has filtrado una (`.head(300)`, `dropna`, una condición) y la otra no. Filtra siempre el `DataFrame` **antes** de separar `X` e `y`, nunca después.
+**`ValueError: Input X contains NaN.`** «La tabla de entrada tiene valores ausentes». Hay ausentes y el estimador no los admite. Dos salidas correctas: un `SimpleImputer` dentro del pipeline para esa columna (mediana o moda del entrenamiento), o volver a la UD2 y decidir sobre esos ausentes con criterio. La salida incorrecta es `dropna()` sobre la tabla entera sin apuntar cuántas filas se pierden. Comprobación: `X.isna().sum()` dice en qué columnas están y cuántos son.
 
-**`NotFittedError: This LinearRegression instance is not fitted yet. Call 'fit' with appropriate arguments before using this estimator.`** Has llamado a `predict` o a `score` antes de `fit`. En un pipeline, el mismo error — con el nombre de la pieza, `This ColumnTransformer instance…` — aparece si usas `named_steps["pre"].transform` sin haber entrenado el pipeline completo. Pedir antes de `fit` un atributo con guion bajo es el mismo descuido con otro mensaje: `AttributeError: 'LinearRegression' object has no attribute 'coef_'`.
+**`ValueError: Found input variables with inconsistent numbers of samples: [300, 320]`** «Las dos cosas que me das no tienen el mismo número de filas»: *samples* son las filas. `X` e `y` no tienen las mismas filas: has filtrado una (`.head(300)`, `dropna`, una condición) y la otra no. Filtra siempre el `DataFrame` **antes** de separar `X` e `y`, nunca después. Comprobación: `len(X)` y `len(y)` tienen que coincidir; los dos números del mensaje son esos.
 
-**`KeyError: "['superficie'] not in index"`** Un nombre de columna que no existe, en la lista de características o en un `groupby`. pandas lo dice de dos formas: esta, cuando pides varias columnas y alguna no existe, y `KeyError: "None of [Index(['superficie'], dtype='str')] are in the [columns]"` cuando **ninguna** de las pedidas existe (por ejemplo, solo la mal escrita). `list(v.columns)` lo aclara en un segundo; el error suele ser una tilde, un guion bajo o una mayúscula.
+**`NotFittedError: This LinearRegression instance is not fitted yet. Call 'fit' with appropriate arguments before using this estimator.`** «Este modelo todavía no está entrenado». Has llamado a `predict` o a `score` antes de `fit`. En un pipeline, el mismo error — con el nombre de la pieza, `This ColumnTransformer instance…` — aparece si usas `named_steps["pre"].transform` sin haber entrenado el pipeline completo. Pedir antes de `fit` un atributo con guion bajo es el mismo descuido con otro mensaje: `AttributeError: 'LinearRegression' object has no attribute 'coef_'`. En un cuaderno suele pasar al ejecutar las celdas desordenadas: vuelve a ejecutar la celda del `fit`.
 
-**`ValueError: The feature names should match those that were passed during fit. Feature names seen at fit time, yet now missing: - planta`** Predices con una tabla que no tiene las mismas columnas — o no en el mismo orden — que la de entrenamiento. Este es el mensaje de un estimador suelto. Con el pipeline de la unidad, que empieza por un `ColumnTransformer`, la columna que falta se anuncia más corto, `ValueError: columns are missing: {'planta'}`, y el orden deja de importar, porque el `ColumnTransformer` busca cada columna por su nombre. Usa siempre la **misma lista** de nombres para construir `X` en entrenamiento y en predicción (`nuevas[numericas + categoricas]`), y guarda esa lista como constante en el script.
+**`KeyError: "['superficie'] not in index"`** «No existe ninguna columna con ese nombre». Un nombre de columna que no existe, en la lista de características o en un `groupby`. pandas lo dice de dos formas: esta, cuando pides varias columnas y alguna no existe, y `KeyError: "None of [Index(['superficie'], dtype='str')] are in the [columns]"` cuando **ninguna** de las pedidas existe (por ejemplo, solo la mal escrita). `list(v.columns)` lo aclara en un segundo; el error suele ser una tilde, un guion bajo o una mayúscula.
 
-**`ValueError: Found unknown categories ['Ejea de los Caballeros'] in column 0 during transform`** Una categoría que no estaba en el entrenamiento aparece al predecir, y el codificador no tiene `handle_unknown="ignore"`. Ponlo siempre; y si una categoría nueva aparece a menudo, el modelo necesita reentrenarse con datos que la incluyan.
+**`ValueError: The feature names should match those that were passed during fit. Feature names seen at fit time, yet now missing: - planta`** «Los nombres de las columnas tienen que ser los mismos que en el entrenamiento; ahora falta `planta`»: *feature names* son los nombres de las columnas. Predices con una tabla que no tiene las mismas columnas — o no en el mismo orden — que la de entrenamiento. Este es el mensaje de un estimador suelto. Con el pipeline de la unidad, que empieza por un `ColumnTransformer`, la columna que falta se anuncia más corto, `ValueError: columns are missing: {'planta'}`, y el orden deja de importar, porque el `ColumnTransformer` busca cada columna por su nombre. Usa siempre la **misma lista** de nombres para construir `X` en entrenamiento y en predicción (`nuevas[numericas + categoricas]`), y guarda esa lista como constante en el script.
 
-**`ValueError: The least populated classes in y have only 1 member, which is too few.`** Has puesto `stratify=y` con un objetivo **numérico** (regresión): la estratificación es para clases, y cada precio distinto cuenta como una clase. En regresión, sin `stratify`.
+**`ValueError: Found unknown categories ['Ejea de los Caballeros'] in column 0 during transform`** «He encontrado una categoría que no conozco». Una categoría que no estaba en el entrenamiento aparece al predecir, y el codificador no tiene `handle_unknown="ignore"`. Ponlo siempre; y si una categoría nueva aparece a menudo, el modelo necesita reentrenarse con datos que la incluyan. `column 0` es la primera de las columnas categóricas, contando desde cero.
 
-Y tres errores **sin mensaje**, que son los peores. La **matriz de confusión leída al revés**: sin `labels=`, scikit-learn ordena las clases alfabéticamente (`no` antes que `sí`, `0` antes que `1`), y si además cambias el orden de `labels` la matriz se transpone entera — `[[23, 5], [13, 39]]` se convierte en `[[39, 13], [5, 23]]` — y una sensibilidad de «no» del 0,82 se lee como 0,75. Etiquetas explícitas, siempre, y la regla fila = realidad, columna = predicción. La **columna equivocada de `predict_proba`**: las columnas van en el orden de `classes_`, y suponer que la segunda es «sí» funciona hasta que un día las clases son otras; indexa con `list(clf.classes_).index("sí")`. Y la **métrica demasiado buena**: un 1,000 en clasificación, un R² de 0,99, una mejora de golpe de diez puntos. Antes de celebrarlo, apartado 7.2: ¿qué columna existe hoy que no existiría al predecir?
+**`ValueError: The least populated classes in y have only 1 member, which is too few.`** «Hay clases con un solo ejemplo, y no se pueden repartir entre entrenamiento y prueba». Has puesto `stratify=y` con un objetivo **numérico** (regresión): la estratificación es para clases, y cada precio distinto cuenta como una clase. En regresión, sin `stratify`.
+
+Y tres errores **sin mensaje**, que son los peores: el programa termina sin protestar y la cifra está mal.
+
+- La **matriz de confusión leída al revés**: sin `labels=`, scikit-learn ordena las clases alfabéticamente (`no` antes que `sí`, `0` antes que `1`), y si además cambias el orden de `labels` la matriz se transpone entera — `[[23, 5], [13, 39]]` se convierte en `[[39, 13], [5, 23]]` — y una sensibilidad de «no» del 0,82 se lee como 0,75. Etiquetas explícitas, siempre, y la regla fila = realidad, columna = predicción. Comprobación: suma la primera fila. Tiene que dar los «no» reales de la prueba: 23 + 5 = 28. Si da 52, estás leyendo la fila de los «sí».
+- La **columna equivocada de `predict_proba`**: las columnas van en el orden de `classes_`, y suponer que la segunda es «sí» funciona hasta que un día las clases son otras; indexa con `list(clf.classes_).index("sí")`. Comprobación: imprime `clf.classes_` y mira el orden.
+- La **métrica demasiado buena**: un 1,000 en clasificación, un R² de 0,99, una mejora de golpe de diez puntos. Antes de celebrarlo, apartado 7.2: ¿qué columna existe hoy que no existiría al predecir?
 
 <div style="page-break-before: always;"></div>
 
 ## Apartado 10. La IA en esta unidad
 
-Puedes usar un asistente de IA en esta unidad con la regla de todo el módulo: **el uso se declara en el `DECISIONES.md` de cada entrega** y lo entregado es tuyo — lo explicas y lo defiendes —. Con dos particularidades que son propias de esta unidad.
+Puedes usar un asistente de IA en esta unidad con la regla de todo el módulo: **el uso se declara en el `DECISIONES.md` de cada entrega** y lo entregado es tuyo — lo explicas y lo defiendes —. Se declara en la sección «Herramientas de IA» del apartado 8.2: para qué lo usaste, o que no lo has usado. Con dos particularidades que son propias de esta unidad.
 
-**Un asistente escribe pipelines muy bien y no ha visto tus datos.** Te escribirá un `ColumnTransformer` correcto en segundos, y en el mismo mensaje puede darte «una exactitud esperable en torno al 85 %» o «un R² típico de 0,9»: **esas cifras son inventadas**, porque el asistente no tiene tu `viviendas.csv`. Toda métrica que aparezca en tu entrega tiene que salir de una celda ejecutada por ti, y toda cifra de la ficha del modelo se señala con el dedo en una salida. Lo mismo con los hiperparámetros: `max_depth=5` «porque suele funcionar» no es una decisión; la decisión es la tabla de experimentos. Y la regla de la UD2 sigue viva: **un fichero con datos personales no se pega en un chat**; se pega la cabecera y dos filas inventadas, o se describe la estructura.
+**Un asistente escribe pipelines muy bien y no ha visto tus datos.** Te escribirá un `ColumnTransformer` correcto en segundos, y en el mismo mensaje puede darte «una exactitud esperable en torno al 85 %» o «un R² típico de 0,9»: **esas cifras son inventadas**, porque el asistente no tiene tu `viviendas.csv`. Toda métrica que aparezca en tu entrega tiene que salir de una celda ejecutada por ti, y toda cifra de la ficha del modelo se señala con el dedo en una salida.
+
+Lo mismo con los hiperparámetros: `max_depth=5` «porque suele funcionar» no es una decisión; la decisión es la tabla de experimentos.
+
+Y la regla de la UD2 sigue viva: **un fichero con datos personales no se pega en un chat**; se pega la cabecera y dos filas inventadas, o se describe la estructura.
+
+**Cómo revisar el código que te dé.** Cuatro preguntas de esta unidad, antes de ejecutarlo:
+
+| Pregunta | Dónde se explica |
+|---|---|
+| ¿El preprocesado va dentro del pipeline, o transforma la tabla entera antes de dividir? | Apartados 2.4 y 7.2 |
+| ¿Todo lo que tiene azar lleva `random_state`? | Apartado 2.3 |
+| ¿Hay en `X` alguna columna que no existe cuando hay que predecir? | Apartado 7.2 |
+| ¿Mide en la prueba una sola vez, o la usa para elegir? | Apartado 5.3 |
+
+Un código que falla alguna de las cuatro se ejecuta sin errores y da cifras que no valen.
 
 - **Lo que se te pedirá defender**: por qué esa métrica y no la exactitud; qué columna quitaste por fuga y cómo lo descubriste con cifras; cuántos ejemplos sostienen la probabilidad más extrema de tu tabla de predicciones; qué experimento descartaste y por qué; y qué cambiaría en la ficha del modelo si mañana llegaran datos de otra comarca. Si el código lo escribió un asistente y no sabes por qué el escalado va dentro del pipeline y no antes de dividir, la defensa lo revela en el primer minuto.
 
