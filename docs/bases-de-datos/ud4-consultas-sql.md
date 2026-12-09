@@ -20,6 +20,8 @@
 | RA3.g | Se han realizado consultas que implican múltiples selecciones | Apartado 9 |
 | RA3.h | Se han aplicado criterios de optimización de consultas | Apartado 10 (avance en el apartado 4) |
 
+Tres expresiones de la tabla que quizá no reconozcas todavía: una **composición** es lo que en SQL se escribe con `JOIN` (apartado 7), una **consulta resumen** es la que cuenta, suma o promedia filas (apartado 5) y una consulta con **múltiples selecciones** es la que une los resultados de varias (apartado 9).
+
 ## Al terminar esta unidad sabrás...
 
 - Recuperar exactamente los datos que necesitas de una tabla, ni uno más ni uno menos.
@@ -110,11 +112,23 @@ INSERT INTO lineas_pedido (pedido_id, producto_id, cantidad) VALUES
 (4, 2, 2);
 ```
 
+**Qué hace el guion, por partes.** No tienes que saber escribirlo (eso es la UD5), pero sí leerlo:
+
+- El guion es una lista de **sentencias**: órdenes completas, cada una terminada en punto y coma. Una **consulta** es la sentencia que pregunta por datos, la que empieza por `SELECT`.
+- `DROP TABLE IF EXISTS …` borra las tablas si ya existían. Por eso puedes ejecutarlo las veces que quieras.
+- Cada `CREATE TABLE` crea una tabla. Dentro del paréntesis hay una línea por columna, con su nombre y su tipo: `INT` es un número entero; `VARCHAR(100)`, un texto de hasta 100 caracteres; `DECIMAL(8,2)`, un número con dos decimales; `DATE`, una fecha.
+- `NOT NULL` es la regla de la UD3 «esta columna no admite NULL». `provincia` es la única columna de `clientes` que no la lleva: por eso Sara puede no tener provincia.
+- `PRIMARY KEY` y `FOREIGN KEY … REFERENCES …` son la clave primaria y las claves ajenas: las flechas del esquema que tienes más abajo.
+- `AUTO_INCREMENT` hace que MySQL ponga el `id` él solo: 1 a la primera fila, 2 a la segunda… Por eso los `INSERT` no dan el `id`, y por eso `pedidos` puede decir que un pedido es del cliente 1, del 2 o del 4.
+- Cada `INSERT INTO … VALUES …` añade filas: una por cada paréntesis.
+
 Relación entre tablas:
 
 ```
 clientes 1───∞ pedidos 1───∞ lineas_pedido ∞───1 productos
 ```
+
+Se lee por parejas: un cliente tiene muchos pedidos (el `∞` es «muchos»), un pedido tiene muchas líneas, y cada línea es de un solo producto.
 
 El mismo esquema, en la notación de la UD3 (clave primaria en negrita, cada clave ajena con su flecha a la tabla de destino):
 
@@ -165,6 +179,8 @@ Resultado:
 | alta      | date         | NO   |     | NULL    |                |
 +-----------+--------------+------+-----+---------+----------------+
 ```
+
+Cada fila describe una columna de la tabla. `Field` es su nombre y `Type`, su tipo. `Null` dice si admite NULL: solo `provincia` dice `YES`. `Key` marca las claves: `PRI` es la clave primaria y `UNI`, una columna que no admite valores repetidos; en otras tablas verás `MUL`, que es como aparecen las claves ajenas. `Default` es el valor que se pone si no das ninguno y `Extra` lleva anotaciones como el `auto_increment`.
 
 ```sql
 SELECT * FROM clientes;
@@ -254,6 +270,8 @@ Hay tres familias de herramientas para consultar, y conviene saber distinguirlas
 2. **Clientes gráficos**: MySQL Workbench —el que usamos en el aula—, DBeaver o phpMyAdmin. Añaden editor con coloreado, autocompletado de nombres de tablas, resultados en rejilla navegable y exportación. Para explorar una base de datos que no conoces son muy superiores a la consola.
 3. **Asistentes de consultas**: herramientas en las que no escribes la consulta. La construyes marcando tablas y columnas con el ratón, y el programa genera el SQL por ti. Algunos programas traen uno. En este módulo no se usan: las consultas se escriben a mano.
 
+DBeaver es un cliente gráfico que sirve para muchos gestores distintos, no solo para MySQL. phpMyAdmin es otro, que se usa desde el navegador. No los vamos a usar: basta con que te suenen cuando los veas nombrados.
+
 Postura del módulo: usa el cliente gráfico todo lo que quieras **para explorar**; lo que se entrega, se corrige y se defiende es siempre **el texto SQL**, escrito a mano, porque es lo único que viaja a tu aplicación web, a un script o a un repositorio.
 
 ---
@@ -286,11 +304,15 @@ Resultado:
 
 Devuelve dos columnas de todas las filas de `productos`. El resultado de un SELECT es siempre, a su vez, una tabla — este detalle parece menor ahora, pero es lo que hará posible las subconsultas del apartado 8.
 
+**Cómo se lee.** Detrás de `SELECT` van las columnas que quieres, separadas por comas. Detrás de `FROM`, la tabla de la que salen. El punto y coma cierra la consulta. Los saltos de línea y los espacios de más no cuentan: podrías escribirlo todo en una línea y daría lo mismo. Estos apuntes ponen cada parte en su línea porque así se lee mejor.
+
 Reglas de estilo del módulo desde hoy:
 
 1. **Nunca `SELECT *` en código que se entrega.** El asterisco devuelve todas las columnas de la tabla: es cómodo para echar un vistazo, como hiciste en el apartado 0, y nada más. En lo que entregas, pide las columnas que necesitas. `*` rompe cuando la tabla cambia, arrastra datos que no usas y, en la aplicación web que haréis en 2.º, significa enviar por la red columnas que nadie pidió.
 2. Palabras clave en mayúsculas, identificadores en minúsculas. No es obligatorio para el SGBD; es obligatorio para que tu código se lea.
 3. **Comentarios con `-- ` (dos guiones y un espacio).** Lo que va detrás, hasta el final de la línea, MySQL lo ignora. El espacio es obligatorio: `--AE1`, todo junto, da `ERROR 1064`. Todo lo que entregues llevará cada consulta numerada y comentada así.
+
+Las **palabras clave** son las palabras del propio lenguaje: `SELECT`, `FROM`, `AS`… Los **identificadores** son los nombres que puso quien creó la base de datos: los de las tablas y los de las columnas.
 
 ### Columnas calculadas y alias
 
@@ -330,6 +352,8 @@ Resultado:
 | `/` | Divide, siempre con decimales | `7 / 2` | 3.5000 |
 | `DIV` | Divide y se queda con la parte entera | `7 DIV 2` | 3 |
 | `%` o `MOD` | El resto de la división entera | `7 % 2` o `7 MOD 2` | 1 |
+
+Los valores con los que trabaja un operador se llaman **operandos**. Los decimales del resultado los decide MySQL según la operación. En una multiplicación suma los de los dos operandos: 79.90 y 1.21 tienen dos cada uno, y sale `96.6790`, con cuatro. En una división añade cuatro a los que hubiera: por eso `7 / 2` es `3.5000`. Cuando quieras decidirlos tú, usa `ROUND`.
 
 Los operandos pueden ser columnas, números escritos a mano o ambas cosas. Por ejemplo: la tienda recibe los productos en cajas de 12 unidades y quiere saber cuántas cajas completas tiene de cada uno y cuántas unidades sueltas le quedan:
 
@@ -422,6 +446,8 @@ Resultado:
 
 No hay ningún error: sale una sola columna, la de los nombres, titulada `precio`. Cuando una columna «desaparezca» de un resultado, busca la coma que falta.
 
+Y si lo que sale es un mensaje de error, míralo en el apartado 11, que los explica uno a uno. Al principio verás sobre todo dos: el 9, cuando algo está mal escrito, y el 10, cuando nombras una columna que no existe.
+
 ### Eliminar duplicados: DISTINCT
 
 ```sql
@@ -479,6 +505,23 @@ Resultado:
 +-------------------+--------+-------+
 ```
 
+**Cómo se lee.** La condición tiene dos partes unidas con `AND`, y `AND` exige que se cumplan las dos. De los seis productos pasan tres. Uno se queda fuera por el stock, que es 0. Otros dos, por el precio: 79,90 y 249,00 no son menores que 50.
+
+«Desconocido» es lo que da una comparación cuando falta el dato, cuando hay un NULL. Lo verás al final del apartado.
+
+Los operadores de comparación son seis:
+
+| Operador | Se lee | Ejemplo |
+|---|---|---|
+| `=` | igual a | `stock = 0` |
+| `<>` o `!=` | distinto de | `stock <> 0` |
+| `>` | mayor que | `precio > 50` |
+| `<` | menor que | `precio < 50` |
+| `>=` | mayor o igual que | `precio >= 50` |
+| `<=` | menor o igual que | `precio <= 50` |
+
+Los números se escriben tal cual. Los textos y las fechas van entre comillas simples: `'Monitores'`, `'2026-01-01'`.
+
 Operadores que debes dominar, cada uno con una consulta que puedes ejecutar.
 
 **Igualdad y desigualdad.** Un solo `=` para «igual»; `<>` para «distinto» (también vale `!=`):
@@ -523,6 +566,28 @@ Resultado:
 +---------------------+--------+
 ```
 
+Ningún producto cuesta exactamente 10 ni 50, así que aquí no se ve que los extremos entran. Con otros dos números, sí:
+
+```sql
+SELECT nombre, precio
+FROM productos
+WHERE precio BETWEEN 24.50 AND 45;
+```
+
+Resultado:
+
+```
++---------------------+--------+
+| nombre              | precio |
++---------------------+--------+
+| Ratón inalámbrico   |  24.50 |
+| Hub USB-C 7 puertos |  35.00 |
+| Webcam 1080p        |  45.00 |
++---------------------+--------+
+```
+
+Son las mismas tres filas, y ahora el ratón (24,50) y la webcam (45,00) están justo en los extremos: entran los dos. `precio BETWEEN 24.50 AND 45` es lo mismo que `precio >= 24.50 AND precio <= 45`.
+
 **Fechas.** Se escriben entre comillas simples, en formato `'AAAA-MM-DD'`, y se comparan como los números:
 
 ```sql
@@ -563,6 +628,8 @@ Resultado:
 +---------------------+------------+
 ```
 
+`IN` se cumple cuando el valor coincide con **alguno** de los de la lista. Es una forma corta de escribir `categoria = 'Monitores' OR categoria = 'Accesorios'`.
+
 **Patrones de texto con `LIKE`.** El signo `%` vale por cualquier secuencia de caracteres (también ninguna) y `_` por un carácter exacto. `'Tecla%'` es «empieza por Tecla»; `'%cam%'` es «contiene cam»; `'_a%'` es «su segunda letra es una a»:
 
 ```sql
@@ -596,6 +663,8 @@ Resultado:
 | Ratón inalámbrico |
 +-------------------+
 ```
+
+No confundas este `%` con el del apartado 1. Dentro de las comillas de un `LIKE` es un comodín. Fuera, entre dos números, es el resto de una división.
 
 **Mayúsculas y tildes.** Con la configuración con la que se instala MySQL, las comparaciones de texto no distinguen mayúsculas de minúsculas, ni letras con tilde de letras sin ella:
 
@@ -655,6 +724,34 @@ Resultado:
 ```
 
 ### Combinar condiciones: AND, OR, NOT y los paréntesis
+
+Antes de combinarlos, qué hace cada uno:
+
+- `AND` se cumple solo si se cumplen **las dos** condiciones que une.
+- `OR` se cumple si se cumple **alguna** de las dos, o las dos.
+- `NOT` le da la vuelta a la condición que tiene detrás: `NOT (precio > 50)` se cumple cuando `precio > 50` no se cumple.
+
+MySQL representa «verdadero» con un 1 y «falso» con un 0, y se puede ver:
+
+```sql
+SELECT 1 = 1                 AS verdadero,
+       1 = 2                 AS falso,
+       (1 = 1) AND (1 = 2)   AS con_and,
+       (1 = 1) OR  (1 = 2)   AS con_or,
+       NOT (1 = 1)           AS con_not;
+```
+
+Resultado:
+
+```
++-----------+-------+---------+--------+---------+
+| verdadero | falso | con_and | con_or | con_not |
++-----------+-------+---------+--------+---------+
+|         1 |     0 |       0 |      1 |       0 |
++-----------+-------+---------+--------+---------+
+```
+
+`1 = 1` es verdadero y `1 = 2` es falso. Unidos con `AND` dan falso, porque falla uno. Unidos con `OR` dan verdadero, porque basta con uno. Y `NOT` convierte el verdadero en falso.
 
 `AND` tiene más prioridad que `OR`, y esto produce errores lógicos clásicos. Compara:
 
@@ -764,6 +861,30 @@ Resultado:
 ```
 
 Este es el error silencioso más caro de la unidad: no da mensaje de error, simplemente devuelve menos filas de las que esperas. En la tienda real, esto es un cliente que no recibe el email de campaña y nadie sabe por qué.
+
+Falta ver qué hacen `AND` y `OR` cuando uno de sus lados es desconocido:
+
+```sql
+SELECT NULL AND 1 AS and_con_verdadero,
+       NULL AND 0 AS and_con_falso,
+       NULL OR 1  AS or_con_verdadero,
+       NULL OR 0  AS or_con_falso;
+```
+
+Resultado:
+
+```
++-------------------+---------------+------------------+--------------+
+| and_con_verdadero | and_con_falso | or_con_verdadero | or_con_falso |
++-------------------+---------------+------------------+--------------+
+|              NULL |             0 |                1 |         NULL |
++-------------------+---------------+------------------+--------------+
+```
+
+- Con `AND`, un desconocido no llega nunca a verdadero. Si el otro lado es falso, el resultado es falso, porque ya falla uno. Si es verdadero, se queda en desconocido.
+- Con `OR`, si el otro lado es verdadero, el resultado es verdadero: basta con uno. Si es falso, se queda en desconocido.
+
+Por eso funciona `provincia <> 'Zaragoza' OR provincia IS NULL`. Para Sara, el primer lado es desconocido y el segundo es verdadero: el `OR` da verdadero, y Sara pasa.
 
 ### Ejercicios del apartado
 
@@ -2000,6 +2121,28 @@ Resultado:
 
 Esta es, por fin, la respuesta correcta al E21: como los agregados no pueden ir en el WHERE, se calcula la media en una subconsulta y se compara contra su resultado.
 
+**Cómo se lee.** La subconsulta va siempre entre paréntesis y se resuelve antes que la consulta de fuera. Ejecútala sola, sin los paréntesis: devuelve una fila con un número, 73.898333. La consulta de fuera queda entonces como `WHERE precio > 73.898333`, y solo el teclado y el monitor cuestan más. «Escalar» quiere decir eso: un solo valor, una fila y una columna. Si la subconsulta devolviera varias filas, la comparación con `>` no sabría con cuál quedarse y MySQL respondería con el `ERROR 1242` (apartado 11).
+
+Con la misma forma se contesta la pregunta que quedó pendiente en el apartado 5, la del nombre del producto más caro:
+
+```sql
+SELECT nombre, precio
+FROM productos
+WHERE precio = (SELECT MAX(precio) FROM productos);
+```
+
+Resultado:
+
+```
++-----------------+--------+
+| nombre          | precio |
++-----------------+--------+
+| Monitor 27" QHD | 249.00 |
++-----------------+--------+
+```
+
+La subconsulta devuelve el precio más alto, 249.00. La consulta de fuera busca el producto que tiene ese precio. Aquí sí se puede pedir el nombre: el agregado está en la subconsulta, y la consulta de fuera es una consulta normal, fila a fila.
+
 ```sql
 -- (b) Subconsulta de lista: con IN
 SELECT nombre
@@ -2019,6 +2162,8 @@ Resultado:
 | Raúl Domingo |
 +--------------+
 ```
+
+Ejecuta sola la subconsulta: devuelve dos valores de `cliente_id`, el 1 y el 4, que son los clientes con algún pedido desde junio. La consulta de fuera queda como `WHERE id IN (1, 4)`: es el `IN` del apartado 2, con la lista fabricada por otra consulta en vez de escrita a mano. El `DISTINCT` evita que un cliente con dos pedidos esté dos veces en la lista; aquí no cambia el resultado, porque `IN` solo mira si el valor está.
 
 ```sql
 -- (c) Subconsulta correlada: con EXISTS
@@ -2042,6 +2187,8 @@ Resultado:
 ```
 
 La (c) se llama **correlada** porque la subconsulta menciona una columna de la consulta externa (`c.id`): conceptualmente se evalúa una vez por cada cliente, preguntando "¿existe algún pedido suyo?". `EXISTS` no mira qué devuelve la subconsulta, solo si devuelve algo — por eso se escribe `SELECT 1`.
+
+Síguela con dos clientes. Para Lucía, `c.id` vale 1: la subconsulta busca pedidos con `cliente_id = 1`, encuentra dos, y `EXISTS` da verdadero. Para Sara, `c.id` vale 3: no hay ningún pedido suyo, la subconsulta no devuelve nada, y `EXISTS` da falso. Por eso esta subconsulta no se puede ejecutar sola: le falta saber de qué cliente se habla.
 
 Una cuarta forma, subconsulta en el FROM, trata el resultado de una consulta como una tabla temporal sobre la que seguir consultando:
 
@@ -2067,9 +2214,36 @@ Resultado:
 
 Dos niveles de agregación (primero sumar por pedido, luego promediar los pedidos) no caben en un solo SELECT: la subconsulta en FROM es la herramienta para encadenarlos. El alias `AS t` es obligatorio.
 
+Ejecuta sola la subconsulta, que aquí sí se puede: devuelve cuatro filas, una por pedido, con importes de 99.88, 249.00, 79.49 y 49.00. Suman 477,37; entre 4 pedidos, 119,34. Eso es `t`: una tabla de cuatro filas que solo existe mientras dura la consulta.
+
 ### ¿Subconsulta o JOIN?
 
 Muchas consultas admiten ambas escrituras. Criterio práctico del módulo: si necesitas **columnas** de la otra tabla en el resultado, JOIN; si solo la usas para **filtrar**, la subconsulta suele leerse mejor. En la defensa se te puede pedir reescribir una en la otra forma, así que practica la traducción en los dos sentidos.
+
+Una traducción, para ver qué cambia. La consulta (c), «clientes con algún pedido», escrita con `JOIN`:
+
+```sql
+-- La consulta (c), escrita con JOIN
+SELECT c.nombre
+FROM clientes c
+INNER JOIN pedidos p ON p.cliente_id = c.id
+ORDER BY c.nombre;
+```
+
+Resultado:
+
+```
++--------------+
+| nombre       |
++--------------+
+| Lucía Aranda |
+| Lucía Aranda |
+| Marc Ferrer  |
+| Raúl Domingo |
++--------------+
+```
+
+Lucía sale dos veces, porque tiene dos pedidos: el `JOIN` devuelve una fila por cada pareja, y la pregunta era por clientes, no por parejas. Se arregla con `SELECT DISTINCT c.nombre`, que deja las tres filas de la versión con `EXISTS`. Pero fíjate en lo que ha pasado: el `JOIN` ha fabricado filas de más y el `DISTINCT` las ha tenido que quitar. La subconsulta no las fabrica. Cuando la otra tabla solo sirve para filtrar, un `DISTINCT` detrás de un `JOIN` suele ser la señal de que la pregunta pedía una subconsulta.
 
 Cuidado con la trampa clásica de `NOT IN`: si la subconsulta puede devolver algún NULL, `NOT IN` no devuelve ninguna fila (otra vez la lógica de tres valores del apartado 2). Para "los que no están", el patrón LEFT JOIN + IS NULL o `NOT EXISTS` son las formas seguras.
 
@@ -2131,6 +2305,37 @@ Resultado:
 ```
 
 Cómo se comprueba: antes de fiarte de un `NOT IN`, ejecuta sola la subconsulta y mira si puede devolver algún NULL.
+
+Por si no lo recuerdas del apartado 2: un `AND` solo es verdadero cuando lo son todas sus partes. Si una es desconocida, el `AND` entero se queda, como mucho, en desconocido, y el `WHERE` solo deja pasar lo verdadero.
+
+**La forma segura, escrita.** `NOT EXISTS` es `EXISTS` con un `NOT` delante: se queda con las filas para las que la subconsulta **no** devuelve nada. La misma pregunta de las provincias:
+
+```sql
+SELECT c.nombre
+FROM clientes c
+WHERE NOT EXISTS (SELECT 1
+                  FROM clientes n
+                  WHERE n.alta >= '2026-01-01'
+                    AND n.provincia = c.provincia)
+ORDER BY c.nombre;
+```
+
+Resultado:
+
+```
++-------------+
+| nombre      |
++-------------+
+| Marc Ferrer |
+| Sara Osuna  |
++-------------+
+```
+
+- La tabla `clientes` aparece dos veces, con dos alias: `c` es el cliente que se examina y `n`, los que se dieron de alta en 2026.
+- Para Marc, la subconsulta busca a alguien de 2026 que sea de Huesca. No hay nadie, y Marc pasa.
+- Sara pasa también, y con `NOT IN` no pasaba. Su provincia es NULL, la comparación `n.provincia = c.provincia` no llega a verdadera con ninguna fila, la subconsulta no devuelve nada y `NOT EXISTS` da verdadero. De Sara no se puede decir que su provincia esté en la lista. Si no la quieres en el resultado, se pide fuera, con `AND c.provincia IS NOT NULL`.
+
+`NOT EXISTS` no se vacía por culpa de un NULL: contesta fila a fila. Por eso es la forma segura.
 
 ### Ejercicios del apartado
 
@@ -2208,6 +2413,10 @@ Para que dos SELECT se puedan apilar:
 2. **Tipos compatibles** columna a columna (la 1.ª con la 1.ª, la 2.ª con la 2.ª...). El SGBD intenta convertir, y a veces lo consigue con resultados absurdos: apilar `precio` sobre `nombre` no da error, da basura. La compatibilidad correcta es responsabilidad tuya.
 3. **Los nombres de columna del resultado los pone la primera rama.** Los alias de las demás ramas se ignoran.
 
+La regla 2, vista: si apilas `SELECT precio FROM productos` debajo de `SELECT nombre FROM productos`, MySQL no protesta. Convierte los precios en texto y devuelve `79.90` debajo de los nombres, en una columna que se llama `nombre`.
+
+Un **literal** es un valor escrito a mano en la consulta, como `'SIN PROVINCIA'` o `0`, en vez de leído de una columna.
+
 Cuando las ramas no tienen la misma forma natural, se rellena con literales — incluida una columna etiqueta, que es el uso más habitual en informes reales:
 
 ```sql
@@ -2261,6 +2470,8 @@ Resultado:
 +----------------------+--------+
 ```
 
+Cada rama, entre sus paréntesis, hace su propio `ORDER BY` y su propio `LIMIT`: los dos más caros y los dos más baratos. El `ORDER BY` de la última línea ordena las cuatro filas juntas. Sin los paréntesis, MySQL no sabe a quién pertenece cada `ORDER BY` y responde con un error de sintaxis, el `ERROR 1064`.
+
 ### INTERSECT y EXCEPT: el resto de la familia
 
 `UNION` es la suma de conjuntos; sus hermanas son `INTERSECT` (filas que están en **ambos** resultados) y `EXCEPT` (filas del primero que **no** están en el segundo). MySQL las incorpora desde la versión **8.0.31**:
@@ -2283,6 +2494,8 @@ Resultado:
 |  4 | Hub USB-C 7 puertos |
 +----+---------------------+
 ```
+
+La primera rama devuelve los seis productos. La segunda, los cinco que aparecen en alguna línea de pedido. `EXCEPT` quita de la primera lo que está en la segunda, y queda uno. En `EXCEPT` el orden de las ramas importa: al revés, la pregunta sería otra. En `UNION` y en `INTERSECT`, no.
 
 Sí: es la **tercera** manera de resolver "productos nunca vendidos", junto al LEFT JOIN + IS NULL del apartado 7 y al NOT EXISTS del apartado 8. En versiones sin INTERSECT/EXCEPT, los patrones de los apartados 7 y 8 son el sustituto. En la defensa se te puede pedir traducir entre las tres formas.
 
@@ -2369,9 +2582,35 @@ Resultado:
 +----------+
 ```
 
+**Qué hay dentro.** Antes de medir nada, mira qué forma tienen los datos:
+
+```sql
+SELECT COUNT(*)              AS pedidos,
+       COUNT(DISTINCT fecha) AS dias,
+       MIN(fecha)            AS primer_dia,
+       MAX(fecha)            AS ultimo_dia
+FROM pedidos_hist;
+```
+
+Resultado:
+
+```
++---------+------+------------+------------+
+| pedidos | dias | primer_dia | ultimo_dia |
++---------+------+------------+------------+
+|  100000 | 1000 | 2024-01-01 | 2026-09-26 |
++---------+------+------------+------------+
+```
+
+Son 100.000 pedidos repartidos en 1.000 días seguidos, del 01/01/2024 al 26/09/2026: **100 pedidos cada día**. Guarda esa cifra, porque explica los números de los planes.
+
+**Cómo los fabrica el guion.** Cada `SELECT 0 AS n UNION ALL SELECT 1 … SELECT 9` es una tabla de diez filas, con los dígitos del 0 al 9. El `CROSS JOIN` de cinco de esas tablas da todas las combinaciones: 10 × 10 × 10 × 10 × 10 = 100.000. La cuenta `a.n + 10*b.n + 100*c.n + …` convierte cada combinación en un número distinto, `seq`, del 0 al 99.999. Y con `seq` se calcula cada pedido: `1 + (seq MOD 5)` da un cliente del 1 al 5, y la fecha es el 01/01/2024 más `seq MOD 1000` días.
+
 ### Apartado 10.2. EXPLAIN: preguntarle al SGBD qué piensa hacer
 
 Anteponer `EXPLAIN` a un SELECT no lo ejecuta: devuelve el **plan de ejecución**, la estrategia que el optimizador ha elegido. Recuerda el apartado 1: en SQL describes *qué* quieres y el SGBD decide *cómo* — EXPLAIN es la ventana a ese *cómo*.
+
+El **optimizador** es la parte del gestor que elige ese cómo. Lo conociste en la UD1, dentro del procesador de consultas: mira la consulta, mira qué índices hay y escoge el camino que le parece más barato.
 
 ```sql
 -- ¿Cuántos pedidos hubo en marzo de 2025?
@@ -2399,6 +2638,8 @@ El plan es una fila con una docena de columnas (aquí se muestran las que import
 
 Hay una cuarta columna, `Extra`, con anotaciones. Te bastan tres: `Using index` (le ha bastado el índice, sin ir a la tabla), `Using filesort` (ha tenido que ordenar el resultado por su cuenta: caro en tablas grandes) y `Backward index scan` (recorre un índice de atrás adelante, y así se ahorra ordenar).
 
+En los planes de este apartado verás además `Using where`. Quiere decir que MySQL comprueba la condición del `WHERE` en cada fila que lee. No es ni bueno ni malo: lo que importa es **cuántas** filas lee, y eso lo dicen `type` y `rows`. En algún ejercicio te saldrá también `Using index condition`: MySQL usa el índice para comprobar la condición y después va a la tabla a por el resto de las columnas.
+
 El plan es una fila muy ancha. En Workbench se lee bien en la rejilla; si la prefieres en vertical, el menú **Query** tiene *Execute Current Statement (Vertical Text Output)*.
 
 `rows` es una **estimación** del optimizador, no un recuento: sirve para comparar tamaños (cien mil frente a tres mil), no para cuadrar cifras, y puede variar un poco de un equipo a otro.
@@ -2415,7 +2656,51 @@ CREATE INDEX idx_pedidos_hist_fecha ON pedidos_hist (fecha);
 
 (`CREATE INDEX` es formalmente DDL y lo situaremos en la UD5 con el resto de la definición de datos; aquí lo usamos como herramienta.) Las claves primarias y las UNIQUE ya llevan índice automático — por eso `WHERE id = 7` siempre ha sido instantáneo. En MySQL lo llevan también las claves ajenas: `SHOW INDEX FROM pedidos;` te enseña uno sobre `cliente_id` que nadie ha creado a mano.
 
+En `CREATE INDEX idx_pedidos_hist_fecha ON pedidos_hist (fecha)` hay tres piezas: el nombre del índice, que eliges tú; la tabla, detrás de `ON`; y, entre paréntesis, la columna que se ordena. El «árbol B» es solo la forma en que MySQL guarda ese orden por dentro: te basta con reconocer la palabra `BTREE` cuando la veas.
+
+Con un índice automático y una columna sin índice se ven las otras dos anotaciones de `Extra`. Pide los cinco pedidos con el `cliente_id` más bajo:
+
+```sql
+EXPLAIN SELECT id, cliente_id FROM pedidos_hist
+ORDER BY cliente_id
+LIMIT 5;
+```
+
+Plan (columnas `table`, `type`, `possible_keys`, `key`, `rows` y `Extra`):
+
+```
++--------------+------+---------------+------+--------+----------------+
+| table        | type | possible_keys | key  | rows   | Extra          |
++--------------+------+---------------+------+--------+----------------+
+| pedidos_hist | ALL  | NULL          | NULL | 100000 | Using filesort |
++--------------+------+---------------+------+--------+----------------+
+```
+
+No hay ningún índice sobre `cliente_id`. MySQL lee las 100.000 filas (`type: ALL`) y las ordena por su cuenta: `Using filesort`. Ahora pide los cinco pedidos con el `id` más alto:
+
+```sql
+EXPLAIN SELECT id, fecha FROM pedidos_hist
+ORDER BY id DESC
+LIMIT 5;
+```
+
+Plan (columnas `table`, `type`, `possible_keys`, `key`, `rows` y `Extra`):
+
+```
++--------------+-------+---------------+---------+------+---------------------+
+| table        | type  | possible_keys | key     | rows | Extra               |
++--------------+-------+---------------+---------+------+---------------------+
+| pedidos_hist | index | NULL          | PRIMARY |    5 | Backward index scan |
++--------------+-------+---------------+---------+------+---------------------+
+```
+
+La clave primaria tiene su índice, que se llama `PRIMARY` y ya está ordenado por `id`. MySQL lo recorre empezando por el final (`Backward index scan`), lee cinco entradas y termina: `rows` vale 5. El orden ya estaba hecho.
+
+¿Recuerdas el resultado del apartado 4 que salía ordenado por correo sin que nadie lo pidiera? Ya puedes explicarlo: `email` es `UNIQUE`, tiene su índice, y a MySQL le bastó recorrerlo para contestar.
+
 Dos herramientas más, para no perderte: `SHOW INDEX FROM pedidos_hist;` lista los índices que tiene una tabla, y `DROP INDEX idx_pedidos_hist_fecha ON pedidos_hist;` borra el que acabas de crear, por si quieres volver al «antes» y repetir el experimento. Si ejecutas dos veces el `CREATE INDEX` sin borrarlo entre medias, MySQL responde `ERROR 1061: Duplicate key name 'idx_pedidos_hist_fecha'`: no se ha roto nada, el índice ya estaba.
+
+`SHOW INDEX` devuelve una fila por índice, con muchas columnas. Mira tres: `Key_name` es el nombre del índice, `Column_name` la columna que ordena e `Index_type` la forma en que está guardado. En `pedidos_hist` verás ahora dos filas: `PRIMARY` y el índice que acabas de crear.
 
 Ahora, la lección central del apartado. Con el índice creado, compara los planes de las dos maneras de preguntar lo mismo:
 
@@ -2451,6 +2736,8 @@ Plan (columnas `table`, `type`, `possible_keys`, `key`, `rows` y `Extra`):
 
 La primera **sigue leyéndolo todo** aunque el índice existe. Mírala bien, porque engaña: `key` nombra el índice, pero `type` es `index` y `rows` sigue en ≈ 100.000. MySQL ha preferido recorrer el índice, que ocupa menos que la tabla, pero lo recorre **entero**: al envolver la columna en `YEAR(...)` y `MONTH(...)` ya no busca valores de `fecha` (que es lo que está ordenado en el índice) sino resultados de una función, y para calcularla tiene que pasar por cada entrada. La segunda pasa a `type: range` con `rows` = 3.100: salta al principio de marzo de 2025 y lee solo ese tramo. Misma pregunta y mismo resultado (quita el `EXPLAIN` y ejecuta las dos: ambas devuelven 3100), treinta veces menos trabajo — es la promesa que te hice en el apartado 4.
 
+Las dos cuentas: marzo tiene 31 días y hay 100 pedidos cada día, 31 × 100 = 3.100. Y 100.000 entre 3.100 da algo más de 32: de ahí lo de «treinta veces».
+
 De aquí sale la regla para leer un plan: que `key` nombre un índice no basta; cuánto trabajo hay lo dicen `type` y `rows`, juntos.
 
 Verás también una columna `possible_keys`: son los índices que el optimizador *podría* usar, mientras que `key` es el que ha elegido. Pueden no coincidir. Si un rango abarca buena parte de la tabla —un año entero de nuestro histórico, por ejemplo— y la consulta pide todas las columnas, al optimizador puede salirle más barato leer la tabla entera que ir y volver del índice: verás el índice en `possible_keys` y `key: NULL`. No es un fallo, es una decisión de coste; por eso los planes se miran, no se suponen.
@@ -2461,6 +2748,8 @@ Una condición que permite usar el índice se llama **sargable** (*Search ARGume
 - **No sargable**: `FUNCION(columna) = valor` (cualquier función: `YEAR`, `UPPER`, cálculos como `precio * 1.21 > 50`), y `columna LIKE '%texto'` — con el comodín delante no hay prefijo por el que acotar, igual que no puedes usar el índice de un libro para encontrar "las palabras que terminan en -ción".
 
 La transformación mental es siempre la misma: **mueve el cálculo al lado del valor, deja la columna desnuda.** `YEAR(fecha) = 2025` → rango de fechas; `precio * 1.21 > 50` → `precio > 50 / 1.21`.
+
+En el segundo ejemplo la división se hace una sola vez, 50 / 1.21 = 41,32, y no una por fila. La columna `precio` queda sola a un lado, que es lo que el índice necesita.
 
 ### Apartado 10.4. Todo tiene un precio: por qué no indexar todo
 
@@ -2506,7 +2795,7 @@ Lógica de tres valores: `IS NULL` / `IS NOT NULL`. Este no avisa; solo lo cazas
 Has puesto un agregado en el WHERE (`WHERE COUNT(*) > 3`). Los agregados van en HAVING o en una subconsulta (ver apartados 5 y 8).
 
 **6. `HAVING` usado como `WHERE`** (`HAVING precio > 10` sin agrupar).
-MySQL lo tolera solo a veces: si `precio` está en el `SELECT`, la consulta se ejecuta; si no está, responde `ERROR 1054: Unknown column 'precio' in 'having clause'`. En los dos casos es conceptualmente erróneo y penaliza en la corrección: los filtros de fila van en WHERE.
+MySQL lo tolera solo a veces: si `precio` está en el `SELECT`, la consulta se ejecuta; si no está, responde `ERROR 1054: Unknown column 'precio' in 'having clause'`. En los dos casos es conceptualmente erróneo: los filtros de fila van en WHERE.
 
 **7. Comillas dobles vs. simples.**
 En SQL estándar las cadenas van con comillas **simples** (`'Zaragoza'`). MySQL es permisivo con las dobles; otros gestores, como PostgreSQL, las reservan para identificadores y te darán `column "Zaragoza" does not exist`.
@@ -2525,6 +2814,12 @@ El primero: en esta sesión no has ejecutado `USE tiendadaw;`. El segundo: el no
 
 **12. `ERROR 1242: Subquery returns more than 1 row`**
 Has comparado con `=`, `<` o `>` contra una subconsulta que devuelve varias filas, y esos operadores esperan un solo valor (la forma (a) del apartado 8). O la subconsulta debía devolver uno solo —le falta un agregado o un filtro— o lo que querías era `IN`.
+
+**13. `ERROR 1064` cerca de un `SELECT` que está bien escrito**
+Suele faltar el `;` de la consulta anterior. Sin él, MySQL lee las dos consultas como una sola y deja de entender donde empieza la segunda: por eso el texto que sigue a `near` es el principio de una consulta correcta.
+
+**14. `ERROR 1248: Every derived table must have its own alias`**
+Una subconsulta en el `FROM` no lleva alias. Se le pone uno detrás del paréntesis de cierre, `) AS t`, como en el apartado 8.
 
 ---
 
