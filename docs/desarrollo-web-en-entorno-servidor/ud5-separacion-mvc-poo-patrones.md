@@ -1217,7 +1217,7 @@ Red › club.css › Encabezados de respuesta
 HTTP/1.1 200 OK
 ```
 
-Fíjate en quién contesta cada `404`. El de `/socios`, más arriba, lo escribió tu `index.php`: lleva tu texto. Los de `rutas.php` y `datos/salidas.php` son direcciones con punto, y al preparar este apartado los contestó el propio servidor, con su página «Not Found», sin pasar por tu código. El segundo error típico de este apartado explica por qué, y por qué en otra versión de PHP podría contestarlos tu `index.php`. Las dos respuestas son correctas. Lo que importa es el código de estado, y que el fichero no se sirve.
+Fíjate en quién contesta cada `404`. El de `/socios`, más arriba, lo escribió tu `index.php`: lleva tu texto. Los de `rutas.php` y `datos/salidas.php` son direcciones con punto, y con el PHP del aula también los contesta tu `index.php`: ninguna ruta de la tabla coincide y sale tu `404`, con tu texto. Con otras versiones de PHP los contesta el propio servidor, con su página «Not Found», sin pasar por tu código. El segundo error típico de este apartado explica por qué. Las dos respuestas son correctas. Lo que importa es el código de estado, y que el fichero no se sirve.
 
 **La tabla, a la vista.** Como la tabla es un objeto, se le puede preguntar. `tabla.php`, por el terminal:
 
@@ -4157,6 +4157,8 @@ Warning:  Cannot modify header information - headers already sent by (output sta
 ```
 
 El aviso dice **dónde empezó la salida**: fichero y línea. La redirección no se ha hecho, y el visitante se queda en una página a medias. Es otra razón para la norma del apartado 5: un controlador no imprime; devuelve.
+
+Con PHP Server, en el aula, no lo verás: el `php.ini` de los equipos guarda la salida en un búfer de 4.096 bytes (`output_buffering`, la directiva de la UD4), y con un `echo` corto la redirección sale bien. Para provocarlo, para PHP Server (`PHP Server: Stop server`) y lanza el servidor desde el terminal, en la raíz del repositorio y con el búfer a cero: `php -d output_buffering=0 -S localhost:3000 -t ud5/publico`.
 
 **Error 6.** **La página que funciona en `/salidas` y pierde los estilos y los enlaces en `/salidas/2`.** Es el enlace relativo del apartado 5. No hay traza: se ve en la pestaña Red, y se arregla empezando la dirección por `/`.
 
