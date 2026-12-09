@@ -1054,7 +1054,14 @@ print(arbol.named_steps["clf"].classes_)
 
 Después viene el árbol. Cada punto del árbol es un **nodo**: una pregunta o una respuesta final. El primero, arriba del todo, es la **raíz**. Una respuesta final es una **hoja**, y es la línea que lleva `weights`.
 
-`export_text` imprime el árbol como texto; con `max_depth=2` se ven los dos primeros niveles por debajo de la raíz, y las ramas más profundas aparecen truncadas, que es lo sensato con veintiún nodos: diez preguntas y once hojas (`arbol.named_steps["clf"].tree_.node_count` da el 21). `truncated branch of depth 2` quiere decir «por aquí el árbol sigue dos preguntas más, que no se imprimen». Se lee de arriba abajo, cada sangría es una pregunta más. Cada pregunta sale dos veces: una con `<=`, para las filas que la cumplen, y otra con `>`, para las que no.
+`export_text` imprime el árbol como texto; con `max_depth=2` se ven los dos primeros niveles por debajo de la raíz, y las ramas más profundas aparecen truncadas, que es lo sensato con veintiún nodos: diez preguntas y once hojas (`arbol.named_steps["clf"].tree_.node_count` da el 21). `truncated branch of depth 2` quiere decir «por aquí el árbol sigue dos preguntas más, que no se imprimen». Se lee de arriba abajo, y cada sangría es una pregunta más.
+
+**Las dos caras de cada pregunta.** Cada pregunta sale dos veces, una con `<=` y otra con `>`, y cada vivienda baja solo por una de las dos. Las columnas que empiezan por `cat__` son categorías convertidas en ceros (no) y unos (sí):
+
+- `<= 0` es el 0: la vivienda **no** tiene esa característica. `cat__estado_nuevo <= 0`: no es nueva.
+- `> 0` es el 1: la vivienda **sí** la tiene. `cat__estado_nuevo > 0`: es nueva.
+
+Las que empiezan por `num__` son números de verdad: `num__antiguedad_anios <= 18` es «tiene dieciocho años o menos».
 
 Sigue un camino con el dedo. `cat__estado_nuevo > 0`: la vivienda es nueva. Dentro, `cat__tipo_casa <= 0`: no es una casa. Y ahí acaba: `weights: [16, 0] class: no`. A un anuncio nuevo que no sea una casa, el árbol le responde «no». Así predice siempre: baja por las preguntas hasta una hoja y responde lo que diga la hoja.
 
@@ -1070,7 +1077,7 @@ Los dos grupos están menos mezclados que el montón de partida: eso es ganar pu
 
 La medida de pureza que usa por defecto se llama *gini*: vale 0 cuando en el grupo hay una sola clase y sube cuanto más mezclado está. Existe otra, *entropy*, y se elige con el hiperparámetro `criterion`. No hace falta calcular ninguna de las dos: basta con saber qué premian.
 
-**Cómo se leen las líneas.** La raíz pregunta por `estado_nuevo`: para las columnas codificadas, que solo valen 0 o 1, `<= 0` significa «no es de ese estado» y `> 0` «sí lo es». En las numéricas el corte es un número de verdad: `num__antiguedad_anios <= 18` es «tiene dieciocho años o menos». Y como `tipo` tiene tres valores, `cat__tipo_piso <= 0` es «no es un piso»: es una casa o un adosado.
+**El 0 dice lo que no es.** Cuando la categoría tiene más de dos valores, el 0 no dice cuál es, solo cuál no es. `tipo` tiene tres valores, así que `cat__tipo_piso <= 0` es «no es un piso»: puede ser una casa o un adosado.
 
 Los `weights` son las filas de entrenamiento de cada clase que llegan a la hoja, en el orden de `classes_` (primero «no», luego «sí»). La hoja `[16, 0]` dice que las dieciséis viviendas nuevas que no son casas se alquilaron **todas** despacio. La hoja `[0, 15]` dice que los quince pisos a reformar se alquilaron **todos** rápido. Son dos reglas limpias — lo nuevo se publica caro y tarda; lo barato vuela —, y tienen sentido para el portal. Hay una tercera, escondida en una rama truncada: de las 63 casas y adosados que no son nuevos ni reformados y no están en Uncastillo, 62 se alquilaron rápido. La verás si imprimes el árbol entero, quitando `max_depth=2` de `export_text`.
 
