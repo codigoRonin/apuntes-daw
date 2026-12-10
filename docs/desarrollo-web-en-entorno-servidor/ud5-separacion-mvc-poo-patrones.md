@@ -417,6 +417,8 @@ Stack trace:
 
 Léelo de arriba abajo. La primera línea, «1 libres», no es un error. El guion la imprimió antes de llegar a la línea mala: 25 − 24 = 1. PHP ejecuta línea a línea, y el fallo llega en la 8. `Uncaught Error` quiere decir que se lanzó un error y nadie lo capturó. `Cannot access private property Salida::$inscritos` dice qué se intentó: tocar la propiedad `$inscritos` de la clase `Salida`, que es privada. Los dos pares de puntos, `::`, separan en los mensajes de PHP el nombre de la clase del de su propiedad o su método. Y `privada.php:8` es el fichero y la línea.
 
+**Si te sale dos veces.** Si en tu equipo el error sale dos veces, una con `PHP Fatal error:` y otra con `Fatal error:`, no son dos errores: es el mismo contado dos veces. Tu PHP lo enseña en pantalla y además lo anota en su registro, que en la terminal también sale por pantalla. Te pasará con todos los errores de la unidad que ejecutes en la terminal. Arregla el código y desaparecen los dos.
+
 Cambiar lo que es de solo lectura (`solo-lectura.php` hace `$oroel->nombre = 'Otra cosa';`):
 
 ```
