@@ -2746,3 +2746,544 @@ Sale el 2027-01-18 y vuelve, como tarde, el 2027-01-25.
 $ php multa.php 5
 Días fuera: 5 · retraso: 0 · se descuentan 0 € de la fianza
 ```
+
+## UD6 · Acceso a datos desde el servidor (conexiones, capa de persistencia/ORM como herramienta)
+
+Las prácticas de esta unidad siguen con el caso del cuaderno, distinto del club de montaña de los apuntes y del obrador de la actividad evaluativa: la **Asociación de Huertos del Soto**. Las ocho parcelas de siempre (H01 a H08, en Ribera, Eras y Soto) ya estuvieron en una tabla en la CP3.10. Ahora tienen una base de datos entera, `huerto`, con tres tablas: `parcelas`, `hortelanos` y `adjudicaciones`, que dice qué hortelano lleva cada parcela. Los datos son de aula, inventados. Las cuatro primeras prácticas cubren los apartados 2 a 6 de la unidad; de la CP6.5 a la CP6.8, los apartados 7, 8 y 10.
+
+Cinco cosas valen para todas:
+
+- **Antes de la primera práctica se monta la base**, una sola vez. En el repositorio de recursos, la carpeta `base/` trae `huerto.sql`, `crear-usuario.ejemplo.sql` y `conexion.ejemplo.php`, y su `README.md` dice qué hacer con cada uno, en tres pasos. Son los pasos 5 a 7 del [entorno de trabajo de la unidad](ud6-acceso-datos.md#entorno-de-trabajo-de-la-unidad), con otra base de datos y otro usuario: `huerto`.
+- **La conexión está en un solo sitio:** `conexion.php`, en tu carpeta `cuaderno/ud6/`, junto a las carpetas de las prácticas. Cada práctica la pide con `$pdo = require __DIR__ . '/../conexion.php';`. Tu contraseña está solo ahí y en `crear-usuario.sql`.
+- **`huerto.sql` es tu botón de volver a empezar.** Cárgalo como `root`, en Workbench, cada vez que una práctica te lo pida y siempre que dudes de cómo están los datos. Recién cargado hay 8 parcelas, 6 hortelanos, 5 adjudicaciones y 590 m².
+- **El terminal es Git Bash en Windows** y el Terminal en Mac y Linux. Las órdenes se escriben desde la carpeta de la práctica. El servidor, cuando hace falta, es PHP Server con la carpeta de la práctica abierta en VS Code: las direcciones no llevan carpeta delante.
+- **Las salidas esperadas son las de la práctica resuelta.** Los bloques que empiezan por `$` traen una orden y lo que escribe; «(código de salida: 2)» es lo que contesta `echo $?` justo después.
+
+### CP6.1 · La conexión, en un solo sitio
+
+**Nivel** básico · **Tiempo orientativo** 25 min.
+
+**Qué refuerza.** El «Entorno de trabajo» y los apartados 2 y 3 de la [UD6](ud6-acceso-datos.md): cargar un guion que deja siempre lo mismo, el usuario de la aplicación y sus permisos, el DSN leído por trozos, y comprobar una conexión preguntándole quién es y dónde está.
+
+**Ficheros de partida.** La carpeta `base/` entera, y `cp6-1/quien.php` y `cp6-1/conexion-rota.php`, en el repositorio de recursos (enlace en Classroom).
+
+**Enunciado.** La asociación estrena base de datos. Alguien dejó escrita una conexión con prisa, y el guion que la usa empieza bien y acaba mal.
+
+**Tareas.**
+
+- **(a) Monta la base.** Sigue los tres pasos del `README.md` de `base/`. Comprueba en Workbench, como `root`, los recuentos de la cabecera de esta unidad del cuaderno.
+- **(b) Caza el error.** Escribe tu contraseña en `conexion-rota.php` y ejecuta `php quien.php`. Las dos primeras líneas salen; la tercera, no. Lee el número del error y la segunda línea de la salida: ¿ha conectado? ¿Con qué base de datos? Encuentra el trozo del DSN que está mal y explica por qué PDO no avisó al conectar.
+- **(c) Un solo sitio.** No arregles `conexion-rota.php`: bórralo. Cambia `quien.php` para que pida la conexión de `cuaderno/ud6/conexion.php`, y añádele dos líneas: cuántos hortelanos y cuántas adjudicaciones hay.
+- **(d) Lo que no puede.** Escribe `permisos.php`, que intente tres órdenes, cada una dentro de su `try`: borrar la tabla `adjudicaciones`, crear una tabla `prueba` y leer `mysql.user`. De cada una, imprime el número del error y su texto. Al final, cuenta las adjudicaciones para demostrar que la tabla sigue ahí.
+- **(e) La contraseña, mal.** Cambia una letra de la contraseña en `conexion.php` y ejecuta `php quien.php`. Copia la primera línea del error y di en qué se diferencia del de la tarea (b): cuál falla al conectar y cuál al preguntar. Deja la contraseña bien.
+
+**Cómo trabajar.** Una conexión se comprueba preguntándole quién es y dónde está. Salidas esperadas — `quien.php` con la conexión de partida:
+
+```
+$ php quien.php
+Usuario: huerto@localhost
+Base de datos: 
+Parcelas: 
+Fatal error: Uncaught PDOException: SQLSTATE[3D000]: Invalid catalog name: 1046 No database selected in cp6-1/quien.php:8
+```
+
+Con la práctica resuelta:
+
+```
+$ php quien.php
+Usuario: huerto@localhost
+Base de datos: huerto
+Parcelas: 8
+Hortelanos: 6
+Adjudicaciones: 5
+```
+
+```
+$ php permisos.php
+DROP TABLE adjudicaciones: 1142 · DROP command denied to user 'huerto'@'localhost' for table 'adjudicaciones'
+CREATE TABLE prueba (n INT): 1142 · CREATE command denied to user 'huerto'@'localhost' for table 'prueba'
+SELECT user FROM mysql.user: 1142 · SELECT command denied to user 'huerto'@'localhost' for table 'user'
+Adjudicaciones: 5
+```
+
+Y con la contraseña mal:
+
+```
+$ php quien.php
+Fatal error: Uncaught PDOException: SQLSTATE[HY000] [1045] Access denied for user 'huerto'@'localhost' (using password: YES)
+```
+
+### CP6.2 · Que no te cambien la pregunta
+
+**Nivel** básico · **Tiempo orientativo** 30 min (20 + 10 de la tarea desde cero).
+
+**Qué refuerza.** El apartado 4 de la [UD6](ud6-acceso-datos.md): preparar, ejecutar y leer; el dato que viaja aparte; un trozo de SQL opcional con su marcador; y `bindValue()` con `PDO::PARAM_INT` en `LIMIT` y `OFFSET`.
+
+**Ficheros de partida.** `cp6-2/buscar.php`.
+
+**Enunciado.** El secretario busca las parcelas de una zona desde el terminal. El guion funciona, e imprime el SQL que envía. Ese SQL es el problema.
+
+**Tareas.**
+
+- **(a) Caza el error.** Ejecuta `php buscar.php Ribera` y después `php buscar.php "x' OR '1'='1"`. Lee el SQL que imprime la segunda vez y explica, sobre ese texto, dónde acaba el dato y dónde empieza lo que el gestor ha ejecutado. ¿Cuántas parcelas ha devuelto, y cuántas hay en una zona que se llame así?
+- **(b) Arréglalo.** Con `prepare()`, un marcador y `execute()`. Quita la línea que imprime el SQL: ya no hay nada que vigilar en él. Repite las dos órdenes.
+- **(c) Un segundo dato, opcional.** Que `buscar.php` admita el riego como segundo argumento: `php buscar.php Ribera goteo`. Sin él, no filtra por riego. El SQL crece con un trozo escrito por ti; el dato va al array.
+- **(d) Desde cero.** Fichero vacío. Haz `pagina.php N`: las parcelas de tres en tres, de mayor a menor superficie. Comprueba que las tres páginas suman ocho, y di qué hace tu guion con la página `0` y qué línea lo decide.
+
+**Cómo trabajar.** Lanza el ataque contra tu propia consulta antes y después de arreglarla: es la única prueba que vale. Salidas esperadas — el guion de partida:
+
+```
+$ php buscar.php Ribera
+SELECT ref, superficie, riego, estado FROM parcelas WHERE zona = 'Ribera' ORDER BY ref
+Parcelas: 3
+  H01 · 60 m² · goteo · adjudicada
+  H02 · 45 m² · manta · libre
+  H08 · 90 m² · goteo · adjudicada
+
+$ php buscar.php "x' OR '1'='1"
+SELECT ref, superficie, riego, estado FROM parcelas WHERE zona = 'x' OR '1'='1' ORDER BY ref
+Parcelas: 8
+  H01 · 60 m² · goteo · adjudicada
+  H02 · 45 m² · manta · libre
+  H03 · 80 m² · goteo · adjudicada
+  H04 · 100 m² · manta · adjudicada
+  H05 · 40 m² · goteo · libre
+  H06 · 120 m² · goteo · adjudicada
+  H07 · 55 m² · manta · libre
+  H08 · 90 m² · goteo · adjudicada
+```
+
+La práctica resuelta:
+
+```
+$ php buscar.php Ribera
+Parcelas: 3
+  H01 · 60 m² · goteo · adjudicada
+  H02 · 45 m² · manta · libre
+  H08 · 90 m² · goteo · adjudicada
+
+$ php buscar.php Ribera goteo
+Parcelas: 2
+  H01 · 60 m² · goteo · adjudicada
+  H08 · 90 m² · goteo · adjudicada
+
+$ php buscar.php "x' OR '1'='1"
+Parcelas: 0
+```
+
+```
+$ php pagina.php 1
+Página 1
+  H06 · Soto · 120 m²
+  H04 · Eras · 100 m²
+  H08 · Ribera · 90 m²
+$ php pagina.php 2
+Página 2
+  H03 · Eras · 80 m²
+  H01 · Ribera · 60 m²
+  H07 · Soto · 55 m²
+$ php pagina.php 3
+Página 3
+  H02 · Ribera · 45 m²
+  H05 · Soto · 40 m²
+$ php pagina.php 0
+Página 1
+  H06 · Soto · 120 m²
+  H04 · Eras · 100 m²
+  H08 · Ribera · 90 m²
+```
+
+### CP6.3 · Lo que vuelve
+
+**Nivel** intermedio · **Tiempo orientativo** 35 min (20 + 15 de la tarea desde cero).
+
+**Qué refuerza.** El apartado 5 de la [UD6](ud6-acceso-datos.md): `fetch()` y su `false`, `fetchColumn()` para un dato suelto, `fetchAll()` con `PDO::FETCH_KEY_PAIR` y `PDO::FETCH_COLUMN`, y el tipo con el que llega cada columna.
+
+**Ficheros de partida.** `cp6-3/ficha.php`.
+
+**Enunciado.** La ficha de una parcela funciona con las que existen. Con una que no existe, en lugar de decirlo, se llena de avisos.
+
+**Tareas.**
+
+- **(a) Caza el error.** Ejecuta `php ficha.php H03` y `php ficha.php H99`. Lee el primer aviso: habla de un `false`. Explica qué devuelve `fetch()` cuando no hay fila, por qué el `if` del guion no se cumple nunca, y arréglalo. Comprueba el código de salida con `echo $?`.
+- **(b) Un dato suelto y una lista de pares.** Escribe `metros.php`, sin argumentos. Con una sola consulta y `PDO::FETCH_KEY_PAIR`, los metros de cada zona. Con otra y `fetchColumn()`, cuántas parcelas están libres. Compara los metros con los de la CP3.10: 195, 180 y 215 m².
+- **(c) Los tipos.** Añade al final de `metros.php` un `var_dump()` de una fila de `parcelas` y otro de los metros de Eras tal como salen de tu array. ¿De qué tipo es la superficie de una parcela? ¿Y la suma de una zona? Explica la diferencia y qué harías antes de pasarle esa suma a una función que pide un `int`.
+- **(d) Desde cero.** Haz `hortelano.php ID`: el nombre, la fecha de alta y las referencias de sus parcelas, leídas con `PDO::FETCH_COLUMN`. Quien no lleva ninguna, «sin parcela». Con un identificador que no existe, un aviso y código de salida 2.
+
+**Cómo trabajar.** Prueba siempre con algo que no existe. Salidas esperadas — el guion de partida (los avisos del medio se han quitado):
+
+```
+$ php ficha.php H03
+H03 · Eras · 80 m² · riego por goteo · adjudicada
+(código de salida: 0)
+$ php ficha.php H99
+Warning: Trying to access array offset on false in cp6-3/ficha.php on line 14
+ · 
+(código de salida: 0)
+```
+
+La práctica resuelta:
+
+```
+$ php ficha.php H03
+H03 · Eras · 80 m² · riego por goteo · adjudicada
+(código de salida: 0)
+$ php ficha.php H99
+No hay ninguna parcela H99.
+(código de salida: 2)
+```
+
+```
+$ php metros.php
+Eras: 180 m²
+Ribera: 195 m²
+Soto: 215 m²
+Libres: 3
+array(3) {
+  ["ref"]=>
+  string(3) "H03"
+  ["superficie"]=>
+  int(80)
+  ["riego"]=>
+  string(5) "goteo"
+}
+string(3) "180"
+```
+
+```
+$ php hortelano.php 1
+Pilar Lacasa, desde 2024-03-02: H01, H08
+(código de salida: 0)
+$ php hortelano.php 5
+Carmen Bernal, desde 2026-09-12: sin parcela
+(código de salida: 0)
+$ php hortelano.php 99
+No hay ningún hortelano 99.
+(código de salida: 2)
+```
+
+### CP6.4 · El tablón, publicado
+
+**Nivel** intermedio · **Tiempo orientativo** 40 min (25 + 15 de la tarea desde cero).
+
+**Qué refuerza.** El apartado 6 de la [UD6](ud6-acceso-datos.md): llevar a una página lo recuperado, escapar aunque el dato venga de la base de datos, contestar `404` a lo que no existe, y paginar con una consulta que cuenta y otra que trae la página.
+
+**Ficheros de partida.** `cp6-4/index.php`, `cp6-4/parcela.php` y `cp6-4/funciones.php`. Se sirve la carpeta `cp6-4/`.
+
+**Enunciado.** El tablón de la asociación ya sale de la base de datos: cada parcela, con quien la lleva. Tiene dos fallos, y ninguno se ve con los datos de partida.
+
+**Tareas.**
+
+- **(a) Caza el primero.** En Workbench, como `root`, ejecuta la sentencia de abajo. Después pide `index.php?zona=Ribera` y mira el **código fuente**. Una hortelana ha conseguido poner negrita en el tablón. Encuentra en `index.php` el único dato que se pinta sin escapar y arréglalo.
+
+```
+UPDATE hortelanos SET nombre = '<b>Pilar</b> Lacasa' WHERE id = 1;
+```
+
+- **(b) Caza el segundo.** Pide `parcela.php?ref=H99` y mira la pestaña Red: ¿qué código de estado trae? ¿Qué se ve en la página? Arréglalo: lo que no existe contesta `404`, con una página que lo diga.
+- **(c) Desde cero.** Escribe `paginas.php`: el tablón de tres en tres, sin el nombre del hortelano, **paginado en la base de datos**. Una consulta cuenta y otra trae solo la página. Admite `?zona=` y `?pagina=`, y las dos consultas llevan la misma condición. Una página que no existe enseña la última.
+- **(d) Deja los datos como estaban.** Vuelve a cargar `huerto.sql`.
+
+**Cómo trabajar.** Mira siempre el código fuente y la pestaña Red, no la pantalla. Salidas esperadas — las páginas de partida:
+
+```
+$ curl -s 'http://localhost:3000/index.php?zona=Ribera'
+<p class="total">Parcelas: 3</p>
+    <li class="parcela"><a href="parcela.php?ref=H01">H01</a> · Ribera · 60 m² · <b>Pilar</b> Lacasa</li>
+    <li class="parcela"><a href="parcela.php?ref=H02">H02</a> · Ribera · 45 m² · libre</li>
+    <li class="parcela"><a href="parcela.php?ref=H08">H08</a> · Ribera · 90 m² · <b>Pilar</b> Lacasa</li>
+```
+
+```
+/parcela.php?ref=H03 → 200
+/parcela.php?ref=H99 → 200
+$ curl -s 'http://localhost:3000/parcela.php?ref=H99'
+<h1>Parcela 
+Warning: Trying to access array offset on false in cp6-4/parcela.php on line 15
+```
+
+La práctica resuelta:
+
+```
+$ curl -s 'http://localhost:3000/index.php?zona=Ribera'
+<p class="total">Parcelas: 3</p>
+    <li class="parcela"><a href="parcela.php?ref=H01">H01</a> · Ribera · 60 m² · &lt;b&gt;Pilar&lt;/b&gt; Lacasa</li>
+    <li class="parcela"><a href="parcela.php?ref=H02">H02</a> · Ribera · 45 m² · libre</li>
+    <li class="parcela"><a href="parcela.php?ref=H08">H08</a> · Ribera · 90 m² · &lt;b&gt;Pilar&lt;/b&gt; Lacasa</li>
+```
+
+```
+/parcela.php?ref=H03 → 200
+/parcela.php?ref=H99 → 404
+$ curl -s 'http://localhost:3000/parcela.php?ref=H99'
+<h1>No ha podido ser</h1>
+<p class="aviso">Esa parcela no existe.</p>
+```
+
+```
+$ curl -s 'http://localhost:3000/paginas.php'
+<p class="total">8 parcelas · página 1 de 3</p>
+    <li class="parcela">H01 · Ribera · 60 m²</li>
+    <li class="parcela">H02 · Ribera · 45 m²</li>
+    <li class="parcela">H03 · Eras · 80 m²</li>
+$ curl -s 'http://localhost:3000/paginas.php?pagina=3'
+<p class="total">8 parcelas · página 3 de 3</p>
+    <li class="parcela">H07 · Soto · 55 m²</li>
+    <li class="parcela">H08 · Ribera · 90 m²</li>
+$ curl -s 'http://localhost:3000/paginas.php?zona=Soto'
+<p class="total">3 parcelas · página 1 de 1</p>
+    <li class="parcela">H05 · Soto · 40 m²</li>
+    <li class="parcela">H06 · Soto · 120 m²</li>
+    <li class="parcela">H07 · Soto · 55 m²</li>
+$ curl -s 'http://localhost:3000/paginas.php?zona=Ribera&pagina=9'
+<p class="total">3 parcelas · página 1 de 1</p>
+    <li class="parcela">H01 · Ribera · 60 m²</li>
+    <li class="parcela">H02 · Ribera · 45 m²</li>
+    <li class="parcela">H08 · Ribera · 90 m²</li>
+```
+
+### CP6.5 · El alta de un hortelano
+
+**Nivel** intermedio · **Tiempo orientativo** 30 min.
+
+**Qué refuerza.** El apartado 7 de la [UD6](ud6-acceso-datos.md): un `INSERT` preparado, `lastInsertId()`, la validación en PHP delante de la restricción de la tabla, y traducir el error del gestor a una frase.
+
+**Ficheros de partida.** `cp6-5/alta.php`.
+
+**Enunciado.** El secretario da de alta a los hortelanos desde el terminal. El guion funciona la primera vez. La segunda, con el mismo nombre, enseña un error que nadie de la asociación entiende. Y acepta un alta sin nombre.
+
+**Tareas.**
+
+- **(a) Caza el error.** Ejecuta dos veces `php alta.php "Marta Ibor"`. Lee el mensaje: el número del error, y el nombre de lo que lo ha parado. ¿Qué línea de `huerto.sql` es? Captura la excepción, mira su número con `errorInfo` y, si es ese, contesta «Ya hay un hortelano con ese nombre.» con código de salida 2. Cualquier otro error se vuelve a lanzar.
+- **(b) Lo que la tabla deja pasar.** Ejecuta `php alta.php ""` con el guion de partida y mira la tabla. La columna es `NOT NULL`, y un texto vacío no es `NULL`. Valida el nombre en PHP **antes** de ir a la base de datos: obligatorio y de 60 caracteres como mucho.
+- **(c) El identificador.** El guion de partida averigua el identificador nuevo con `SELECT MAX(id)`. Cámbialo por `lastInsertId()`. Después mira los identificadores que dejó el guion de partida en la tarea (b): ¿por qué no hay ningún 8? Explica qué podría contestar `MAX(id)` si dos personas dieran un alta a la vez.
+- **(d) Deja los datos como estaban.** Vuelve a cargar `huerto.sql`.
+
+**Cómo trabajar.** Las dos defensas hacen trabajos distintos: PHP contesta con una frase y la tabla para lo que a PHP se le escape. Salidas esperadas — el guion de partida, y lo que deja en la tabla:
+
+```
+$ php alta.php "Marta Ibor"
+Alta hecha: Marta Ibor es el hortelano 7.
+(código de salida: 0)
+$ php alta.php "Marta Ibor"
+Fatal error: Uncaught PDOException: SQLSTATE[23000]: Integrity constraint violation: 1062 Duplicate entry 'Marta Ibor' for key 'hortelanos.uq_hortelanos_nombre' in cp6-5/alta.php:9
+(código de salida: 255)
+$ php alta.php ""
+Alta hecha:  es el hortelano 9.
+(código de salida: 0)
+```
+
+```
+SELECT id, nombre FROM hortelanos WHERE id > 6;
++----+------------+
+| id | nombre     |
++----+------------+
+|  7 | Marta Ibor |
+|  9 |            |
++----+------------+
+```
+
+La práctica resuelta, con la base de datos recién cargada:
+
+```
+$ php alta.php "Marta Ibor"
+Alta hecha: Marta Ibor es el hortelano 7.
+(código de salida: 0)
+$ php alta.php "Marta Ibor"
+Ya hay un hortelano con ese nombre.
+(código de salida: 2)
+$ php alta.php ""
+El nombre es obligatorio y no pasa de 60 caracteres.
+(código de salida: 2)
+```
+
+```
+SELECT id, nombre FROM hortelanos WHERE id > 6;
++----+------------+
+| id | nombre     |
++----+------------+
+|  7 | Marta Ibor |
++----+------------+
+```
+
+### CP6.6 · Cambiar, y contar lo que cambia
+
+**Nivel** intermedio · **Tiempo orientativo** 35 min (20 + 15 de la tarea desde cero).
+
+**Qué refuerza.** El apartado 7 de la [UD6](ud6-acceso-datos.md): `UPDATE` con su `WHERE`, `rowCount()` y lo que cuenta de verdad, una lista cerrada validada en PHP y la traducción del error de una restricción `CHECK`.
+
+**Ficheros de partida.** `cp6-6/riego.php`.
+
+**Enunciado.** La asociación cambia a goteo las parcelas que riegan a manta. El guion dice «Hecho» siempre. También cuando la parcela no existe.
+
+**Tareas.**
+
+- **(a) Caza el error.** Ejecuta `php riego.php H02 goteo` y `php riego.php H99 goteo`. Las dos dicen «Hecho». Usa `rowCount()` para saber si ha cambiado alguna fila.
+- **(b) El aviso de `rowCount()`.** Con tu arreglo, ejecuta dos veces `php riego.php H02 goteo`. La segunda vez `rowCount()` da 0, y la parcela existe. Explica por qué, y distingue los dos casos: «no hay ninguna parcela» (código de salida 2) y «sin cambios».
+- **(c) La lista cerrada.** Ejecuta `php riego.php H02 aspersion` con el guion de partida. El error es de MySQL y no nombra ninguna restricción. Valida el riego en PHP contra la lista, antes de la consulta.
+- **(d) Desde cero.** Haz `superficie.php REF METROS`. Valida en PHP que los metros sean un número entero. La regla de que una parcela mide entre 20 y 200 m² está en la tabla: provoca su error, mira su número y tradúcelo a una frase. Imprime cuántas filas han cambiado.
+- **(e) Deja los datos como estaban.** Vuelve a cargar `huerto.sql`.
+
+**Cómo trabajar.** Un cambio pensado para una fila que cambia otro número de filas es un fallo: míralo siempre. Salidas esperadas — el guion de partida:
+
+```
+$ php riego.php H02 goteo
+Hecho: la parcela H02 riega ahora por goteo.
+(código de salida: 0)
+$ php riego.php H99 goteo
+Hecho: la parcela H99 riega ahora por goteo.
+(código de salida: 0)
+$ php riego.php H02 aspersion
+Fatal error: Uncaught PDOException: SQLSTATE[01000]: Warning: 1265 Data truncated for column 'riego' at row 1 in cp6-6/riego.php:10
+(código de salida: 255)
+```
+
+La práctica resuelta, con la base de datos recién cargada:
+
+```
+$ php riego.php H02 goteo
+Hecho: la parcela H02 riega ahora por goteo.
+(código de salida: 0)
+$ php riego.php H02 goteo
+Sin cambios: la parcela H02 ya regaba por goteo.
+(código de salida: 0)
+$ php riego.php H99 goteo
+No hay ninguna parcela H99.
+(código de salida: 2)
+$ php riego.php H02 aspersion
+El riego es por goteo o por manta.
+(código de salida: 2)
+```
+
+```
+$ php superficie.php H05 42
+Filas cambiadas: 1
+(código de salida: 0)
+$ php superficie.php H05 500
+Una parcela mide entre 20 y 200 m².
+(código de salida: 2)
+$ php superficie.php H05 abc
+Los metros son un número entero.
+(código de salida: 2)
+$ php superficie.php H99 50
+Filas cambiadas: 0
+(código de salida: 0)
+```
+
+### CP6.7 · Adjudicar: dos escrituras
+
+**Nivel** avanzado · **Tiempo orientativo** 45 min (30 + 15 de la tarea desde cero).
+
+**Qué refuerza.** El apartado 8 de la [UD6](ud6-acceso-datos.md): dos escrituras que van juntas dentro de una transacción, la sentencia que comprueba y escribe a la vez, y la clave ajena que se niega a borrar lo que otros usan.
+
+**Ficheros de partida.** `cp6-7/adjudicar.php` y `cp6-7/estado.php`.
+
+**Enunciado.** Adjudicar una parcela son dos cambios: la parcela pasa a `adjudicada` y aparece una fila en `adjudicaciones`. El guion hace los dos, uno detrás de otro. Cuando el segundo falla, el primero se queda hecho.
+
+**Tareas.**
+
+- **(a) Caza el error.** Con la base de datos recién cargada, ejecuta `php estado.php H02`, después `php adjudicar.php H02 99` (el hortelano 99 no existe) y otra vez `php estado.php H02`. ¿Cómo ha quedado la parcela? ¿Quién la lleva? Vuelve a cargar `huerto.sql`.
+- **(b) Las dos, o ninguna.** Mete los dos cambios en una transacción, con su `commit()` y su `rollBack()`. Repite la tarea (a): la parcela tiene que seguir libre.
+- **(c) Una frase, no un número.** El guion de partida contesta «error 1452». Tradúcelo: «No hay ningún hortelano 99.».
+- **(d) Solo las libres.** Ejecuta `php adjudicar.php H01 5`: la H01 ya es de Pilar Lacasa. Haz que el `UPDATE` solo cambie la parcela si está libre, **en la misma sentencia**, y usa `rowCount()` para saber si lo ha hecho. Explica por qué no vale leer antes el estado con un `SELECT` y decidir en PHP.
+- **(e) Desde cero.** Haz `baja.php ID`, que borre a un hortelano. A quien lleva alguna parcela no se le puede borrar: provoca el error, mira su número y tradúcelo. Pruébalo con el 1, con el 6 y con el 99.
+- **(f) Deja los datos como estaban.** Vuelve a cargar `huerto.sql`.
+
+**Cómo trabajar.** Una transacción se comprueba provocando el fallo en la segunda escritura y mirando la primera. Salidas esperadas — el guion de partida:
+
+```
+$ php estado.php H02
+H02: libre · adjudicación: ninguna
+$ php adjudicar.php H02 99
+No se ha podido: error 1452.
+(código de salida: 2)
+$ php estado.php H02
+H02: adjudicada · adjudicación: ninguna
+```
+
+La práctica resuelta, con la base de datos recién cargada:
+
+```
+$ php adjudicar.php H02 99
+No hay ningún hortelano 99.
+(código de salida: 2)
+$ php estado.php H02
+H02: libre · adjudicación: ninguna
+$ php adjudicar.php H01 5
+La parcela H01 no existe o no está libre.
+(código de salida: 2)
+$ php adjudicar.php H02 5
+Adjudicada: la parcela H02 es del hortelano 5.
+(código de salida: 0)
+$ php estado.php H02
+H02: adjudicada · adjudicación: Carmen Bernal
+```
+
+```
+$ php baja.php 1
+No se puede dar de baja: lleva alguna parcela.
+(código de salida: 2)
+$ php baja.php 6
+Baja hecha.
+(código de salida: 0)
+$ php baja.php 99
+No hay ningún hortelano 99.
+(código de salida: 2)
+```
+
+### CP6.8 · Probar sin dejar rastro
+
+**Nivel** avanzado · **Tiempo orientativo** 40 min.
+
+**Qué refuerza.** El apartado 10 de la [UD6](ud6-acceso-datos.md): pruebas contra la base de datos dentro de una transacción que se deshace, el recuento de antes y de después, y comprobar también lo que no debe poder hacerse.
+
+**Ficheros de partida.** `cp6-8/huerto.php` y `cp6-8/probar.php`.
+
+**Enunciado.** `huerto.php` trae dos funciones que están bien: `alta_hortelano()` y `cambiar_superficie()`. `probar.php` las prueba, y la primera vez sale todo «bien». La segunda vez, sin que nadie haya tocado nada, revienta.
+
+**Tareas.**
+
+- **(a) Caza el error.** Con la base de datos recién cargada, ejecuta `php probar.php` dos veces. Lee el mensaje de la segunda. El fallo no está en `huerto.php`: ¿qué dejó la primera pasada en la base de datos? Compruébalo en Workbench con los recuentos de hortelanos y de metros, y vuelve a cargar `huerto.sql`.
+- **(b) Sin rastro.** Abre una transacción antes de la primera prueba y deshazla después de la última. Guarda los recuentos antes de empezar e imprímelos al final junto a los de después.
+- **(c) Pruebas de verdad.** Las dos comprobaciones de partida solo miran que lo bueno funciona. Escribe la función `lanza()` del apartado 12 de la UD5 y llega al menos a ocho comprobaciones: que el mismo nombre no entra dos veces, que el cambio se ve en la tabla, los bordes de la regla de los metros (200 entra, 201 no, 19 tampoco) y que una parcela que no existe no cambia ninguna fila.
+- **(d) Dos pasadas.** Ejecuta tus pruebas dos veces seguidas. Las dos salidas tienen que ser iguales, letra a letra.
+
+**Cómo trabajar.** Una prueba que deja rastro estropea la siguiente pasada. Compara siempre con lo que había, no con un número escrito a mano. Salidas esperadas — las pruebas de partida, dos veces, y lo que dejan:
+
+```
+$ php probar.php
+  bien   el alta devuelve un identificador
+  bien   cambiar los metros de H05 cambia una fila
+2 comprobaciones, 0 fallos
+(código de salida: 0)
+$ php probar.php
+Fatal error: Uncaught DomainException: Ya hay un hortelano con ese nombre. in cp6-8/huerto.php:13
+(código de salida: 255)
+```
+
+```
+SELECT (SELECT COUNT(*) FROM hortelanos) AS hortelanos, (SELECT SUM(superficie) FROM parcelas) AS metros;
++------------+--------+
+| hortelanos | metros |
++------------+--------+
+|          7 |    592 |
++------------+--------+
+```
+
+La práctica resuelta, con la base de datos recién cargada. La segunda pasada da lo mismo:
+
+```
+$ php probar.php
+  bien   el alta devuelve un identificador nuevo
+  bien   y hay un hortelano más
+  bien   el mismo nombre otra vez no entra
+  bien   cambiar los metros de H05 cambia una fila
+  bien   y la tabla lo dice
+  bien   200 m² es el máximo: entra
+  bien   201 m², no
+  bien   19 m², tampoco
+  bien   una parcela que no existe no cambia ninguna fila
+9 comprobaciones, 0 fallos
+Antes: 6 hortelanos, 590 m². Después: 6 hortelanos, 590 m².
+(código de salida: 0)
+```
