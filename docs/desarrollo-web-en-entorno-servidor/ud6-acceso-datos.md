@@ -1507,7 +1507,7 @@ Red › 3 › Encabezados de respuesta
 HTTP/1.1 200 OK
 ```
 
-Tampoco has escrito nada para esto. El controlador llama a `porId()`, que devuelve `null` para el 99, y lanza `NoEncontrado`, como en la UD5. Para `abc` ni siquiera se consulta: `filter_var()` lo descarta antes. Hay una excepción que no es de tu aplicación: una dirección cuyo último trozo lleva un punto, como `/salidas/3.5`, el servidor de desarrollo de PHP la toma por el nombre de un fichero, no lo encuentra y contesta él con su propio `404`, sin llegar a `index.php`.
+Tampoco has escrito nada para esto. El controlador llama a `porId()`, que devuelve `null` para el 99, y lanza `NoEncontrado`, como en la UD5. Para `abc` ni siquiera se consulta: `filter_var()` lo descarta antes. Hay una excepción que no es de tu aplicación y depende de la versión de PHP: con algunas, una dirección cuyo último trozo lleva un punto, como `/salidas/3.5`, el servidor de desarrollo la toma por el nombre de un fichero, no lo encuentra y contesta él con su propio `404`, sin llegar a `index.php`. Con el PHP del aula la petición sí llega, y el `404` es el tuyo, como el de `abc`.
 
 **El error típico** es no mirar ese `null` y pedirle el nombre: un error fatal y un `500`, donde tenía que haber un `404`. **Se comprueba** en la pestaña Red, con una dirección inventada.
 

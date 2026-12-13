@@ -86,6 +86,7 @@ nav:
       - "Git para entregar: guía básica": recursos/guia-git-entregas.md
       - "Guía rápida de draw.io": recursos/guia-drawio.md
       - "Estándar de estilo SQL": recursos/estandar-estilo-sql.md
+      - "Chuleta de Markdown": recursos/chuleta-markdown.md
       - "Rúbrica de defensa y de verificación de autoría": recursos/rubrica-defensa.md
 
 extra:

@@ -12,6 +12,7 @@ Aquí están los materiales que no pertenecen a ninguna unidad concreta: guías 
 | [Git para entregar: guía básica](guia-git-entregas.md) | Bases de Datos | Instalar Git y entregar en tu repositorio del aula de código, desde la actividad evaluativa de la UD4 |
 | [Guía rápida de draw.io](guia-drawio.md) | Bases de Datos | Cómo dibujar y entregar los diagramas; qué dibujar está en cada unidad |
 | [Estándar de estilo SQL](estandar-estilo-sql.md) | Bases de Datos | Cómo se escribe, se entrega y se corrige el SQL de todas las entregas |
+| [Chuleta de Markdown](chuleta-markdown.md) | Los tres módulos | Las marcas que más se usan para escribir `README.md` y `DECISIONES.md`, con sus errores típicos |
 | [Rúbrica de defensa y de verificación de autoría](rubrica-defensa.md) | Los tres módulos | Cómo se valora la defensa de cada entrega evaluable y qué ocurre si no se supera |
 
 ## Apartado 2. Cómo usarlos
