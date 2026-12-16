@@ -1226,3 +1226,596 @@ LIMIT 5;
 - **(f) La cuenta.** Lista los índices de la tabla con `SHOW INDEX`: di cuántos hay y cuál no has creado tú. Explica qué le costará ahora a la tabla cada nueva validación que se inserte, comparado con el momento en que la cargaste, y borra los índices que has creado.
 
 **Cómo trabajar.** Cada experimento, en tres líneas: lo que espero, lo que sale, y por qué coinciden o no. No copies `rows` como si fuera un dato exacto: es la estimación del optimizador y cambia de un equipo a otro; lo que se compara son los tamaños. En la (e) no hay una respuesta «correcta» para el punto de cambio: depende de tu servidor, y lo que se valora es que lo encuentres y lo expliques. Si un plan no te sale como al resto de la clase, ejecuta `validaciones.sql` otra vez y repite desde el principio.
+
+## UD5 · Definición de datos (DDL)
+
+Las prácticas de esta unidad cambian otra vez de materia prima. En la UD4 te daban una base hecha y preguntas. Aquí te dan un **esquema**, como los que escribías en la UD3, y la base la construyes tú. Se trabajan con MySQL Workbench, guardando cada guion en un fichero, como explica el apartado 0 de la [UD5](ud5-definicion-de-datos-ddl.md).
+
+Las cuatro primeras prácticas usan el mismo caso, distinto de la biblioteca de los apuntes: la **comunidad de regantes de la acequia de Valdecierzo**. Los comuneros son los dueños de las tierras; cada parcela riega por una toma de la acequia; cada riego se apunta con su día, su hora y su duración; y cada año se gira un recibo por parcela. El caso y las personas son inventados.
+
+**Ficheros de partida de la unidad.** En el repositorio de recursos (enlace en Classroom), carpeta `bases-de-datos/ud5/practicas-clase/`:
+
+| Fichero | Para qué práctica | Qué es |
+|---|---|---|
+| `regantes-tramo-a.sql` | CP5.2 | Las tres tablas de la CP5.1, sin relacionar, con algunas filas |
+| `regantes-datos.sql` | CP5.3 | Las filas de las seis tablas |
+| `regantes-roto.sql` | CP5.4 | Un guion con cinco errores |
+| `regantes-flojo.sql` | CP5.4 | Un guion que se ejecuta y no protege |
+| `protectora-datos.sql` | CP5.6 | Las filas de la CP5.6 |
+
+La CP5.5 usa `transporte.sql`, el de la UD4.
+
+El esquema completo de los regantes, en la notación de la UD3 (clave primaria en negrita, cada clave ajena con su flecha):
+
+- `comuneros(`**num_comunero**`, nombre_comunero, nif, movil, fecha_alta)`
+- `tomas(`**cod_toma**`, acequia, caudal_ls)`
+- `parcelas(`**cod_parcela**`, paraje, hectareas, sistema_riego, num_comunero → comuneros, cod_toma → tomas)`
+- `riegos(`**num_riego**`, cod_parcela → parcelas, dia_riego, hora_inicio, duracion_h, m3)`
+- `recibos(`**cod_parcela** `→ parcelas,` **anio**`, importe, pagado)`
+- `autorizados(`**cod_parcela** `→ parcelas,` **num_comunero** `→ comuneros, desde)`
+
+Lo que hay que saber de las columnas:
+
+| Tabla | Columna | Qué guarda |
+|---|---|---|
+| `comuneros` | `num_comunero` | Número de comunero, el del libro de la comunidad |
+| | `nombre_comunero` | Nombre y apellido; se conoce siempre |
+| | `nif` | Ocho cifras y una letra. No hay dos comuneros con el mismo |
+| | `movil` | Nueve cifras. No todos lo dan |
+| | `fecha_alta` | Día en que entró en la comunidad; se conoce siempre |
+| `tomas` | `cod_toma` | Una letra y dos cifras: `T01`, `T02`… |
+| | `acequia` | Nombre de la acequia o del brazal; se conoce siempre |
+| | `caudal_ls` | Caudal en litros por segundo, con un decimal, hasta 9999,9. Se conoce siempre y es mayor que cero |
+| `parcelas` | `cod_parcela` | Cinco caracteres: `P-001`, `P-002`… |
+| | `paraje` | Nombre del paraje; se conoce siempre |
+| | `hectareas` | Superficie, con dos decimales, hasta 999,99. Se conoce siempre y es mayor que cero |
+| | `sistema_riego` | Uno de tres: `manta`, `aspersion` o `goteo`. Si no se dice, `manta` |
+| | `num_comunero` | El dueño. Toda parcela tiene dueño |
+| | `cod_toma` | La toma por la que riega. Una parcela puede estar sin toma asignada |
+| `riegos` | `num_riego` | Número de orden, sin significado: se numera solo |
+| | `dia_riego`, `hora_inicio` | Día y hora en que empieza; se conocen siempre |
+| | `duracion_h` | Horas de riego, con un decimal (1,5 es hora y media). Se conoce siempre y es mayor que cero |
+| | `m3` | Metros cúbicos gastados, en número entero. Se apunta después, al leer el contador: puede faltar. No es negativo |
+| `recibos` | `anio` | El año del recibo. Un recibo por parcela y año |
+| | `importe` | Euros, con céntimos, hasta 99999,99. Se conoce siempre y no es negativo |
+| | `pagado` | Sí o no. Si no se dice, no |
+| `autorizados` | | Comuneros que pueden regar una parcela que no es suya (un arrendatario, un familiar) |
+| | `desde` | Día desde el que vale la autorización; se conoce siempre |
+
+Política de cada clave ajena, decidida por la junta de la comunidad:
+
+| Clave ajena | Al borrar la fila referenciada | Al cambiar su clave |
+|---|---|---|
+| `parcelas.num_comunero → comuneros` | Rechazar: un comunero con parcelas no se borra | Propagar |
+| `parcelas.cod_toma → tomas` | Poner a NULL: la parcela sigue, sin toma, hasta que se le asigne otra | Propagar |
+| `riegos.cod_parcela → parcelas` | Rechazar: los riegos son historia | Propagar |
+| `recibos.cod_parcela → parcelas` | Rechazar: los recibos son contabilidad | Propagar |
+| `autorizados.cod_parcela → parcelas` | Propagar: sin parcela no hay autorización | Propagar |
+| `autorizados.num_comunero → comuneros` | Propagar: la autorización es de esa persona | Propagar |
+
+Las tareas marcadas con **Salida esperada** enseñan lo que tiene que devolver tu comprobación: si te sale otra cosa, no sigas hasta saber por qué. Las de **predecir** no la llevan, a propósito.
+
+### CP5.1 · Del esquema al guion: tres tablas de los regantes
+
+**Nivel** básico · **Tiempo orientativo** 50 min · **Criterios** RA2.b, RA2.c y RA2.d.
+
+**Qué refuerza.** Los apartados 1 a 3 de la [UD5](ud5-definicion-de-datos-ddl.md): el guion que se puede repetir, `CREATE TABLE`, la elección de tipos, la clave primaria simple y compuesta, `UNIQUE`, `NOT NULL` y `DEFAULT`. Nada del apartado 5 en adelante: en esta práctica **no hay claves ajenas**. Las flechas del esquema se dejan para la CP5.3.
+
+**Ficheros de partida.** Ninguno: empiezas con un fichero vacío, `regantes.sql`.
+
+**Enunciado.** La comunidad de regantes lleva sus cuentas en hojas de cálculo y quiere una base de datos. Empiezas por las tres tablas que no necesitan a ninguna otra para existir: `comuneros`, `tomas` y `recibos`. De `recibos`, por ahora, solo las columnas: su flecha hacia `parcelas` llegará cuando exista esa tabla.
+
+**Tareas.**
+
+- **(a) El guion que se repite.** Empieza `regantes.sql` de modo que cree la base `regantes` y pueda ejecutarse entero dos veces seguidas sin errores. Crea las tres tablas, de momento solo con nombres de columna y tipos. Elige cada tipo con la tabla de columnas de arriba y apunta, en un comentario junto a cada columna de `recibos`, por qué ese tipo. **Salida esperada** de `SHOW TABLES;`:
+
+```
++--------------------+
+| Tables_in_regantes |
++--------------------+
+| comuneros          |
+| recibos            |
+| tomas              |
++--------------------+
+```
+
+- **(b) Claves y datos obligatorios.** Añade a las tres tablas su clave primaria, las claves alternativas, los datos obligatorios y los valores por defecto. Todo está en la tabla de columnas: «se conoce siempre», «no hay dos», «si no se dice». **Salida esperada** de `DESCRIBE tomas;`, para que veas en qué fijarte:
+
+```
++-----------+--------------+------+-----+---------+-------+
+| Field     | Type         | Null | Key | Default | Extra |
++-----------+--------------+------+-----+---------+-------+
+| cod_toma  | char(3)      | NO   | PRI | NULL    |       |
+| acequia   | varchar(40)  | NO   |     | NULL    |       |
+| caudal_ls | decimal(5,1) | NO   |     | NULL    |       |
++-----------+--------------+------+-----+---------+-------+
+```
+
+- **(c) Pregúntale al catálogo.** Con la consulta del apartado 4.1 de la UD5, cambiando el nombre de la base y sin pedir `column_type`, lista las columnas que son clave. **Salida esperada:**
+
+```
++------------+--------------+------------+
+| TABLE_NAME | COLUMN_NAME  | COLUMN_KEY |
++------------+--------------+------------+
+| comuneros  | num_comunero | PRI        |
+| comuneros  | nif          | UNI        |
+| recibos    | cod_parcela  | PRI        |
+| recibos    | anio         | PRI        |
+| tomas      | cod_toma     | PRI        |
++------------+--------------+------------+
+```
+
+  Con el resultado delante, contesta: ¿por qué `recibos` aparece dos veces con `PRI` y no tiene dos claves primarias?
+
+- **(d) Cuatro sentencias.** Ejecuta, una a una, estas cuatro sentencias en una pestaña de pruebas, con la base `regantes` elegida. Tres dan error: copia el número y el mensaje, di qué significa y arréglala. La otra **no da error** y es la peor: explica qué le falta a esa tabla para servir de algo.
+
+```
+CREATE TABLE prueba_1 (cod_toma CHAR(3), caudal_ls DECIMAL(5,1),);
+CREATE TABLE prueba_2 (cod_parcela CHAR(5) PRIMARY KEY, anio INT PRIMARY KEY);
+CREATE TABLE tomas (cod_toma CHAR(3));
+CREATE TABLE prueba_4 (cod_toma CHAR(3), caudal_ls DECIMAL(5,1));
+```
+
+**Cómo trabajar.** Después de cada cambio, guarda y ejecuta el guion **entero**: es la manera de saber que el fichero y la base dicen lo mismo. No copies los tipos de la salida esperada de `tomas` a las otras tablas: cada columna tiene su razón. En la (d), lee el mensaje antes de mirar la sentencia.
+
+### CP5.2 · Predice antes de ejecutar: ¿entra esta fila?
+
+**Nivel** básico · **Tiempo orientativo** 40 min · **Criterios** RA2.c, RA2.d y RA2.e.
+
+**Qué refuerza.** Los apartados 1.4, 2 y 3 de la [UD5](ud5-definicion-de-datos-ddl.md), vistos desde el otro lado: no defines tablas, **predices cómo se defienden**. La longitud de un `CHAR`, el tamaño de un `DECIMAL`, las fechas imposibles, la clave primaria compuesta, `UNIQUE` y la colación, `NOT NULL` y `DEFAULT`; y los errores 1048, 1062, 1264, 1292, 1364 y 1406.
+
+**Ficheros de partida.** `regantes-tramo-a.sql`. Ejecútalo entero antes de empezar: crea la base `regantes` con las tres tablas de la CP5.1 y unas pocas filas. Compáralo de paso con tu guion de la CP5.1.
+
+**Enunciado.** En la oficina de la comunidad han preparado diez altas para pasarlas a la base. Antes de ejecutarlas, el secretario quiere saber cuáles van a entrar.
+
+**Tareas.**
+
+- **(a) La ficha.** Ejecuta `DESCRIBE` sobre las tres tablas y mira sus filas con `SELECT *`. Vas a predecir mirando esto, así que tenlo a la vista.
+
+- **(b) Predice.** Sin ejecutar nada, rellena una tabla con una fila por sentencia: ¿entra o no entra?; si no entra, ¿qué número de error dará y qué regla la detiene?
+
+```
+-- 1
+INSERT INTO comuneros (num_comunero, nombre_comunero, nif, movil, fecha_alta)
+VALUES (4, 'Julián Sanz', '00000004G', '600100104', '2021-02-15');
+
+-- 2
+INSERT INTO comuneros (num_comunero, nombre_comunero, nif, movil, fecha_alta)
+VALUES (5, 'Nuria Longás', '00000002w', '600100105', '2025-09-01');
+
+-- 3
+INSERT INTO comuneros (num_comunero, nombre_comunero, nif, movil, fecha_alta)
+VALUES (5, 'Nuria Longás', '00000005M', NULL, '2025-09-01');
+
+-- 4
+INSERT INTO comuneros (num_comunero, nif, fecha_alta)
+VALUES (6, '00000006Y', '2026-01-12');
+
+-- 5
+INSERT INTO tomas (cod_toma, acequia, caudal_ls)
+VALUES ('T004', 'Brazal de Valdecierzo', 12.0);
+
+-- 6
+INSERT INTO tomas (cod_toma, acequia, caudal_ls)
+VALUES ('T04', 'Brazal de Valdecierzo', 12345.6);
+
+-- 7
+INSERT INTO recibos (cod_parcela, anio, importe)
+VALUES ('P-002', 2026, 95.00);
+
+-- 8
+INSERT INTO recibos (cod_parcela, anio, importe)
+VALUES ('P-002', 2025, 88.40);
+
+-- 9
+INSERT INTO comuneros (num_comunero, nombre_comunero, nif, movil, fecha_alta)
+VALUES (6, 'Mario Gil', '00000006Y', '600100106', '2026-02-30');
+
+-- 10
+INSERT INTO recibos (cod_parcela, anio, importe)
+VALUES (NULL, 2026, 50.00);
+```
+
+- **(c) Ejecuta y compara.** Ahora ejecútalas una a una, en orden, y anota junto a cada predicción lo que ha pasado de verdad. Donde hayas fallado, escribe en una línea por qué. Al acabar, cuenta las filas de cada tabla. **Salida esperada** del recuento:
+
+```
++-----------+-------+
+| tabla     | filas |
++-----------+-------+
+| comuneros |     5 |
+| tomas     |     3 |
+| recibos   |     4 |
++-----------+-------+
+```
+
+- **(d) Tres preguntas.** Contesta con una consulta cada una: ¿qué valor tiene `pagado` en el recibo que ha entrado en la sentencia 8, y de dónde ha salido?; ¿por qué la 2 se rechaza si el NIF está escrito distinto?; la 7 y la 8 son casi iguales: ¿qué las separa?
+
+**Cómo trabajar.** La predicción vale más que el acierto: escríbela **antes**, y no la borres si fallas. Si quieres repetir la práctica desde cero, vuelve a ejecutar `regantes-tramo-a.sql`.
+
+### CP5.3 · Seguir las flechas: claves ajenas y políticas
+
+**Nivel** intermedio · **Tiempo orientativo** 60 min · **Criterios** RA2.b, RA2.d y RA2.e.
+
+**Qué refuerza.** El apartado 5 de la [UD5](ud5-definicion-de-datos-ddl.md): la clave ajena con nombre, el orden de creación, los tipos que tienen que coincidir, las tres políticas al borrar y al actualizar, y la consulta al catálogo que las enseña. Y los errores 1451, 1452 y 1824.
+
+**Ficheros de partida.** Tu `regantes.sql` de la CP5.1 (o `regantes-tramo-a.sql`, quitándole los `INSERT` del final) y `regantes-datos.sql`.
+
+**Enunciado.** Las tres tablas sueltas no bastan: la comunidad necesita las parcelas, los riegos y las autorizaciones, y que la base no admita un riego de una parcela que no existe. Completas el guion con las tres tablas que faltan y con todas las flechas del esquema.
+
+**Tareas.**
+
+- **(a) Las seis tablas.** Añade a `regantes.sql` las tablas `parcelas`, `riegos` y `autorizados`, y la clave ajena que le faltaba a `recibos`. Cada clave ajena, con nombre (`fk_` + hija + `_` + madre) y con sus dos políticas escritas, según la tabla de políticas de arriba. Decide el orden en que se crean las seis y escríbelo en un comentario al principio. Ejecuta el guion entero dos veces; después, ejecuta `regantes-datos.sql`. **Salida esperada** del recuento de filas por tabla:
+
+```
++-------------+-------+
+| tabla       | filas |
++-------------+-------+
+| comuneros   |     5 |
+| tomas       |     3 |
+| parcelas    |     6 |
+| riegos      |     8 |
+| recibos     |     6 |
+| autorizados |     2 |
++-------------+-------+
+```
+
+- **(b) Comprueba las políticas.** Con la consulta al catálogo del apartado 5.3 de la UD5, cambiando el nombre de la base. **Salida esperada:**
+
+```
++--------------------------+-------------+-----------------------+-------------+-------------+
+| CONSTRAINT_NAME          | TABLE_NAME  | REFERENCED_TABLE_NAME | DELETE_RULE | UPDATE_RULE |
++--------------------------+-------------+-----------------------+-------------+-------------+
+| fk_autorizados_comuneros | autorizados | comuneros             | CASCADE     | CASCADE     |
+| fk_autorizados_parcelas  | autorizados | parcelas              | CASCADE     | CASCADE     |
+| fk_parcelas_comuneros    | parcelas    | comuneros             | RESTRICT    | CASCADE     |
+| fk_parcelas_tomas        | parcelas    | tomas                 | SET NULL    | CASCADE     |
+| fk_recibos_parcelas      | recibos     | parcelas              | RESTRICT    | CASCADE     |
+| fk_riegos_parcelas       | riegos      | parcelas              | RESTRICT    | CASCADE     |
++--------------------------+-------------+-----------------------+-------------+-------------+
+```
+
+- **(c) Predice.** Para cada escena, escribe **antes de ejecutar** qué va a pasar: ¿se hace o se rechaza?; si se rechaza, ¿qué clave ajena lo impide?; si se hace, ¿qué otras filas cambian o desaparecen, y cuántas?
+
+```
+-- 1 · Ramón Lasierra (comunero 2) vende sus tierras y pide la baja
+DELETE FROM comuneros WHERE num_comunero = 2;
+
+-- 2 · Se clausura la toma T03
+DELETE FROM tomas WHERE cod_toma = 'T03';
+
+-- 3 · Se da de baja la parcela P-001
+DELETE FROM parcelas WHERE cod_parcela = 'P-001';
+
+-- 4 · Nuria Longás (comunero 5) pide la baja
+DELETE FROM comuneros WHERE num_comunero = 5;
+
+-- 5 · La toma T01 pasa a llamarse T09
+UPDATE tomas SET cod_toma = 'T09' WHERE cod_toma = 'T01';
+
+-- 6 · Se da de baja la parcela P-006
+DELETE FROM parcelas WHERE cod_parcela = 'P-006';
+
+-- 7 · Se apunta un riego de la parcela P-010
+INSERT INTO riegos (cod_parcela, dia_riego, hora_inicio, duracion_h)
+VALUES ('P-010', '2026-07-01', '06:00:00', 2.0);
+```
+
+- **(d) Ejecuta y compara.** Ejecuta las escenas de una en una. **Antes de cada escena**, deja la base como al principio: tu guion entero y, después, `regantes-datos.sql`. Tras cada una, escribe la consulta que demuestra lo que ha pasado (un recuento, o las filas afectadas) y compárala con tu predicción.
+
+- **(e) Dos preguntas para cerrar.** En la escena 3, el mensaje nombra **una** clave ajena, pero hay dos que impedirían ese borrado: ¿cuál es la otra? Y en la escena 2: ¿por qué `parcelas.cod_toma` no puede ser `NOT NULL` con la política que ha decidido la junta?
+
+**Cómo trabajar.** Si al ejecutar tu guion sale el error 1824, mira el orden: la tabla a la que apuntas tiene que estar creada antes. Si sale el 3780, compara los tipos de las dos columnas de esa clave ajena. `regantes-datos.sql` solo funciona si tus tablas y tus columnas se llaman exactamente como en el esquema: es lo mismo que te pedirá un examen.
+
+### CP5.4 · Caza de errores: el guion que no arranca y el que no protege
+
+**Nivel** intermedio · **Tiempo orientativo** 60 min · **Criterios** RA2.b, RA2.c, RA2.d y RA2.e.
+
+**Qué refuerza.** Los apartados 2 a 6 y el 11 de la [UD5](ud5-definicion-de-datos-ddl.md), revisando el trabajo de otro: leer el primer error de un guion y arreglar solo eso; y, sobre todo, encontrar las reglas que **faltan** en un guion que funciona, con pruebas de rechazo.
+
+**Ficheros de partida.** `regantes-roto.sql` y `regantes-flojo.sql`. Cada uno crea su propia base (`regantes_roto` y `regantes_flojo`): no tocan la tuya.
+
+**Enunciado.** Dos compañeros han escrito su versión del guion de los regantes. El primero dice que «casi funciona». El segundo, que «funciona perfectamente».
+
+**Tareas.**
+
+- **(a) El que no arranca.** `regantes-roto.sql` tiene **cinco** errores. Ejecútalo entero, lee el **primer** error, arregla solo eso y vuelve a ejecutar. Repite hasta que se ejecute dos veces seguidas sin errores. Apunta, para cada uno, el número del error, qué estaba mal y qué has cambiado. Los cinco números, en el orden en que salen, son: **1064, 1830, 1824, 3780 y 1068**. Si a ti te salen en otro orden, has arreglado algo más de lo que tocaba.
+
+- **(b) El que no protege: reproduce las quejas.** `regantes-flojo.sql` se ejecuta sin un solo error. Pero en la oficina de la comunidad han pasado seis cosas que no debían pasar. Para cada queja, escribe la sentencia que la **reproduce** en la base `regantes_flojo` (la fila mala que entra, el borrado que se lleva lo que no debe, la suma que no cuadra) y la consulta que lo demuestra.
+
+    1. «Hay dos comuneros con el mismo NIF.»
+    2. «La suma de los recibos de 2026 no da 400,10 euros, que es lo que suman los tres papeles.»
+    3. «Aparece un riego de la parcela P-999, que no existe.»
+    4. «Dimos de baja a un comunero y desaparecieron sus parcelas.»
+    5. «La parcela P-001 tiene dos recibos de 2026.»
+    6. «Hay un riego apuntado sin duración.»
+
+- **(c) Encuentra la causa y arréglala.** Para cada queja, señala en el guion la línea culpable, di qué regla falta o sobra y corrígela en una copia, `regantes-flojo-arreglado.sql`. Una pista: una de las seis tiene su `CHECK` bien escrito, y aun así el dato malo entra.
+
+- **(d) Repite las pruebas.** Ejecuta tu guion arreglado y, después, las mismas seis sentencias de la tarea (b). Ahora tienen que fallar, o dar la cifra correcta. **Salida esperada**, con el guion arreglado y las pruebas en el orden de las quejas (cada prueba, seguida de su consulta de comprobación):
+
+```
+ERROR 1062 (23000): Duplicate entry '00000001R' for key 'comuneros.nif'
++--------------+-----------+
+| num_comunero | nif       |
++--------------+-----------+
+|            1 | 00000001R |
++--------------+-----------+
++------------+
+| total_2026 |
++------------+
+|     400.10 |
++------------+
+ERROR 1452 (23000): Cannot add or update a child row: a foreign key constraint fails (`regantes_flojo`.`riegos`, CONSTRAINT `fk_riegos_parcelas` FOREIGN KEY (`cod_parcela`) REFERENCES `parcelas` (`cod_parcela`) ON DELETE RESTRICT ON UPDATE CASCADE)
++----------------+
+| parcelas_antes |
++----------------+
+|              4 |
++----------------+
+ERROR 1451 (23000): Cannot delete or update a parent row: a foreign key constraint fails (`regantes_flojo`.`parcelas`, CONSTRAINT `fk_parcelas_comuneros` FOREIGN KEY (`num_comunero`) REFERENCES `comuneros` (`num_comunero`) ON DELETE RESTRICT ON UPDATE CASCADE)
++------------------+
+| parcelas_despues |
++------------------+
+|                4 |
++------------------+
+ERROR 1062 (23000): Duplicate entry 'P-001-2026' for key 'recibos.PRIMARY'
++-------------+------+
+| cod_parcela | anio |
++-------------+------+
+| P-001       | 2026 |
++-------------+------+
+ERROR 1364 (HY000): Field 'duracion_h' doesn't have a default value
+```
+
+**Cómo trabajar.** En la (a), no arregles lo que todavía no ha fallado: se trata de leer errores, no de reescribir el guion. En la (b), no mires el guion todavía: primero reproduce la queja; así sabrás qué buscar. Las pruebas de la (b) y la (d) son las mismas: guárdalas en un fichero.
+
+### CP5.5 · Enseñar solo una parte: vistas y usuarios en el transporte
+
+**Nivel** intermedio · **Tiempo orientativo** 50 min · **Criterios** RA2.f y RA2.g.
+
+**Qué refuerza.** Los apartados 9 y 10 de la [UD5](ud5-definicion-de-datos-ddl.md): crear una vista, comprobar que no guarda datos, usarla para esconder columnas; crear usuarios, concederles lo justo, comprobarlo entrando como ellos y retirarlo.
+
+**Ficheros de partida.** `transporte.sql`, el de la UD4, ya cargado. Esta práctica vuelve a esa base porque las vistas necesitan datos, y allí los hay. **No cambia ninguna fila**: lo que añade son vistas y usuarios, y al final los quita.
+
+**Enunciado.** En la oficina del transporte a demanda entran dos personas nuevas. La de la **ventanilla** atiende al público: necesita saber qué viajes están aún sin vehículo y comprobar la tarjeta de un viajero, pero no su municipio ni su año de nacimiento. La de **coordinación** lo consulta todo y, además, asigna vehículo y conductor a los viajes.
+
+**Tareas.**
+
+- **(a) La vista de los viajes pendientes.** Crea `v_viajes_sin_vehiculo`: código del viaje, nombre de la ruta, día y hora de salida de los viajes que todavía no tienen vehículo asignado. **Salida esperada** de sus cuatro primeras filas, ordenadas por día, hora y código:
+
+```
++-----------+----------------------------+------------+-------------+
+| cod_viaje | nombre_ruta                | dia        | hora_salida |
++-----------+----------------------------+------------+-------------+
+|        48 | Ejea - Sádaba - Uncastillo | 2026-11-30 | 08:15:00    |
+|        49 | Ejea - Tauste              | 2026-11-30 | 09:30:00    |
+|        55 | Ejea - Tauste              | 2026-12-02 | 09:30:00    |
+|        56 | Ejea - Erla - Luna         | 2026-12-02 | 10:45:00    |
++-----------+----------------------------+------------+-------------+
+```
+
+- **(b) La vista de la ventanilla.** Crea `v_viajeros_ventanilla` con el código, el nombre y la tarjeta de cada viajero, y nada más. Demuestra con una consulta que a través de ella no se puede pedir el municipio, y anota el número de error.
+
+- **(c) La vista de resumen.** Crea `v_viajes_por_ruta`: una fila por ruta, con su código, su nombre y el número de viajes que tiene. Tienen que salir las cinco rutas. **Salida esperada:**
+
+```
++----------+-------------------------------+--------+
+| cod_ruta | nombre_ruta                   | viajes |
++----------+-------------------------------+--------+
+| R1       | Ejea - Sádaba - Uncastillo    |     23 |
+| R2       | Ejea - Tauste                 |     25 |
+| R3       | Ejea - Erla - Luna            |     15 |
+| R4       | Sádaba - Sos del Rey Católico |      0 |
+| R5       | Tauste - Pradilla - Remolinos |     15 |
++----------+-------------------------------+--------+
+```
+
+- **(d) ¿Tabla o vista?** Pregúntale al catálogo qué es cada cosa en la base `transporte`. **Salida esperada:**
+
+```
++-----------------------+------------+
+| TABLE_NAME            | TABLE_TYPE |
++-----------------------+------------+
+| conductores           | BASE TABLE |
+| paradas               | BASE TABLE |
+| ruta_parada           | BASE TABLE |
+| rutas                 | BASE TABLE |
+| solicitudes           | BASE TABLE |
+| vehiculos             | BASE TABLE |
+| viajeros              | BASE TABLE |
+| viajes                | BASE TABLE |
+| v_viajeros_ventanilla | VIEW       |
+| v_viajes_por_ruta     | VIEW       |
+| v_viajes_sin_vehiculo | VIEW       |
++-----------------------+------------+
+```
+
+- **(e) Los dos usuarios.** Antes de escribir ningún `GRANT`, rellena la tabla de usuario, tarea y privilegios para `ventanilla` y `coordinacion`. Después créalos, los dos desde `localhost`, y concédeles lo de la tabla. **Salida esperada** de `SHOW GRANTS` para cada uno:
+
+```
++----------------------------------------------------------------------------------+
+| Grants for ventanilla@localhost                                                  |
++----------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `ventanilla`@`localhost`                                   |
+| GRANT SELECT ON `transporte`.`v_viajeros_ventanilla` TO `ventanilla`@`localhost` |
+| GRANT SELECT ON `transporte`.`v_viajes_sin_vehiculo` TO `ventanilla`@`localhost` |
++----------------------------------------------------------------------------------+
+```
+
+```
++---------------------------------------------------------------------+
+| Grants for coordinacion@localhost                                   |
++---------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `coordinacion`@`localhost`                    |
+| GRANT SELECT ON `transporte`.* TO `coordinacion`@`localhost`        |
+| GRANT UPDATE ON `transporte`.`viajes` TO `coordinacion`@`localhost` |
++---------------------------------------------------------------------+
+```
+
+- **(f) Compruébalo entrando.** Crea una conexión para cada usuario, como explica el apartado 10.1 de la UD5: su nombre en **Connection Name** y en **Username**. Al abrirla, Workbench te pide su contraseña. Predice y después ejecuta, como `ventanilla`: una consulta a `v_viajes_sin_vehiculo`, una consulta a la tabla `viajeros` y un `DELETE` sobre `v_viajeros_ventanilla`. Y como `coordinacion`: una consulta a `viajeros`, un `UPDATE` que asigne el vehículo `4821 LKM` al viaje 78 y un `DELETE` de ese viaje. Anota qué pasa en cada una y el número de error de las que fallen.
+
+- **(g) Retira y recoge.** Retírale a `ventanilla` el permiso sobre `v_viajeros_ventanilla` y compruébalo de dos maneras. Después escribe `transporte-usuarios.sql`: un guion que cree las tres vistas y los dos usuarios con sus permisos y que pueda ejecutarse dos veces seguidas. Para terminar, deja el servidor como estaba: borra los dos usuarios y las tres vistas, y vuelve a ejecutar `transporte.sql` para deshacer la asignación del viaje 78.
+
+**Cómo trabajar.** En la (c), si te salen cuatro rutas en vez de cinco, repasa el apartado 7.2 de la UD4. En la (f), usa `SELECT CURRENT_USER();` cada vez que dudes en qué pestaña estás: probar los permisos de `ventanilla` desde la pestaña de `root` no prueba nada.
+
+### CP5.6 · Con el reloj: una base entera, de principio a fin
+
+**Nivel** avanzado · **Tiempo orientativo** 55 min, cronometrados · **Criterios** RA2.a a RA2.g.
+
+**Qué refuerza.** Toda la [UD5](ud5-definicion-de-datos-ddl.md) salvo la herramienta gráfica, en el formato en que se te pedirá en un examen: te dan un esquema, sus políticas y sus reglas; entregas **un solo guion** que lo construye; y se corrige **ejecutándolo en un servidor limpio**. No hay nada nuevo: lo nuevo es hacerlo seguido, sin apuntes abiertos, y comprobarte tú.
+
+**Ficheros de partida.** `protectora-datos.sql`.
+
+**Enunciado.** La **protectora comarcal de animales** quiere dejar las fichas de cartón. Recoge perros y gatos; mientras encuentran dueño, pasan temporadas en casas de familias de acogida; un veterinario los revisa; y algunas familias apadrinan a un animal pagando sus gastos.
+
+- `familias(`**num_familia**`, nombre_contacto, movil_contacto, localidad)`
+- `animales(`**cod_animal**`, nombre_animal, especie, fecha_entrada, chip, num_padrino → familias)`
+- `acogidas(`**cod_animal** `→ animales,` **num_familia** `→ familias,` **desde**`, hasta)`
+- `revisiones(`**cod_animal** `→ animales,` **num_revision**`, fecha_revision, peso_kg, observaciones)`
+
+| Tabla | Lo que hay que saber |
+|---|---|
+| `familias` | `num_familia` es su número de ficha. No hay dos familias con el mismo móvil, de nueve cifras. Todo se conoce siempre |
+| `animales` | `cod_animal` se numera solo. `especie` es `perro` o `gato`. `chip` son quince cifras, no se repite y puede faltar: muchos llegan sin él. `num_padrino` es la familia que lo apadrina, si la hay. Lo demás se conoce siempre |
+| `acogidas` | Un animal puede volver con la misma familia en otra temporada: por eso `desde` está en la clave. `hasta` falta mientras sigue en la casa |
+| `revisiones` | Se numeran 1, 2, 3… dentro de cada animal. `peso_kg`, con un decimal, hasta 999,9. `observaciones`, hasta 200 caracteres, puede faltar. Lo demás se conoce siempre |
+
+| Clave ajena | Al borrar la fila referenciada | Al cambiar su clave |
+|---|---|---|
+| `animales.num_padrino → familias` | Poner a NULL | Propagar |
+| `acogidas.cod_animal → animales` | Rechazar | Propagar |
+| `acogidas.num_familia → familias` | Rechazar | Propagar |
+| `revisiones.cod_animal → animales` | Propagar | Propagar |
+
+Dos reglas más: el peso de una revisión es mayor que cero; y la fecha `hasta` de una acogida, si existe, no es anterior a `desde`.
+
+**Tareas.** Pon el reloj. Entregas un solo fichero, `protectora.sql`, con la cabecera del estándar de estilo.
+
+- **(a) La base y las tablas.** El guion crea la base `protectora` y sus cuatro tablas, con los **nombres exactos** del esquema, tipos razonados, claves primarias, claves alternativas, datos obligatorios y las dos reglas como restricciones con nombre. Tiene que poder ejecutarse dos veces seguidas.
+- **(b) Las relaciones.** Las cuatro claves ajenas, con nombre (`fk_animales_padrino`, `fk_acogidas_animales`, `fk_acogidas_familias`, `fk_revisiones_animales`) y con sus dos políticas escritas.
+- **(c) Una vista.** `v_en_acogida`: nombre y especie del animal, nombre de contacto y localidad de la familia, y fecha `desde`, de las acogidas que siguen abiertas. Sin el móvil.
+- **(d) Un usuario.** `voluntariado`, desde `localhost`, que solo pueda consultar esa vista. El guion tiene que seguir pudiendo ejecutarse dos veces.
+- **(e) Una pregunta.** En un comentario al final: ¿qué colación tienen tus tablas y qué consecuencia tiene para la columna `movil_contacto`, o para `nombre_animal`, si se declarara única?
+
+Para el reloj. Lo que sigue es la **autocomprobación**, y no cuenta en el tiempo.
+
+- **(f) Carga los datos.** Ejecuta tu guion y, después, `protectora-datos.sql`. Si alguna fila no entra, el fallo está en tu guion: los nombres o los tipos no son los del enunciado.
+
+- **(g) Compárate con el catálogo.** Ejecuta estas cinco consultas. Si tu salida no coincide con la esperada, busca la diferencia en tu guion.
+
+```
+SELECT table_name, table_type
+FROM information_schema.tables
+WHERE table_schema = 'protectora'
+ORDER BY table_type, table_name;
+```
+
+**Salida esperada:**
+
+```
++--------------+------------+
+| TABLE_NAME   | TABLE_TYPE |
++--------------+------------+
+| acogidas     | BASE TABLE |
+| animales     | BASE TABLE |
+| familias     | BASE TABLE |
+| revisiones   | BASE TABLE |
+| v_en_acogida | VIEW       |
++--------------+------------+
+```
+
+```
+SELECT table_name, column_name, column_key
+FROM information_schema.columns
+WHERE table_schema = 'protectora'
+  AND column_key IN ('PRI', 'UNI')
+ORDER BY table_name, ordinal_position;
+```
+
+**Salida esperada:**
+
+```
++------------+----------------+------------+
+| TABLE_NAME | COLUMN_NAME    | COLUMN_KEY |
++------------+----------------+------------+
+| acogidas   | cod_animal     | PRI        |
+| acogidas   | num_familia    | PRI        |
+| acogidas   | desde          | PRI        |
+| animales   | cod_animal     | PRI        |
+| animales   | chip           | UNI        |
+| familias   | num_familia    | PRI        |
+| familias   | movil_contacto | UNI        |
+| revisiones | cod_animal     | PRI        |
+| revisiones | num_revision   | PRI        |
++------------+----------------+------------+
+```
+
+```
+SELECT constraint_name, table_name, referenced_table_name, delete_rule, update_rule
+FROM information_schema.referential_constraints
+WHERE constraint_schema = 'protectora'
+ORDER BY constraint_name;
+```
+
+**Salida esperada:**
+
+```
++------------------------+------------+-----------------------+-------------+-------------+
+| CONSTRAINT_NAME        | TABLE_NAME | REFERENCED_TABLE_NAME | DELETE_RULE | UPDATE_RULE |
++------------------------+------------+-----------------------+-------------+-------------+
+| fk_acogidas_animales   | acogidas   | animales              | RESTRICT    | CASCADE     |
+| fk_acogidas_familias   | acogidas   | familias              | RESTRICT    | CASCADE     |
+| fk_animales_padrino    | animales   | familias              | SET NULL    | CASCADE     |
+| fk_revisiones_animales | revisiones | animales              | CASCADE     | CASCADE     |
++------------------------+------------+-----------------------+-------------+-------------+
+```
+
+```
+SELECT nombre_animal, especie, nombre_contacto, localidad, desde
+FROM protectora.v_en_acogida
+ORDER BY nombre_animal;
+```
+
+**Salida esperada:**
+
+```
++---------------+---------+-----------------+------------------------+------------+
+| nombre_animal | especie | nombre_contacto | localidad              | desde      |
++---------------+---------+-----------------+------------------------+------------+
+| Miga          | gato    | Carmen Ezquerra | Tauste                 | 2026-11-10 |
+| Trufa         | perro   | Óscar Bernad    | Ejea de los Caballeros | 2026-11-05 |
++---------------+---------+-----------------+------------------------+------------+
+```
+
+```
+SHOW GRANTS FOR 'voluntariado'@'localhost';
+```
+
+**Salida esperada:**
+
+```
++---------------------------------------------------------------------------+
+| Grants for voluntariado@localhost                                         |
++---------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `voluntariado`@`localhost`                          |
+| GRANT SELECT ON `protectora`.`v_en_acogida` TO `voluntariado`@`localhost` |
++---------------------------------------------------------------------------+
+```
+
+- **(h) Seis rechazos.** Estas seis sentencias tienen que fallar, en este orden, con estos números de error: **1265, 1062, 1452, 3819, 3819 y 1451**. Si alguna entra, a tu guion le falta una regla: averigua cuál.
+
+```
+-- R1
+INSERT INTO animales (nombre_animal, especie, fecha_entrada) VALUES ('Pipa', 'conejo', '2026-12-01');
+-- R2
+INSERT INTO animales (nombre_animal, especie, fecha_entrada, chip) VALUES ('Pipa', 'gato', '2026-12-01', '941000000000001');
+-- R3
+INSERT INTO revisiones (cod_animal, num_revision, fecha_revision, peso_kg) VALUES (9, 1, '2026-12-01', 4.0);
+-- R4
+INSERT INTO revisiones (cod_animal, num_revision, fecha_revision, peso_kg) VALUES (2, 2, '2026-12-01', 0);
+-- R5
+INSERT INTO acogidas (cod_animal, num_familia, desde, hasta) VALUES (3, 3, '2026-12-01', '2026-11-30');
+-- R6
+DELETE FROM familias WHERE num_familia = 1;
+```
+
+**Cómo trabajar.** Los 55 minutos son para las tareas (a) a (e). Reparte: unos 35 para las tablas y sus relaciones, 10 para la vista y el usuario, y 10 para ejecutar dos veces y repasar. Si te atascas en una tabla, déjala escrita y sigue: un guion que se ejecuta con tres tablas vale más que uno con cuatro que no arranca. Al acabar, borra el usuario `voluntariado` y la base `protectora` si no las vas a usar.

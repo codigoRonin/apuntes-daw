@@ -4,7 +4,7 @@ En cualquier equipo profesional, el SQL se escribe con una guía de estilo comú
 
 ## Apartado 1. El script de entrega
 
-- Un único archivo `.sql` por actividad, que **ejecuta de arriba abajo sin errores**: se corrige ejecutando, y una sentencia que revienta a mitad deja sin corregir lo que venga detrás.
+- Un único archivo `.sql` por actividad, salvo que el enunciado pida otra cosa, que **ejecuta de arriba abajo sin errores**: se corrige ejecutando, y una sentencia que revienta a mitad deja sin corregir lo que venga detrás.
 - Cabecera en comentario con tu **alias** (nunca tu nombre real: política de protección de datos del centro), la actividad y la fecha:
 
 ```sql
@@ -24,6 +24,7 @@ En cualquier equipo profesional, el SQL se escribe con una guía de estilo comú
 ## Apartado 3. Los nombres
 
 - Identificadores en `snake_case`, **sin tildes ni eñes**; tablas en plural (`clientes`, `pedidos`). El nombre de una clave ajena debe hacer evidente a qué tabla apunta.
+- Se recomienda el prefijo `v_` para las vistas (`v_prestamos_vivos`): al listar las tablas de una base salen mezcladas con ellas, y el prefijo deja ver de lejos que no lo son.
 - **Alias de tabla obligatorios en cuanto hay más de una tabla**: cortos, consistentes dentro del script, y con **todas las columnas prefijadas** en consultas multitabla — sin prefijo, la consulta es ambigua para el gestor y para quien te corrige.
 - Alias de columna sin espacios (`precio_con_iva`, no `` `precio con IVA` ``): los alias con espacios dan problemas al consumirlos desde código.
 

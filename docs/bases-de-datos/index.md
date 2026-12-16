@@ -13,8 +13,9 @@ Este módulo te enseña a **diseñar, construir, consultar y proteger** bases de
 | [UD2. Modelo entidad-relación: diseño conceptual](ud2-modelo-entidad-relacion.md) | Entidades, atributos, relaciones y cardinalidades, entidades débiles, jerarquías y agregación — en doble notación (Chen y pata de gallo) |
 | [UD3. Modelo relacional y normalización](ud3-modelo-relacional-normalizacion.md) | Terminología relacional, traducción del E/R a tablas, claves e integridad, restricciones semánticas y normalización hasta 3FN |
 | [UD4. Consultas SQL](ud4-consultas-sql.md) | De la consulta simple a las composiciones, subconsultas, operaciones de conjuntos y optimización |
+| [UD5. Definición de datos (DDL)](ud5-definicion-de-datos-ddl.md) | Del esquema relacional a la base de datos: tablas y tipos, claves, claves ajenas con sus políticas, restricciones de validación y pruebas de rechazo, herramienta gráfica, vistas, usuarios y privilegios |
 
-Las unidades restantes (de la UD5 a la UD8) **se publicarán progresivamente** a lo largo del curso, siempre antes de comenzar a impartirlas. Si una unidad no aparece aquí, aún no está publicada — no la busques en otros canales.
+Las unidades restantes (de la UD6 a la UD8) **se publicarán progresivamente** a lo largo del curso, siempre antes de comenzar a impartirlas. Si una unidad no aparece aquí, aún no está publicada — no la busques en otros canales.
 
 **Cuaderno de prácticas.** Además de las unidades, el módulo tiene un [cuaderno de prácticas](practicas-clase.md): ejercicios extra de clase, no evaluables, ordenados por unidad. Crece durante el curso; las soluciones se publican en Classroom después de corregirlas en clase.
 
