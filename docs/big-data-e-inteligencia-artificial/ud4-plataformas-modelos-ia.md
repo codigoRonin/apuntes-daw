@@ -240,7 +240,7 @@ Con temperatura 0, en estas capturas las dos respuestas de cada modelo coinciden
 
 **La tentación** es doble. Pensar que temperatura 0 significa «respuesta correcta»: significa «la más probable», y si la más probable está mal, la tendrás mal casi todas las veces. Y pensar que significa «siempre la misma»: es **casi siempre** la misma. Las plataformas no garantizan respuestas idénticas — el modelo se ejecuta en máquinas distintas y los cálculos pueden diferir en lo mínimo —, así que la coincidencia de nuestras capturas es lo habitual, no una promesa. Temperatura 0 reduce la variación; **no se puede usar como garantía**, y un programa no debe depender de que dos respuestas sean iguales.
 
-**Ventana de contexto.** Es el máximo de tokens que el modelo puede manejar en una petición, sumando lo que envías y lo que responde. La de los dos modelos del curso es de 131.072 tokens, con un máximo de 65.536 de salida. Parece inagotable, y para nuestros anuncios lo es. Pero no es el único límite: el nivel gratuito de la plataforma permitía, el día de la captura, 30 peticiones y 8.000 tokens por minuto. ¿Se pueden clasificar los 60 anuncios de una sentada?
+**Ventana de contexto.** Es el máximo de tokens que el modelo puede manejar en una petición, sumando lo que envías y lo que responde. La de los dos modelos del curso es de 131.072 tokens, con un máximo de 65.536 de salida. Parece inagotable, y para nuestros anuncios lo es. Pero no es el único límite: el nivel gratuito de la plataforma permite 10 peticiones y 8.000 tokens por minuto (diciembre de 2026). ¿Se pueden clasificar los 60 anuncios de una sentada?
 
 ```python
 # ventana.py — ¿caben los 60 anuncios? Dos límites distintos
@@ -249,7 +249,7 @@ import csv
 TOKENS_ENTRADA, TOKENS_SALIDA = 130, 72       # una clasificación real (apartado 1.2)
 VENTANA_DE_CONTEXTO = 131_072                 # tokens, del modelo del curso
 LIMITE_POR_MINUTO = 8_000                     # tokens por minuto del nivel gratuito
-PETICIONES_POR_MINUTO = 30                    # peticiones por minuto del nivel gratuito
+PETICIONES_POR_MINUTO = 10                    # peticiones por minuto del nivel gratuito
 
 with open("anuncios.csv", encoding="utf-8") as fichero:
     anuncios = list(csv.DictReader(fichero))
@@ -271,13 +271,13 @@ print(f"Manda el menor: {ritmo} por minuto → {-(-len(anuncios) // ritmo)} minu
 ¿Cabe una petición en la ventana de contexto? True
 ¿Caben las 60 peticiones en un minuto? False
 Peticiones por minuto que permite el límite de tokens: 39
-Peticiones por minuto que permite el límite de peticiones: 30
-Manda el menor: 30 por minuto → 2 minutos para los 60 anuncios
+Peticiones por minuto que permite el límite de peticiones: 10
+Manda el menor: 10 por minuto → 6 minutos para los 60 anuncios
 ```
 
-**Lo nuevo del código.** Cada petición gasta 130 + 72 = 202 tokens, y 60 × 202 = 12.120. `//` es la división entera de la UD1: 8.000 ÷ 202 = 39,6, y `8_000 // 202` da 39, porque la petición número 40 ya no cabe en ese minuto. La última línea necesita lo contrario, redondear **hacia arriba**: 60 anuncios a 30 por minuto son 2 minutos justos, pero 61 serían 3. Eso hace `-(-60 // 30)`: la división entera de un número negativo redondea hacia abajo, y al cambiarle el signo queda redondeado hacia arriba.
+**Lo nuevo del código.** Cada petición gasta 130 + 72 = 202 tokens, y 60 × 202 = 12.120. `//` es la división entera de la UD1: 8.000 ÷ 202 = 39,6, y `8_000 // 202` da 39, porque la petición número 40 ya no cabe en ese minuto. La última línea necesita lo contrario, redondear **hacia arriba**: 60 anuncios a 10 por minuto son 6 minutos justos, pero 61 serían 7. Eso hace `-(-60 // 10)`: la división entera de un número negativo redondea hacia abajo, y al cambiarle el signo queda redondeado hacia arriba.
 
-Cada petición cabe de sobra en la ventana. Las 60 juntas, no caben en un minuto: 12.120 tokens frente a 8.000. Y de los dos límites por minuto manda el más estrecho, que aquí es el de peticiones. **El error típico** es mirar solo la ventana de contexto, que es el límite del modelo, y olvidar los límites por minuto, que son los de tu cuenta. **Se comprueba** haciendo la suma antes de enviar, no después de recibir el rechazo.
+Cada petición cabe de sobra en la ventana. Las 60 juntas, no caben en un minuto: 12.120 tokens frente a 8.000. Y de los dos límites por minuto manda el más estrecho, que aquí es el de peticiones. Hay además un límite **por día**: 100 peticiones por cuenta en el nivel gratuito. Los 60 anuncios caben, pero si los mandas dos veces seguidas, la segunda tanda se queda a medias. **El error típico** es mirar solo la ventana de contexto, que es el límite del modelo, y olvidar los límites por minuto, que son los de tu cuenta. **Se comprueba** haciendo la suma antes de enviar, no después de recibir el rechazo.
 
 Hay un límite más, que pones tú: `max_tokens`, el máximo de tokens de salida que aceptas en una petición. Sirve para que una respuesta no se alargue sin control. Con un modelo de razonamiento tiene una trampa. Esta es la respuesta real a la petición del titular con `max_tokens` igual a 5:
 
@@ -548,7 +548,7 @@ Cuatro de las cinco filas dan pie a tres lecturas (la quinta es la segunda medid
 
 | Criterio | Qué preguntar | En la plataforma del curso |
 |---|---|---|
-| **Límites** | ¿Cuántas peticiones y cuántos tokens por minuto y por día? | El día de la captura, en el nivel gratuito y para los dos modelos: 30 peticiones y 8.000 tokens por minuto; 1.000 peticiones y 200.000 tokens por día |
+| **Límites** | ¿Cuántas peticiones y cuántos tokens por minuto y por día? | En el nivel gratuito y para los dos modelos, consultados en diciembre de 2026: 10 peticiones y 8.000 tokens por minuto; 100 peticiones y 200.000 tokens por día. Cambian sin aviso: compruébalos en la página de límites (enlace al final de la unidad) |
 | **Latencia** | ¿Cuánto tarda en responder? | Se mide; lo haremos en el apartado 8 |
 | **Datos** | ¿Adónde va lo que envío, quién lo guarda y cuánto tiempo? | Sale de tu equipo y llega a los servidores del proveedor. Sus condiciones dicen qué hace con ello |
 | **Dependencia** | Si el proveedor sube el precio, retira el modelo o cierra, ¿cuánto me cuesta irme? | Poco, si el modelo es abierto y tu código no depende de un proveedor concreto: cambias la dirección y sigues |
@@ -563,7 +563,7 @@ No hay una opción mejor: hay una opción mejor **para un caso**. Para el banco 
 |---|---|---|
 | Qué modelo cabe | Uno pequeño: el equipo tiene 8 GB de memoria | El grande |
 | Coste | La máquina, la luz y alguien que la mantenga | Por tokens: céntimos al mes con su volumen |
-| Límites | Los de la máquina: una petición detrás de otra | 30 peticiones por minuto: sobra |
+| Límites | Los de la máquina: una petición detrás de otra | 10 peticiones por minuto y 100 al día: sobra para unas decenas de anuncios |
 | Datos | No salen de la asociación | Salen. Los anuncios llevan nombres, teléfonos y correos |
 | Quién lo mantiene | Un voluntario | El proveedor |
 
@@ -764,7 +764,7 @@ No debe aparecer nada. `.env` ha cambiado, pero Git lo ignora (apartado 5.2), y 
 
 **El error típico** es cambiar de destino editando el código — una dirección aquí, un nombre de modelo allá — y acabar con un programa que solo funciona con un proveedor. **Se comprueba** con esa orden: si al cambiar de destino `git status` enseña un `.py` modificado, la configuración se te ha colado en el código.
 
-Una costumbre para toda la unidad: **desarrolla contra el servidor de pruebas** y pasa a la plataforma cuando el programa ya funcione. El servidor de pruebas no gasta tu cuota, contesta siempre lo mismo y te deja provocar fallos a voluntad. La plataforma es para comprobar que lo que funciona en pruebas funciona de verdad, y para medir.
+Una costumbre para toda la unidad: **desarrolla contra el servidor de pruebas** y pasa a la plataforma cuando el programa ya funcione. El servidor de pruebas no gasta tu cuota, contesta siempre lo mismo y te deja provocar fallos a voluntad. La plataforma es para comprobar que lo que funciona en pruebas funciona de verdad, y para medir. Y la cuota es corta: **100 peticiones al día por cuenta** en el nivel gratuito. Un bucle que se repite por un error las gasta en un momento; si se te acaban, el resto del día trabaja con el servidor de pruebas o con el modelo en local.
 
 **Ejercicios del apartado.**
 
@@ -989,7 +989,7 @@ x-ratelimit-reset-requests: 1m26.4s
 x-ratelimit-reset-tokens: 3.69s
 ```
 
-Léelas con cuidado, porque los nombres engañan: las de peticiones (`requests`) cuentan el límite **por día**, 1.000, y las de tokens, el límite **por minuto**, 8.000. Tras una petición quedaban 999 peticiones del día y 7.508 tokens del minuto.
+Léelas con cuidado, porque los nombres engañan: las de peticiones (`requests`) cuentan el límite **por día**, 1.000, y las de tokens, el límite **por minuto**, 8.000. Tras una petición quedaban 999 peticiones del día y 7.508 tokens del minuto. Así eran el día de la captura. Desde diciembre de 2026 el nivel gratuito permite 100 peticiones al día, así que en las tuyas verás `x-ratelimit-limit-requests: 100`. Los nombres de las cabeceras y lo que significan no cambian.
 
 El 403 es el más desconcertante, porque puede no tener nada que ver con tu clave. Nos pasó preparando esta unidad: un programa escrito con `urllib`, el cliente HTTP que trae Python de serie, recibía un 403 de la plataforma con una clave perfectamente válida, y el mismo programa con `requests` recibía un 200. La plataforma no rechazaba la clave: rechazaba **al programa**, porque `urllib` se presenta con una cabecera `User-Agent` genérica que la plataforma no admite, y `requests` se presenta con la suya, que sí. El servidor de pruebas imita ese comportamiento:
 
@@ -1873,7 +1873,7 @@ Con un modelo real esta es la **única** forma honrada de afirmar que funciona. 
 
 ```python
 # capacidad.py — ¿aguanta 30 usuarios? La cuenta antes que la sorpresa
-PETICIONES_POR_MINUTO, TOKENS_POR_MINUTO = 30, 8_000      # límites del nivel gratuito
+PETICIONES_POR_MINUTO, TOKENS_POR_MINUTO = 10, 8_000      # límites del nivel gratuito
 TOKENS_POR_PETICION = 138 + 334                            # el peor caso medido: entrada + salida
 
 por_tokens = TOKENS_POR_MINUTO // TOKENS_POR_PETICION
@@ -1886,13 +1886,13 @@ for usuarios, anuncios_por_usuario in ((10, 1), (30, 1), (6, 5)):
 ```
 
 ```
-Por peticiones: 30 por minuto · por tokens: 16 por minuto · manda 16
+Por peticiones: 10 por minuto · por tokens: 16 por minuto · manda 10
 10 usuarios x 1 anuncios en el mismo minuto = 10 peticiones → aguanta
-30 usuarios x 1 anuncios en el mismo minuto = 30 peticiones → no aguanta: sobran 14, que recibirán un 429
-6 usuarios x 5 anuncios en el mismo minuto = 30 peticiones → no aguanta: sobran 14, que recibirán un 429
+30 usuarios x 1 anuncios en el mismo minuto = 30 peticiones → no aguanta: sobran 20, que recibirán un 429
+6 usuarios x 5 anuncios en el mismo minuto = 30 peticiones → no aguanta: sobran 20, que recibirán un 429
 ```
 
-Con el límite de peticiones parecía que cabían treinta por minuto. Con el de tokens y el peor caso de la ficha, caben dieciséis: cada petición gasta 138 + 334 = 472 tokens, y 8.000 ÷ 472 = 16,9, que son 16 enteras. Diez usuarios a la vez, bien; treinta, no: 30 − 16 = 14 recibirán un 429, que `preguntar` convertirá en espera y tu servicio, si la espera no basta, en un 503.
+Hay que mirar los dos límites. Con el de tokens y el peor caso de la ficha caben dieciséis por minuto: cada petición gasta 138 + 334 = 472 tokens, y 8.000 ÷ 472 = 16,9, que son 16 enteras. Pero el de peticiones es más estrecho, 10, y es el que manda. Si mañana el de peticiones subiera a 30, mandaría el de tokens y cabrían 16, no 30. Diez usuarios a la vez, justo; treinta, no: 30 − 10 = 20 recibirán un 429, que `preguntar` convertirá en espera y tu servicio, si la espera no basta, en un 503.
 
 Qué se puede hacer, de menos a más esfuerzo:
 
@@ -1946,7 +1946,7 @@ Con las tres medidas en la mano se elige, y no por una sola columna. Para el ban
 
 | | Aciertos | Rapidez | Coste | Límite |
 |---|---|---|---|---|
-| Modelo grande en la plataforma | A medir sobre los 24 etiquetados | Unos 480 tokens por segundo | 0,08 dólares por mil fichas en el caso medido | 30 peticiones y 8.000 tokens por minuto |
+| Modelo grande en la plataforma | A medir sobre los 24 etiquetados | Unos 480 tokens por segundo | 0,08 dólares por mil fichas en el caso medido | 10 peticiones y 8.000 tokens por minuto; 100 peticiones al día |
 | Modelo pequeño en la plataforma | A medir | Unos 950 tokens por segundo | Entre 0,06 y 0,11 dólares por mil, según la vez | Los mismos |
 | Modelo pequeño en local | A medir | A medir en tu equipo | Sin tokens; la máquina | Una petición detrás de otra |
 
