@@ -7,11 +7,11 @@ Este cuaderno reúne **ejercicios extra de clase**: prácticas más largas que l
 Cómo funciona:
 
 - Cada práctica lleva el código **CPu.n**: cuaderno de prácticas, unidad *u*, número *n*. CP1.1 es la primera práctica de la UD1.
-- Las de la UD1 están pensadas **para casa**, como repaso de una unidad ya impartida; las de la UD2 y la UD3 se trabajan **en clase**, de forma individual o en pareja, según se indique ese día; las de la UD4, en clase o en casa, según se indique en cada una. Lo que no te dé tiempo a terminar en el aula lo acabas en casa y lo traes a la sesión de corrección.
+- Las de la UD1 están pensadas **para casa**, como repaso de una unidad ya impartida; las de la UD2 y la UD3 se trabajan **en clase**, de forma individual o en pareja, según se indique ese día; las de la UD4 y la UD5, en clase o en casa, según se indique en cada una. Lo que no te dé tiempo a terminar en el aula lo acabas en casa y lo traes a la sesión de corrección.
 - **La solución no está aquí.** Se corrige en clase y, después de corregirla, el docente la publica en el Classroom del módulo, con los ficheros resueltos para que los ejecutes y los compares con los tuyos.
-- Las prácticas se hacen con el mismo entorno de la unidad: el **entorno virtual** de la UD1 activo (con `(.venv)` delante del indicador), `python -m py_compile fichero.py` como primer reflejo antes de ejecutar, scripts desde el terminal y cuadernos donde el enunciado lo pida, y VS Code configurado como explica el recurso [Entorno de trabajo: VS Code para Python](../recursos/entorno-vscode-python.md). Las de la UD3 usan el entorno de esa unidad, que además tiene scikit-learn; las de la UD4, el de la suya. Trabaja en una carpeta local propia (por ejemplo `cuaderno/ud1/cp1-1/`), fuera de tu repositorio de la unidad en el aula de código, para no mezclarlas con la entrega evaluable. Los ficheros de partida de las prácticas que los necesitan están en el repositorio de recursos (enlace en Classroom); cada práctica se ejecuta **desde su carpeta**, porque las rutas de los datos se resuelven desde donde lanzas `python`.
-- Cada práctica indica su **nivel** (básico, intermedio, avanzado o tipo prueba) y un **tiempo orientativo**. Son acumulativas: cada una puede usar todo lo visto en las anteriores. Las intermedias y avanzadas terminan con una tarea **(e) Desde cero**: fichero vacío, el enunciado dice qué hace el programa y da la salida esperada, y los nombres y la estructura los decides tú.
-- **Casi todas traen un error que cazar** en su fichero de partida, del tipo de los del apartado de errores frecuentes de cada unidad (el 9 de la UD1, el 8 de la UD2, el 9 de la UD3 y el 10 de la UD4). Encontrarlo, entender el mensaje —leído de abajo arriba— y arreglarlo es parte de la práctica. Las trazas que se muestran aquí son las de nuestro equipo: en el tuyo cambiarán las rutas, no el diagnóstico.
+- Las prácticas se hacen con el mismo entorno de la unidad: el **entorno virtual** de la UD1 activo (con `(.venv)` delante del indicador), `python -m py_compile fichero.py` como primer reflejo antes de ejecutar, scripts desde el terminal y cuadernos donde el enunciado lo pida, y VS Code configurado como explica el recurso [Entorno de trabajo: VS Code para Python](../recursos/entorno-vscode-python.md). Las de la UD3 usan el entorno de esa unidad, que además tiene scikit-learn; las de la UD4 y la UD5, el de la suya. Trabaja en una carpeta local propia (por ejemplo `cuaderno/ud1/cp1-1/`), fuera de tu repositorio de la unidad en el aula de código, para no mezclarlas con la entrega evaluable. Los ficheros de partida de las prácticas que los necesitan están en el repositorio de recursos (enlace en Classroom); cada práctica se ejecuta **desde su carpeta**, porque las rutas de los datos se resuelven desde donde lanzas `python`.
+- Cada práctica indica su **nivel** (básico, intermedio, avanzado o tipo prueba) y un **tiempo orientativo**. Son acumulativas: cada una puede usar todo lo visto en las anteriores. Muchas de las intermedias y avanzadas terminan con una tarea **(e) Desde cero**: fichero vacío, el enunciado dice qué hace el programa y da la salida esperada, y los nombres y la estructura los decides tú. En algunas unidades, el «desde cero» es una práctica entera (como la CP4.8 o la CP5.8).
+- **Casi todas traen un error que cazar** en su fichero de partida, del tipo de los del apartado de errores frecuentes de cada unidad (el 9 de la UD1, el 8 de la UD2, el 9 de la UD3, el 10 de la UD4 y el 9 de la UD5). Encontrarlo, entender el mensaje —leído de abajo arriba— y arreglarlo es parte de la práctica. Las trazas que se muestran aquí son las de nuestro equipo: en el tuyo cambiarán las rutas, no el diagnóstico.
 - Las salidas esperadas se han obtenido ejecutando: compara **letra a letra**. Una cifra que no cuadra es un dato, no un detalle.
 - Puedes usar un asistente de IA en estas prácticas, con cabeza y con responsabilidad sobre el resultado, con la misma regla del módulo: el uso se declara —aquí, de palabra, cuando se corrige en clase, porque no hay entrega— y lo que traes lo explicas. Ejecuta y comprueba todo código que te dé un asistente: la IA se equivoca con soltura en nombres de parámetros y de librerías (ver el apartado 10 de la UD1 y el 9 de la UD2). Y recuerda la regla de la UD2: un fichero con datos personales no se pega en un chat.
 
@@ -19,9 +19,9 @@ El cuaderno crece durante el curso: solo aparecen las unidades que tienen práct
 
 ## Los datos del cuaderno
 
-Todas las prácticas, de las cuatro unidades y el simulacro, trabajan sobre un mismo caso, distinto de los alojamientos rurales y del servicio de deportes de la UD1, de la calidad del aire y los edificios públicos de la UD2, del portal de vivienda y la cooperativa de la UD3 y del banco de tiempo y los telecentros de la UD4: una **red de observadores de aves de las Cinco Villas**, una asociación ficticia de aficionados que censa aves en seis puntos de la comarca —dos sotos, un embalse, dos zonas de estepa y un pinar— y anota cada **avistamiento**: una especie, en un punto, un día, por un observador, con el número de ejemplares contados y, a veces, una nota de campo. Los datos son de aula, inventados: los topónimos son reales; los puntos, las personas, los recuentos y las notas, no. Los correos usan el dominio reservado `example.org`.
+Todas las prácticas, de las cinco unidades y el simulacro, trabajan sobre un mismo caso, distinto de los alojamientos rurales y del servicio de deportes de la UD1, de la calidad del aire y los edificios públicos de la UD2, del portal de vivienda y la cooperativa de la UD3 del banco de tiempo y los telecentros de la UD4 y de la agrupación apícola y el circuito de carreras de la UD5: una **red de observadores de aves de las Cinco Villas**, una asociación ficticia de aficionados que censa aves en seis puntos de la comarca —dos sotos, un embalse, dos zonas de estepa y un pinar— y anota cada **avistamiento**: una especie, en un punto, un día, por un observador, con el número de ejemplares contados y, a veces, una nota de campo. Los datos son de aula, inventados: los topónimos son reales; los puntos, las personas, los recuentos y las notas, no. Los correos usan el dominio reservado `example.org`.
 
-Vocabulario fijo, para que una palabra signifique siempre lo mismo: un **avistamiento** es una fila del registro; una **bandada** es un avistamiento de **50 ejemplares o más**; un **punto** es un lugar de observación de la red; la **temporada** de la UD1 y la UD2 es el otoño de 2025, del 1 de septiembre al 30 de noviembre; y la **semana** es la del calendario. Si una tarea cambia el umbral, dice «avistamientos de N o más». El registro de la UD2 es el mismo otoño, ensuciado: dos bandadas perdieron su recuento, y por eso la UD2 cuenta 36 y la UD1 38. Limpiar no recupera lo que se perdió al recoger. En la UD3 aparece una palabra más, la **jornada**: una visita de censo a un punto en un día, con todo lo que se anotó en ella. Y en la UD4, la **nota de campo**: el texto libre que un observador añade a veces a un avistamiento.
+Vocabulario fijo, para que una palabra signifique siempre lo mismo: un **avistamiento** es una fila del registro; una **bandada** es un avistamiento de **50 ejemplares o más**; un **punto** es un lugar de observación de la red; la **temporada** de la UD1 y la UD2 es el otoño de 2025, del 1 de septiembre al 30 de noviembre; y la **semana** es la del calendario. Si una tarea cambia el umbral, dice «avistamientos de N o más». El registro de la UD2 es el mismo otoño, ensuciado: dos bandadas perdieron su recuento, y por eso la UD2 cuenta 36 y la UD1 38. Limpiar no recupera lo que se perdió al recoger. En la UD3 aparece una palabra más, la **jornada**: una visita de censo a un punto en un día, con todo lo que se anotó en ella. Y en la UD4, la **nota de campo**: el texto libre que un observador añade a veces a un avistamiento. En la UD5 se suma el **anillamiento**, con el **parte** y la **ficha** de cada ave anillada.
 ## UD1 · Python para datos e IA: lenguaje especializado, entorno y librerías
 
 Cinco prácticas de repaso, una por tramo de la unidad (apartados 1-3, 4-5, 6, 7 y 8), pensadas para casa. Las tres primeras no necesitan el modelo de lenguaje; las dos últimas usan `es_core_news_sm`, el que instalaste en la UD1, y ninguna descarga nada nuevo. Los datos son los de la red de observadores: `avistamientos.csv` (los 194 avistamientos del otoño de 2025), `puntos.json` (los seis puntos), `especies.json` (las diez especies, con su grupo y su estatus) y `notas_campo.csv` (veinte notas de campo). Muestra del registro principal (cabecera y cinco filas; fichero íntegro en el repositorio de recursos):
@@ -2105,3 +2105,593 @@ titular: 34 caracteres → sin ficha (destino)
 - **(d)** Explica en tres líneas qué cambiarías, y qué no, para que el mismo servicio usara la plataforma del curso.
 
 **Cómo trabajar.** Con el enunciado delante y los apuntes cerrados la primera media hora. Después ábrelos y compara tu función con la de la unidad: lo que te falte es lo que tienes que repasar antes de la prueba.
+
+## UD5 · Procesamiento de lenguaje natural y visión artificial
+
+Ocho prácticas que se trabajan en clase o en casa, según se indique. La actividad de la unidad te pide **construir** las piezas — unos patrones, un clasificador, un registro, un programa que mira un dorsal, unas mediciones —; estas prácticas te piden **abrirlas**: decir qué familia de herramienta tienes delante, predecir a lápiz qué encuentra una regla, descubrir por qué un clasificador acierta demasiado, revisar a mano unas respuestas, contar manchas en una tabla de números, diagnosticar un programa que deja de leer y rehacer las cuentas de un informe ajeno. Por eso casi todo el código viene escrito: aquí no se trata de escribirlo, sino de entender qué hace y dónde falla. La última, la CP5.8, es la excepción: un programa escrito por ti desde cero, para comprobar que las piezas te salen solas.
+
+Se usa el entorno de la UD5 (spaCy con su modelo en español, scikit-learn, OpenCV y el lector de texto). **Ninguna práctica usa un modelo de lenguaje, ni el servidor de pruebas, ni la plataforma**: todo se ejecuta en tu equipo y da siempre el mismo resultado. Trabaja en una carpeta local propia (por ejemplo `cuaderno/ud5/cp5-2/`), fuera de tu repositorio de la actividad.
+
+**Antes de la primera práctica.** Tres pasos, una sola vez:
+
+1. **Ten hecha la puesta en marcha de la UD5**, que está en la portada de sus apuntes. De ella sale el entorno virtual de la unidad, en la carpeta `ud5/.venv` de tu repositorio.
+2. **Baja los ficheros de partida.** Están en el repositorio de recursos del módulo (enlace en Classroom), en `big-data-inteligencia-artificial/ud5/practicas-clase/`. Descárgalo — en su página, el botón **Code** y la opción **Download ZIP** — y copia esa carpeta entera fuera de tu repositorio de la actividad, por ejemplo como `cuaderno/ud5/`. Dentro quedan las carpetas `cp5-2/` a `cp5-8/`. La CP5.1 no tiene ficheros.
+3. **Activa el entorno y entra en la práctica.** En cada terminal que uses: primero activa el entorno desde la carpeta `ud5/` de tu repositorio (paso 3 de la puesta en marcha) y **después** entra con `cd` en la carpeta de la práctica. El entorno sigue activo aunque cambies de carpeta. *Comprobación:* el terminal muestra `(.venv)` y esta orden no da ningún error: `python -c "import spacy, sklearn, cv2, rapidocr_onnxruntime"`.
+
+Los datos son de la misma red de observadores, con una actividad nueva: el **anillamiento**. En otoño de 2025 la red anilla aves pequeñas en sus dos sotos. A cada ave capturada se le pone una **anilla** con un código — una letra, una cifra, un guion y cuatro cifras, como `N7-4821` —, se le mide el **ala**, en milímetros, y se pesa, en gramos. De cada captura quedan dos papeles: el **parte**, que es el texto libre que escribe quien anilla, y la **ficha de anillamiento**, un impreso con casillas para la edad del ave. Las fichas de estas prácticas están dibujadas por un programa: no hay ninguna foto. Ningún parte ni ninguna ficha lleva datos de persona. Muestra de los partes (tres de los sesenta; los irás viendo en las prácticas):
+
+```
+parte_id,punto_id,texto
+PAR-001,PUN-01,"Anillado un mosquitero común con la anilla L3-8430. Ala 61 mm, 9 g. Joven."
+PAR-002,PUN-01,"Puesta la anilla L3-0987 a un pájaro moscón. Ala 56 mm, 9 gramos. Adulto. Última ronda de la mañana."
+PAR-003,PUN-01,"Puesta la anilla R6-8648 a un martín pescador. Ala 78 mm, 36,5 g. Adulto. Red 2."
+```
+
+Vocabulario nuevo, para que una palabra signifique siempre lo mismo: un **parte** es el texto libre de una captura; una **ficha** es el impreso de esa captura; un **escaneo** es la imagen de una ficha; y la **edad** de un ave es `joven`, `adulto` o `sin determinar`.
+
+### CP5.1 · Ocho herramientas sin etiqueta
+
+**Nivel** básico · **Tiempo orientativo** 20 min.
+
+**Qué refuerza.** El apartado 1 de la [UD5](ud5-pln-vision-artificial.md): las cuatro familias de herramientas del 1.2 y las cinco preguntas del 1.3.
+
+**Ficheros de partida.** Ninguno. Se hace con lápiz y con las dos tablas del apartado 1 delante.
+
+**Enunciado.** A la junta de la red le han enseñado ocho herramientas. Nadie le ha dicho de qué familia es cada una: solo cómo se usan. Antes de decidir nada, la junta quiere saber qué tiene delante.
+
+1. «Le das una lista de palabras y marca las notas de campo que contienen alguna.»
+2. «Le enseñas 300 notas ya clasificadas por asunto y, a partir de ahí, clasifica las nuevas.»
+3. «La descargas, ocupa 40 MB, le pasas una imagen y te devuelve el texto que hay en ella. No sabe hacer otra cosa.»
+4. «Le escribes "dime qué especies se nombran en esta nota" y contesta. Mañana le puedes pedir un resumen, o una traducción.»
+5. «Busca en la imagen manchas oscuras de más de 100 píxeles y las cuenta.»
+6. «Viene con spaCy: parte un texto en frases y palabras y señala cuáles son nombres de lugar.»
+7. «Le envías la imagen de una ficha y una pregunta, y te contesta con un JSON.»
+8. «Le das 200 recortes de imagen de 20 × 20 píxeles marcados como "ave" o "no ave" y aprende a distinguirlos.»
+
+**Tareas.**
+
+- **(a)** Di de qué familia de la tabla del apartado 1.2 es cada herramienta, y si trabaja con texto o con imagen.
+- **(b)** Para las herramientas 1, 3, 4 y 8, contesta a las cinco preguntas de la tabla del apartado 1.3: qué hay que darle, si repite el resultado, si los datos salen del equipo, qué pide a la máquina y qué pasa con lo imprevisto. Donde la respuesta dependa de algo, di de qué.
+- **(c)** Un folleto anuncia tres herramientas con estas frases. Para cada una, di qué fila de la tabla del 1.3 la contradice o qué dato falta para creérsela: «Entiende cualquier nota, la escribas como la escribas, y da siempre exactamente la misma respuesta»; «No hay que darle ejemplos ni describirle lo que buscas, y no viene entrenada»; «Es un modelo grande de uso general: no pide nada a tu equipo y tus datos no salen de él».
+- **(d)** La tesorera resume: «entonces la 4 y la 7 lo hacen todo; sobran las demás». Contéstale en tres líneas, con dos filas de la tabla del 1.3.
+
+**Cómo trabajar.** No busques la herramienta «buena»: en esta práctica no se elige ninguna. Se trata de reconocer una familia por cómo se usa, que es lo primero que hay que saber de una herramienta que no conoces.
+
+### CP5.2 · Reglas a lápiz
+
+**Nivel** intermedio · **Tiempo orientativo** 30 min.
+
+**Qué refuerza.** El apartado 2 de la [UD5](ud5-pln-vision-artificial.md): qué describe exactamente una expresión regular y una regla del `Matcher`, y las dos maneras de fallar de una regla, casar de más y casar de menos.
+
+**Ficheros de partida.** `cp5-2/reglas_campo.py`, con seis reglas **ya escritas**, y `cp5-2/diez_partes.txt`, con diez partes de anillamiento, uno por línea. Se ejecuta desde `cp5-2/`.
+
+**Enunciado.** Un socio ha escrito seis reglas para sacar datos de los partes y las ha probado «con un par de ejemplos». Antes de fiarte, las pruebas tú con diez partes, y **primero a lápiz**. Estos son los diez, numerados:
+
+```
+Anillado un carricero común con la anilla N7-4821. Ala 66 mm, 11,5 g. Joven.
+Petirrojo, anilla n.º R2-0457. Ala de 73 mm, 17 gramos. Adulto.
+Puesta la anilla L5 3310 a un mirlo común. 126 mm de ala, 92 g. Adulto.
+Mosquitero común, anilla T3-9002. Ala 60 mm, siete gramos. Joven. Cebo: 5 g de sebo en la red.
+Recapturado un petirrojo que ya llevaba la anilla R2-0457. Ala 73 mm, 18 g.
+Tres carriceros anillados en la red 2 antes de las diez; fichas en el punto PUN-06.
+Curruca capirotada joven, anilla N7-4830. ALA 74 MM, 19,5 G.
+Martín pescador adulto con la anilla T3-9015. Ala 78 mm. Se escapó antes de pesarlo.
+Anilla N7-4833 puesta a un ruiseñor bastardo. Ala 61 mm, 12 g. Adulto, o eso parece.
+Dos petirrojos jóvenes sin anillar: se acabaron las anillas del lote R2.
+```
+
+Y estas, las seis reglas, tal como están en el fichero:
+
+```python
+# Tres reglas sobre letras: expresiones regulares
+SOBRE_LETRAS = {
+    "R1 código de anilla": re.compile(r"\b[A-Z]\d-\d{4}\b"),
+    "R2 ala en milímetros": re.compile(r"\bala\s+(\d{2,3})\s*mm\b"),
+    "R3 peso en gramos": re.compile(r"\b(\d+(?:,\d)?)\s*g\b"),
+}
+
+# Tres reglas sobre palabras: Matcher de spaCy
+nlp = spacy.load("es_core_news_sm")
+sobre_palabras = Matcher(nlp.vocab)
+sobre_palabras.add("R4 edad del ave", [[{"LOWER": {"IN": ["Joven", "Adulto"]}}]])
+sobre_palabras.add("R5 número y unidad de peso", [[{"LIKE_NUM": True}, {"LOWER": {"IN": ["g", "gramos"]}}]])
+sobre_palabras.add("R6 aves contadas", [[{"LIKE_NUM": True}, {"LOWER": {"IN": ["carriceros", "petirrojos"]}}]])
+```
+
+**Tareas.**
+
+- **(a) Con lápiz.** Sin ejecutar nada, haz una tabla con una fila por regla. En cada fila apunta en qué partes crees que encuentra algo (sus números) y qué trozo de texto exacto encuentra en el primero de ellos.
+- **(b)** Ejecuta `python reglas_campo.py` y compara con tu tabla. Salida de partida:
+
+```
+R1 código de anilla: encuentra algo en 7 de 10 partes
+    parte 1: ['N7-4821']
+    parte 2: ['R2-0457']
+    parte 4: ['T3-9002']
+    parte 5: ['R2-0457']
+    parte 7: ['N7-4830']
+    parte 8: ['T3-9015']
+    parte 9: ['N7-4833']
+R2 ala en milímetros: encuentra algo en 0 de 10 partes
+R3 peso en gramos: encuentra algo en 5 de 10 partes
+    parte 1: ['11,5 g']
+    parte 3: ['92 g']
+    parte 4: ['5 g']
+    parte 5: ['18 g']
+    parte 9: ['12 g']
+R4 edad del ave: encuentra algo en 0 de 10 partes
+R5 número y unidad de peso: encuentra algo en 2 de 10 partes
+    parte 2: ['17 gramos']
+    parte 4: ['siete gramos', '5 g']
+R6 aves contadas: encuentra algo en 2 de 10 partes
+    parte 6: ['Tres carriceros']
+    parte 10: ['Dos petirrojos']
+```
+
+- **(c) Caza el error.** Dos reglas no encuentran nada en ningún parte, y ocho partes dicen el ala y siete, la edad. Ninguna da error: simplemente no casan nunca. Las dos fallan por la misma razón, las mayúsculas y las minúsculas, cada una a su manera. Encuentra la causa en cada una y arréglalas sin cambiar lo que buscan. Salida esperada de esas dos reglas tras el arreglo:
+
+```
+R2 ala en milímetros: encuentra algo en 6 de 10 partes
+    parte 1: ['Ala 66 mm']
+    parte 4: ['Ala 60 mm']
+    parte 5: ['Ala 73 mm']
+    parte 7: ['ALA 74 MM']
+    parte 8: ['Ala 78 mm']
+    parte 9: ['Ala 61 mm']
+R4 edad del ave: encuentra algo en 7 de 10 partes
+    parte 1: ['Joven']
+    parte 2: ['Adulto']
+    parte 3: ['Adulto']
+    parte 4: ['Joven']
+    parte 7: ['joven']
+    parte 8: ['adulto']
+    parte 9: ['Adulto']
+```
+
+- **(d)** La regla R5 debería encontrar el peso en siete partes y lo encuentra en dos. No tiene ningún error de escritura. Añade al final del programa una línea que imprima los tokens del parte 1 (`[t.text for t in nlp(partes[0])]`) y explica qué ha hecho spaCy con `11,5 g.` para que la regla no case.
+- **(e)** Con la salida ya arreglada, rellena esta tabla: para cada regla, un caso en que **casa de más** (encuentra algo que no es lo que buscabas) y otro en que **casa de menos** (el dato estaba y no lo encuentra), con el número del parte. Si en estos diez partes no hay ningún caso, escribe «ninguno aquí».
+
+**Cómo trabajar.** La (a) se hace de verdad antes de ejecutar: si ejecutas primero, ya no sabrás qué creías que hacía cada regla. Fíjate en los partes 3, 4, 7 y 10: están puestos para que alguna regla tropiece.
+
+### CP5.3 · El clasificador que hace trampa
+
+**Nivel** intermedio · **Tiempo orientativo** 35 min (20 + 15 de la tarea desde cero).
+
+**Qué refuerza.** El apartado 3.3 de la [UD5](ud5-pln-vision-artificial.md): antes de creerte una cifra, mira cómo decide el clasificador. Y la fuga de datos del apartado 7 de la UD3, que aquí vuelve por otra puerta.
+
+**Ficheros de partida.** `cp5-3/clasificador_red.py`, que funciona, y `cp5-3/notas_exportadas.csv`, con 120 notas de campo del otoño y su asunto, tal como las exporta el programa de archivo de la red. Se ejecuta desde `cp5-3/`.
+
+**Enunciado.** Un socio ha entrenado un clasificador que dice el asunto de una nota de campo: `bandada`, `molestia`, `mortandad`, `nido` o `rareza`. Lo va a presentar a la junta con esta frase: «acierta todas». A ti te toca decir si es verdad.
+
+**Tareas.**
+
+- **(a)** Antes de ejecutar: hay cinco asuntos y 24 notas de cada uno. ¿Cuánto acertaría un clasificador que dijera siempre el mismo asunto?
+- **(b)** Ejecuta `python clasificador_red.py`. Primeras líneas y árbol de la salida de partida:
+
+```
+Notas para entrenar: 90 · para examinar: 30
+Línea base (decir siempre «bandada»): 0.200
+Exactitud en las notas de examen: 1.000
+Matriz de confusión (filas: lo real; columnas: lo predicho) ['bandada', 'molestia', 'mortandad', 'nido', 'rareza']
+[[6 0 0 0 0]
+ [0 6 0 0 0]
+ [0 0 6 0 0]
+ [0 0 0 6 0]
+ [0 0 0 0 6]]
+|--- mor <= 0.09
+|   |--- mol <= 0.09
+|   |   |--- nid <= 0.08
+|   |   |   |--- ban <= 0.08
+|   |   |   |   |--- class: rareza
+|   |   |   |--- ban >  0.08
+|   |   |   |   |--- class: bandada
+|   |   |--- nid >  0.08
+|   |   |   |--- class: nido
+|   |--- mol >  0.09
+|   |   |--- class: molestia
+|--- mor >  0.09
+|   |--- class: mortandad
+```
+
+  Mira las preguntas del árbol. ¿Son palabras que escribiría un observador? Abre `notas_exportadas.csv`, lee cinco notas enteras y di de dónde salen.
+- **(c)** Explica en tres líneas por qué ese 1,000 no vale: qué sabe el clasificador que no sabrá cuando llegue una nota nueva, recién escrita y todavía sin archivar.
+- **(d)** Arregla los datos, no el modelo: quita de cada texto la referencia de archivo **antes** de dividir y entrenar, con una expresión regular. No cambies nada más. Primeras líneas de la salida esperada:
+
+```
+Notas para entrenar: 90 · para examinar: 30
+Línea base (decir siempre «bandada»): 0.200
+Exactitud en las notas de examen: 0.500
+Matriz de confusión (filas: lo real; columnas: lo predicho) ['bandada', 'molestia', 'mortandad', 'nido', 'rareza']
+[[6 0 0 0 0]
+ [2 4 0 0 0]
+ [3 0 0 0 3]
+ [5 0 0 1 0]
+ [2 0 0 0 4]]
+```
+
+  ¿Qué cifra le llevarías a la junta, y con qué frase? Mira la matriz: ¿qué asunto dice el clasificador cuando no sabe?
+- **(e) Desde cero.** Escribe `palabras_delatoras.py`: un programa que avise de este problema sin tener que mirar ningún árbol. Recorre el vocabulario de las 120 notas y enseña las palabras que aparecen en **20 notas o más de un solo asunto y en ninguna de los demás**. Los nombres y la estructura los decides tú. Salida esperada con el fichero tal como llega y, después, con los textos ya limpios:
+
+```
+«ban»: en 24 notas de bandada y en ninguna otra
+«mol»: en 24 notas de molestia y en ninguna otra
+«mor»: en 24 notas de mortandad y en ninguna otra
+«nid»: en 24 notas de nido y en ninguna otra
+«rar»: en 24 notas de rareza y en ninguna otra
+Palabras delatoras: 5
+```
+
+```
+Palabras delatoras: 0
+```
+
+**Cómo trabajar.** No toques el programa hasta la (d). La trampa no está en el código, que es correcto: está en lo que el fichero lleva dentro de la columna de texto. Para la (e) te sirve `CountVectorizer(binary=True)`, que apunta un 1 si la palabra está en la nota, las veces que sea.
+
+### CP5.4 · Lo que la respuesta añadió
+
+**Nivel** intermedio · **Tiempo orientativo** 30 min.
+
+**Qué refuerza.** El apartado 4.4 de la [UD5](ud5-pln-vision-artificial.md): qué ve cada comprobación de una respuesta y qué no puede ver.
+
+**Ficheros de partida.** `cp5-4/ocho_partes.csv`, con ocho partes; `cp5-4/respuestas_ejemplo.json`, con una respuesta para cada uno; y `cp5-4/revisar_respuestas.py`, el programa que decide cuáles se guardan. Se ejecuta desde `cp5-4/`. Las respuestas son **ejemplos escritos por una persona**, con aciertos y con fallos puestos a propósito, del tipo de los que comete un modelo de lenguaje: no son respuestas de ningún modelo.
+
+**Enunciado.** La red ha pedido, para cada parte, una ficha en JSON con cuatro campos: `anilla`, `ala_mm`, `gramos` y `edad`. Antes de volcar nada en el fichero de anillas, alguien tiene que revisar las ocho primeras respuestas. Ese alguien eres tú, y primero sin programa. Los ocho partes:
+
+```
+parte_id,texto
+PAR-001,"Anillado un mosquitero común con la anilla L3-8430. Ala 61 mm, 9 g. Joven."
+PAR-004,"Petirrojo, anilla R9-6848. Ala 76 mm, 19,5 g. Joven."
+PAR-008,"Puesta la anilla T4-3672 a un martín pescador. Ala 77 mm, 36 g. Adulto. Última ronda de la mañana."
+PAR-013,"Martín pescador, anilla T9-7530. Ala 76 mm, 41 g. Joven. Última ronda de la mañana."
+PAR-017,"Petirrojo, anilla T6 1438. Ala 71 mm, 15 g. Adulto. Soltado sin novedad."
+PAR-022,"Anillado un mosquitero común con la anilla L2-3563. Ala de 64 mm, 7 g. Joven."
+PAR-026,"Petirrojo, anilla N6-2678. Ala de 73 mm, 18,5 g. Joven. Cebo: 20 g de sebo en la red. Soltado sin novedad."
+PAR-031,"Petirrojo, anilla R3 7571. Ala 71 mm, 16,5 g. Adulto. Red 2."
+```
+
+Y las ocho respuestas, tal como llegaron:
+
+```
+{
+ "PAR-001": "{\"anilla\": \"L3-8430\", \"ala_mm\": 61, \"gramos\": 9.0, \"edad\": \"joven\"}",
+ "PAR-004": "{\"anilla\": \"R9-6848\", \"ala_mm\": 76, \"gramos\": 76.0, \"edad\": \"joven\"}",
+ "PAR-008": "Aquí tienes el registro:\n{\"anilla\": \"T4-3672\", \"ala_mm\": 77, \"gramos\": 36.0, \"edad\": \"adulto\"}",
+ "PAR-013": "{\"anilla\": \"T9-7530\", \"ala_mm\": 86, \"gramos\": 41.0, \"edad\": \"joven\"}",
+ "PAR-017": "{\"anilla\": \"T6-1438\", \"ala_mm\": 71, \"gramos\": 15.0, \"edad\": \"adulto\", \"especie_cientifica\": \"Erithacus rubecula\"}",
+ "PAR-022": "{\"anilla\": \"L2-3563\", \"ala_mm\": 64, \"gramos\": \"no consta\", \"edad\": \"joven\"}",
+ "PAR-026": "{\"anilla\": \"N6-3678\", \"ala_mm\": 73, \"gramos\": 18.5, \"edad\": \"joven\"}",
+ "PAR-031": "{\"anilla\": \"R3-7571\", \"ala_mm\": 71, \"gramos\": 16.5, \"edad\": \"adulto\"}"
+}
+```
+
+**Tareas.**
+
+- **(a) Con lápiz.** Haz una tabla con una fila por respuesta y cuatro columnas: ¿es JSON, entera y sin nada alrededor?; ¿trae exactamente los cuatro campos?; ¿son posibles sus valores (un ala de 40 a 200 mm, un peso de 4 a 150 g, una anilla con su forma)?; ¿está cada valor **en el parte**? En la última columna, cuando la respuesta sea que no, apunta qué valor y de dónde crees que ha salido.
+- **(b) Caza el error.** Ejecuta `python revisar_respuestas.py`: se para a la tercera respuesta. Última línea de la traza:
+
+```
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+```
+
+  El programa no puede pararse porque una respuesta venga mal: tiene que rechazarla, decir por qué y seguir con la siguiente. Arréglalo sin tocar la respuesta. Salida esperada:
+
+```
+PAR-001 se guarda: {'anilla': 'L3-8430', 'ala_mm': 61, 'gramos': 9.0, 'edad': 'joven'}
+PAR-004 se guarda: {'anilla': 'R9-6848', 'ala_mm': 76, 'gramos': 76.0, 'edad': 'joven'}
+PAR-008 RECHAZADA: la respuesta no es JSON
+PAR-013 se guarda: {'anilla': 'T9-7530', 'ala_mm': 86, 'gramos': 41.0, 'edad': 'joven'}
+PAR-017 RECHAZADA: no trae exactamente los cuatro campos
+PAR-022 se guarda: {'anilla': 'L2-3563', 'ala_mm': 64, 'gramos': 'no consta', 'edad': 'joven'}
+PAR-026 se guarda: {'anilla': 'N6-3678', 'ala_mm': 73, 'gramos': 18.5, 'edad': 'joven'}
+PAR-031 se guarda: {'anilla': 'R3-7571', 'ala_mm': 71, 'gramos': 16.5, 'edad': 'adulto'}
+Respuestas que se guardan: 6 de 8
+```
+
+- **(c)** El programa guarda seis respuestas. Compara con tu tabla de la (a): ¿cuántas de esas seis son correctas de verdad? Para cada una de las que no lo son, di qué comprobación de la tabla del apartado 4.4 la habría detenido, o si no la habría detenido ninguna.
+- **(d)** Mira la respuesta del parte `PAR-031`. El parte dice `R3 7571` y la respuesta, `R3-7571`. ¿Es un dato inventado? ¿Qué diría de ella una comprobación que buscara el valor, letra a letra, en el texto? Compáralo con la anilla de `PAR-026`.
+- **(e)** Cuenta: de ocho respuestas, cuántas se habrían guardado con un dato falso si la única comprobación fuera «es JSON». ¿Y con el programa arreglado? ¿Qué te dice eso sobre guardar respuestas sin una muestra revisada por una persona?
+
+**Cómo trabajar.** La tabla de la (a) es la práctica; el programa solo confirma dos de sus columnas. Lee cada parte entero antes de mirar su respuesta: los fallos que importan no se ven mirando solo el JSON.
+
+### CP5.5 · Una imagen, a mano
+
+**Nivel** básico · **Tiempo orientativo** 25 min.
+
+**Qué refuerza.** Los apartados 5.1 y 5.2 de la [UD5](ud5-pln-vision-artificial.md): una imagen es una tabla de números, un umbral separa tinta de papel y un contorno es el borde de una mancha.
+
+**Ficheros de partida.** `cp5-5/tabla.csv`, una «imagen» de 8 × 8 píxeles en gris; `cp5-5/bandadas/`, con tres esquemas de bandada dibujados por programa (`BAN-01.png` a `BAN-03.png`: cada óvalo es un ave); `cp5-5/bandadas_contadas.csv`, con las aves que hay de verdad en cada uno; y `cp5-5/contar_manchas.py`. Se ejecuta desde `cp5-5/`.
+
+**Enunciado.** En el censo, quien no puede contar una bandada al vuelo la dibuja: un óvalo por ave. La red quiere contar esos esquemas por programa. Antes de fiarte del programa, haces a mano lo que él hace, con una imagen que cabe en un papel:
+
+```
+250,248,251,249,250,247,252,250
+249,30,25,250,251,250,140,251
+251,28,22,249,250,248,135,250
+250,252,250,251,90,95,250,249
+248,250,251,250,85,250,251,250
+250,120,250,249,250,251,250,248
+251,125,250,250,252,40,35,250
+250,249,251,250,250,250,250,251
+```
+
+**Tareas.**
+
+- **(a) Con lápiz.** Aplica a la tabla el umbral del programa: corte en 128, y es **tinta** todo lo que **no pasa** de 128. Copia la cuadrícula y sombrea las casillas de tinta. ¿Cuántas son?
+- **(b) Con lápiz.** Una **mancha** es un grupo de casillas de tinta que se tocan. ¿Cuántas manchas hay y cuántas casillas tiene cada una? Hay dos casillas grises que **no** has sombreado: ¿cuánto valen y por qué se han quedado fuera?
+- **(c) Caza el error.** Ejecuta `python contar_manchas.py`. La primera línea confirma tus cuentas; después se para. Salida de partida, con la última línea de la traza:
+
+```
+Tabla de (8, 8) · manchas: 4 · áreas: [2, 2, 3, 4]
+cv2.error: … error: (-215:Assertion failed) !_src.empty() in function 'cvtColor'
+```
+
+  El mensaje no habla de ficheros, pero es un fichero. Arréglalo. Salida esperada:
+
+```
+Tabla de (8, 8) · manchas: 4 · áreas: [2, 2, 3, 4]
+BAN-01.png: 14 manchas · la menor, de 313 píxeles; la mayor, de 313
+BAN-02.png: 24 manchas · la menor, de 12 píxeles; la mayor, de 593
+BAN-03.png: 12 manchas · la menor, de 313 píxeles; la mayor, de 313
+```
+
+- **(d)** Compara con `bandadas_contadas.csv`: 14, 19 y 17 aves. Solo cuadra el primero. Abre `BAN-02.png` en el editor y busca por qué el programa cuenta de más: fíjate en la mancha «menor, de 12 píxeles». Cambia **un** número del programa para que deje de contarlas. Salida esperada:
+
+```
+Tabla de (8, 8) · manchas: 0 · áreas: []
+BAN-01.png: 14 manchas · la menor, de 313 píxeles; la mayor, de 313
+BAN-02.png: 18 manchas · la menor, de 313 píxeles; la mayor, de 593
+BAN-03.png: 12 manchas · la menor, de 313 píxeles; la mayor, de 313
+```
+
+  Ahora cuenta 18 y hay 19. Busca en la imagen las dos aves que el programa ve como una y explica por qué ningún número de este programa las separa. De paso: ¿por qué la tabla de 8 × 8 da ahora 0 manchas?
+- **(e)** Abre `BAN-03.png`: hay aves negras y aves grises, que son las que estaban más lejos. Cambia el otro número del programa para que cuente también las grises. Salida esperada:
+
+```
+Tabla de (8, 8) · manchas: 0 · áreas: []
+BAN-01.png: 14 manchas · la menor, de 313 píxeles; la mayor, de 313
+BAN-02.png: 18 manchas · la menor, de 313 píxeles; la mayor, de 593
+BAN-03.png: 17 manchas · la menor, de 313 píxeles; la mayor, de 313
+```
+
+  Has ajustado dos números mirando tres imágenes. Escribe en dos líneas qué tendría que cumplir un esquema nuevo para que esos dos números le sirvan.
+
+**Cómo trabajar.** La (a) y la (b), sin ordenador. En la (d) y la (e) no adivines los números: mira las áreas que imprime el programa y decide con ellas. Las imágenes se abren en el editor; ningún programa abre ventanas.
+
+### CP5.6 · La ficha torcida
+
+**Nivel** avanzado · **Tiempo orientativo** 40 min.
+
+**Qué refuerza.** Los apartados 5.4, 6.1 y 6.2 de la [UD5](ud5-pln-vision-artificial.md): qué aguanta un lector de texto, qué no aguantan las reglas que tiene alrededor y de dónde sale cada número de un programa de visión.
+
+**Ficheros de partida.** `cp5-6/lector_fichas.py`, que lee una ficha y saca cuatro datos; `cp5-6/escaneos/`, con cuatro escaneos (`ESC-01.png` a `ESC-04.png`); y `cp5-6/escaneos_etiquetados.csv`, con lo que pone en cada ficha. Se ejecuta desde `cp5-6/`. El programa guarda en la carpeta `vistas/` cada imagen tal como la usa después de enderezarla: ábrelas en el editor.
+
+**Enunciado.** El programa se probó con fichas recién impresas y funcionaba. Ahora llegan las fichas de verdad: una se escaneó torcida, otra a la mitad de tamaño y otra estaba escrita con poca tinta. El socio que lo escribió dice que «el lector no lee bien». Tu trabajo es comprobar si eso es verdad antes de tocar nada.
+
+**Tareas.**
+
+- **(a)** Ejecuta `python lector_fichas.py`. Salida de partida:
+
+```
+ESC-01.png · 9 renglones leídos · cajas halladas: 3
+    obtenido: {'anilla': 'T4-9759', 'ala_mm': 72, 'gramos': 15.5, 'edad': 'sin determinar'}
+    correcto: {'anilla': 'T4-9759', 'ala_mm': 72, 'gramos': 15.5, 'edad': 'sin determinar'}
+ESC-02.png · 9 renglones leídos · cajas halladas: 1
+    obtenido: {'anilla': 'R7-1947', 'ala_mm': 74, 'gramos': None, 'edad': None}
+    correcto: {'anilla': 'R7-1947', 'ala_mm': 74, 'gramos': 20.5, 'edad': 'joven'}
+ESC-03.png · 9 renglones leídos · cajas halladas: 0
+    obtenido: {'anilla': None, 'ala_mm': None, 'gramos': None, 'edad': None}
+    correcto: {'anilla': 'R7-6520', 'ala_mm': 131, 'gramos': 91.5, 'edad': 'adulto'}
+ESC-04.png · 9 renglones leídos · cajas halladas: 0
+    obtenido: {'anilla': None, 'ala_mm': 72, 'gramos': 16.5, 'edad': None}
+    correcto: {'anilla': 'N9-0891', 'ala_mm': 72, 'gramos': 16.5, 'edad': 'sin determinar'}
+```
+
+  Haz una tabla: para cada escaneo, qué datos faltan. ¿Hay algún dato **equivocado**, o solo faltan?
+- **(b)** El programa dice que ha leído nueve renglones en los cuatro. Añade una línea que imprima `renglones` y mira qué ha leído en `ESC-03.png` y en `ESC-04.png`. Los datos están ahí. Compara, carácter a carácter, lo leído con lo que piden las reglas `EN_ANILLA`, `EN_ALA` y `EN_PESO`. ¿Qué le sobra a las reglas? Arréglalas cambiando **un solo carácter** en cada sitio donde haga falta. Salida esperada:
+
+```
+ESC-01.png · 9 renglones leídos · cajas halladas: 3
+    obtenido: {'anilla': 'T4-9759', 'ala_mm': 72, 'gramos': 15.5, 'edad': 'sin determinar'}
+    correcto: {'anilla': 'T4-9759', 'ala_mm': 72, 'gramos': 15.5, 'edad': 'sin determinar'}
+ESC-02.png · 9 renglones leídos · cajas halladas: 1
+    obtenido: {'anilla': 'R7-1947', 'ala_mm': 74, 'gramos': None, 'edad': None}
+    correcto: {'anilla': 'R7-1947', 'ala_mm': 74, 'gramos': 20.5, 'edad': 'joven'}
+ESC-03.png · 9 renglones leídos · cajas halladas: 0
+    obtenido: {'anilla': 'R7-6520', 'ala_mm': 131, 'gramos': 91.5, 'edad': None}
+    correcto: {'anilla': 'R7-6520', 'ala_mm': 131, 'gramos': 91.5, 'edad': 'adulto'}
+ESC-04.png · 9 renglones leídos · cajas halladas: 0
+    obtenido: {'anilla': 'N9-0891', 'ala_mm': 72, 'gramos': 16.5, 'edad': None}
+    correcto: {'anilla': 'N9-0891', 'ala_mm': 72, 'gramos': 16.5, 'edad': 'sin determinar'}
+```
+
+- **(c)** Queda la edad en tres escaneos y el peso en uno. Ahora el problema sí está en la imagen, y cada escaneo tiene el suyo. Mira cuántas cajas ha hallado el programa en cada uno, abre las imágenes de `vistas/` y relaciona cada escaneo con el número del programa que ya no vale para él: el tamaño de caja, de 36 a 48 píxeles, o el corte entre tinta y papel, 128.
+- **(d)** Corrige cada escaneo con su ajuste, en el diccionario `AJUSTES`: uno necesita `giro`, otro `ampliar` y otro `corte`. No toques las funciones. Para el giro, prueba y mira la imagen de `vistas/` hasta que la ficha quede derecha. Salida esperada:
+
+```
+ESC-01.png · 9 renglones leídos · cajas halladas: 3
+    obtenido: {'anilla': 'T4-9759', 'ala_mm': 72, 'gramos': 15.5, 'edad': 'sin determinar'}
+    correcto: {'anilla': 'T4-9759', 'ala_mm': 72, 'gramos': 15.5, 'edad': 'sin determinar'}
+ESC-02.png · 9 renglones leídos · cajas halladas: 3
+    obtenido: {'anilla': 'R7-1947', 'ala_mm': 74, 'gramos': 20.5, 'edad': 'joven'}
+    correcto: {'anilla': 'R7-1947', 'ala_mm': 74, 'gramos': 20.5, 'edad': 'joven'}
+ESC-03.png · 9 renglones leídos · cajas halladas: 3
+    obtenido: {'anilla': 'R7-6520', 'ala_mm': 131, 'gramos': 91.5, 'edad': 'adulto'}
+    correcto: {'anilla': 'R7-6520', 'ala_mm': 131, 'gramos': 91.5, 'edad': 'adulto'}
+ESC-04.png · 9 renglones leídos · cajas halladas: 3
+    obtenido: {'anilla': 'N9-0891', 'ala_mm': 72, 'gramos': 16.5, 'edad': 'sin determinar'}
+    correcto: {'anilla': 'N9-0891', 'ala_mm': 72, 'gramos': 16.5, 'edad': 'sin determinar'}
+```
+
+- **(e)** Contesta en cinco líneas: ¿tenía razón el socio?, ¿qué parte del programa era la frágil?, y ¿qué pasaría con este arreglo si mañana llegan trescientas fichas, cada una torcida a su manera?
+
+**Cómo trabajar.** El orden importa: primero mira qué se ha leído, después culpa a alguien. En la (d) cambia un ajuste cada vez y vuelve a ejecutar. Los números que pongas en `AJUSTES` tienen que salir de mirar la imagen, no de probar al azar hasta que cuadre. Lo que lee el lector puede cambiar en algún espacio de un equipo a otro: si tu salida de partida no coincide con la de aquí en algún dato, el método no cambia. Mira primero qué se ha leído.
+
+### CP5.7 · ¿Sirve para el censo?
+
+**Nivel** avanzado · **Tiempo orientativo** 35 min.
+
+**Qué refuerza.** El apartado 7 de la [UD5](ud5-pln-vision-artificial.md): medir campo a campo y con el registro entero, nombrar la clase de cada error y decidir según el contexto, no según una cifra.
+
+**Ficheros de partida.** `cp5-7/resultados_fichas.csv`, con doce fichas de la campaña «tal como llegaron del campo» y tres filas por ficha: lo que apuntó una **persona**, lo que obtuvo el **lector** de texto con sus reglas (el del CP5.6, sin ajustar nada a mano) y lo que contestó un sistema de **ejemplo**; `cp5-7/informe-proveedor.md`, el informe que ha recibido la junta; y `cp5-7/cotejo_fichas.py`. Se ejecuta desde `cp5-7/`. Las filas del lector salen de ejecutarlo; las del sistema de ejemplo están **escritas por una persona**, con fallos puestos a propósito: no son de ningún modelo.
+
+**Enunciado.** La junta ha recibido este informe y quiere votarlo el jueves:
+
+```
+Hemos probado dos sistemas con doce fichas de la campaña de otoño, tal como llegaron del campo.
+
+| Sistema | Datos acertados |
+|---|---|
+| Lector de texto con reglas | 81 % |
+| Sistema de ejemplo (un modelo con visión) | 92 % |
+
+El segundo sistema acierta once puntos más. Además contesta siempre: no deja ninguna casilla vacía, mientras que el lector deja nueve sin rellenar.
+
+**Recomendación.** Adoptar el segundo sistema para las 3.000 fichas de la campaña y volcar sus resultados directamente en el fichero de anillas, sin revisión, para ahorrar el trabajo de los voluntarios.
+```
+
+Antes de la votación, rehaces sus cuentas. La tabla, con una casilla vacía donde no hay dato (dos aves se soltaron sin pesar):
+
+```
+ficha,origen,anilla,ala_mm,gramos,edad
+FIC-01.png,persona,N6-6250,77,37.5,adulto
+FIC-02.png,persona,T4-0396,63,10,sin determinar
+FIC-03.png,persona,R9-9828,77,42,adulto
+FIC-04.png,persona,T5-2506,75,41.5,sin determinar
+FIC-05.png,persona,N8-0248,120,,adulto
+FIC-06.png,persona,R1-8557,74,16.5,joven
+FIC-07.png,persona,T7-2267,73,17,joven
+FIC-08.png,persona,T7-8147,60,14,adulto
+FIC-09.png,persona,N1-0827,73,18,adulto
+FIC-10.png,persona,R4-8940,74,16.5,sin determinar
+FIC-11.png,persona,T9-4825,79,,joven
+FIC-12.png,persona,N3-3297,58,7,sin determinar
+FIC-01.png,lector,N6-6250,77,37.5,adulto
+FIC-02.png,lector,T4-0396,63,10,sin determinar
+FIC-03.png,lector,R9-9828,77,42,
+FIC-04.png,lector,T5-2506,75,41.5,
+FIC-05.png,lector,N8-0248,120,,adulto
+FIC-06.png,lector,R1-8557,74,16.5,joven
+FIC-07.png,lector,T7-2267,73,17,joven
+FIC-08.png,lector,T7-8147,60,14,
+FIC-09.png,lector,,,,
+FIC-10.png,lector,R4-8940,74,16.5,
+FIC-11.png,lector,T9-4825,79,,joven
+FIC-12.png,lector,N3-3297,,7,sin determinar
+FIC-01.png,ejemplo,N6-6250,77,37.5,adulto
+FIC-02.png,ejemplo,T4-0396,63,10,sin determinar
+FIC-03.png,ejemplo,R9-8928,77,42,adulto
+FIC-04.png,ejemplo,T5-2506,75,41.5,sin determinar
+FIC-05.png,ejemplo,N8-0248,120,96,adulto
+FIC-06.png,ejemplo,R1-8557,74,16.5,joven
+FIC-07.png,ejemplo,T7-2267,73,17,joven
+FIC-08.png,ejemplo,T7-8147,60,14,adulto
+FIC-09.png,ejemplo,N1-0827,73,18,joven
+FIC-10.png,ejemplo,R4-8940,74,16.5,sin determinar
+FIC-11.png,ejemplo,T9-4825,79,36,joven
+FIC-12.png,ejemplo,N3-3297,58,7,sin determinar
+```
+
+**Tareas.**
+
+- **(a) Con lápiz.** Para cada sistema, cuenta en cuántas fichas acierta cada dato (`anilla`, `ala_mm`, `gramos` y `edad`) y en cuántas acierta la **ficha entera**. Ojo con las dos aves sin pesar: una casilla vacía donde no había dato es un acierto.
+- **(b) Con lápiz.** ¿De dónde salen el 81 % y el 92 % del informe? Haz la cuenta. ¿Qué cifra tuya es siempre más baja que esa, y por qué?
+- **(c) Con lápiz.** Nombra cada error con las tres clases del apartado 4.3: **falta**, **sobra** o **distinto**. Haz una tabla con cuántos hay de cada clase en cada sistema.
+- **(d) Caza el error.** Ejecuta `python cotejo_fichas.py` para comprobar tus cuentas. Salida de partida:
+
+```
+Sistema «lector», 12 fichas:
+   anilla   11 de 12
+   ala_mm    0 de 12
+   gramos    2 de 12
+   edad      7 de 12
+   ficha entera 0 de 12
+Sistema «ejemplo», 12 fichas:
+   anilla   11 de 12
+   ala_mm    0 de 12
+   gramos    0 de 12
+   edad     11 de 12
+   ficha entera 0 de 12
+```
+
+  No da error, pero dos filas de cada sistema no pueden ser verdad: tú has contado otra cosa. Encuentra qué se está comparando con qué y arréglalo. Después añade al programa el recuento de clases de error de la (c). Salida esperada:
+
+```
+Sistema «lector», 12 fichas:
+   anilla   11 de 12   (falta 1)
+   ala_mm   10 de 12   (falta 2)
+   gramos   11 de 12   (falta 1)
+   edad      7 de 12   (falta 5)
+   ficha entera 6 de 12
+Sistema «ejemplo», 12 fichas:
+   anilla   11 de 12   (distinto 1)
+   ala_mm   12 de 12
+   gramos   10 de 12   (sobra 2)
+   edad     11 de 12   (distinto 1)
+   ficha entera 8 de 12
+```
+
+- **(e)** Escribe para la junta la respuesta al informe, en ocho líneas como mucho. Tiene que decir: qué mide de verdad su porcentaje y qué esconde; cómo falla cada sistema; qué cuesta en el fichero de anillas un dato que falta y qué cuesta un dato falso; y qué harías con las fichas dudosas. Termina con tu recomendación para las 3.000 fichas de la campaña y con **una** cosa que habría que medir antes y que estas doce fichas no dicen.
+
+**Cómo trabajar.** Las tres primeras tareas, sin ordenador: son 96 casillas y casi todas coinciden. El programa llega al final, para comprobar. En la (e) no vale «el segundo acierta más» ni «el primero es más seguro»: cada frase tiene que apoyarse en una cifra tuya.
+
+### CP5.8 · Desde cero: del parte a la ficha
+
+**Nivel** tipo prueba · **Tiempo orientativo** 45 min.
+
+**Qué refuerza.** Los apartados 2 y 4 de la [UD5](ud5-pln-vision-artificial.md), de una vez y sin andamios: reglas, registro, validación y medida.
+
+**Ficheros de partida.** Ninguno de código: `cp5-8/` trae solo `partes.csv`, con los sesenta partes de anillamiento, y `partes_etiquetados.csv`, con lo que una persona leyó en cada uno. El fichero `parte_a_ficha.py` lo escribes tú, y los nombres y la estructura los decides tú. Se ejecuta desde `cp5-8/`.
+
+**Enunciado.** La red quiere pasar los sesenta partes del otoño a su fichero de anillas. De cada parte necesita tres datos: el código de la **anilla**, siempre con guion; el **ala**, en milímetros, como entero; y el **peso** del ave, en gramos, como número.
+
+**Tareas.**
+
+- **(a)** Empieza por las tres reglas más sencillas que se te ocurran y cuenta, antes de nada, en cuántos partes encuentra algo cada una. Mira dos de los que se le escapan a cada regla. Con las tres reglas más sencillas, la cuenta es esta:
+
+```
+La regla de anilla encuentra algo en 44 de 60 partes
+    se le escapa: Pájaro moscón, anilla n.º L4-7270. Ala de 53 mm, 9,5 g. Adulto. Con viento flojo.
+    se le escapa: Anillado un mirlo común con la anilla T2 7328. 126 mm de ala, 92 gramos. Adulto. Cebo: 10 g de sebo en la red.
+La regla de ala encuentra algo en 34 de 60 partes
+    se le escapa: Pájaro moscón, anilla n.º L4-7270. Ala de 53 mm, 9,5 g. Adulto. Con viento flojo.
+    se le escapa: Anillado un mirlo común con la anilla T2 7328. 126 mm de ala, 92 gramos. Adulto. Cebo: 10 g de sebo en la red.
+La regla de peso encuentra algo en 47 de 60 partes
+    se le escapa: Puesta la anilla L3-0987 a un pájaro moscón. Ala 56 mm, 9 gramos. Adulto. Última ronda de la mañana.
+    se le escapa: Puesta la anilla n.º T3-7297 a un mosquitero común. Ala 63 mm, 6,5 gramos. Joven.
+Partes con dos pesos para la regla: 8
+    por ejemplo: Anillado un petirrojo con la anilla T3-4702. Ala 74 mm, 20 g. Adulto. Cebo: 10 g de sebo en la red.
+```
+
+- **(b)** Escribe una función que reciba el texto de un parte y devuelva un diccionario con exactamente las claves `anilla`, `ala_mm` y `gramos`, con `None` en el dato que no esté. Cierra los huecos que has visto en la (a). Y cuidado con el cebo: sus gramos no son del ave.
+- **(c)** Escribe otra función que reciba una ficha y devuelva la **lista de pegas**, vacía si la ficha es posible: la anilla tiene su forma, el ala está entre 40 y 200 mm y el peso, entre 4 y 150 g. Tres partes de prueba y una ficha imposible, con lo que tienen que dar:
+
+```
+Petirrojo, anilla R2 0457. Ala de 73 mm, once gramos. Adulto.
+    {'anilla': 'R2-0457', 'ala_mm': 73, 'gramos': 11.0}
+Puesta la anilla n.º T3-9002 a un mirlo común. 126 mm de ala, 92,5 g. Cebo: 5 g de sebo en la red.
+    {'anilla': 'T3-9002', 'ala_mm': 126, 'gramos': 92.5}
+Carricero común sin anillar: se soltó. Cebo: 10 g de sebo en la red.
+    {'anilla': None, 'ala_mm': None, 'gramos': None}
+pegas: ["anilla mal escrita: 'R20457'", 'ala fuera de 40-200 mm: 730', 'peso fuera de 4-150 g: 2.0']
+```
+
+- **(d)** Recorre los sesenta partes, escribe `fichas_partes.csv` con una fila por parte y mide, dato a dato y con la ficha entera, contra `partes_etiquetados.csv`. Cabecera y tres filas del fichero, y salida esperada:
+
+```
+parte_id,anilla,ala_mm,gramos
+PAR-001,L3-8430,61,9.0
+PAR-002,L3-0987,56,9.0
+PAR-003,R6-8648,78,36.5
+```
+
+```
+Fichas con alguna pega: 0
+   anilla  60 de 60
+   ala_mm  60 de 60
+   gramos  60 de 60
+   ficha entera 60 de 60
+```
+
+- **(e)** Contesta en tres líneas: has llegado a 60 de 60 leyendo los fallos de estos mismos sesenta partes. ¿Qué mide esa cifra y qué no?
+
+**Cómo trabajar.** Con el enunciado delante y los apuntes cerrados la primera media hora. Después ábrelos y compara tus funciones con las del apartado 4.2: lo que te falte es lo que tienes que repasar antes de la prueba.
