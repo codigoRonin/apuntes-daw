@@ -85,6 +85,7 @@ nav:
       - "Entorno de trabajo: VS Code para PHP": recursos/entorno-vscode-php.md
       - "Entorno de trabajo: VS Code para Python": recursos/entorno-vscode-python.md
       - "Instalación de MySQL Server y MySQL Workbench": recursos/instalacion-mysql-workbench.md
+      - "JavaScript para el servidor, desde cero": recursos/javascript-servidor-desde-cero.md
       - "Git para entregar: guía básica": recursos/guia-git-entregas.md
       - "Guía rápida de draw.io": recursos/guia-drawio.md
       - "Estándar de estilo SQL": recursos/estandar-estilo-sql.md

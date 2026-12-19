@@ -32,4 +32,5 @@ Las unidades restantes (la UD7 y la UD8) **se publicarán progresivamente** a lo
 
 - [Entorno de trabajo: VS Code para PHP](../recursos/entorno-vscode-php.md) — cómo montar el editor y sus extensiones para trabajar en el módulo; se configura una sola vez.
 - [Instalación de MySQL Server y MySQL Workbench](../recursos/instalacion-mysql-workbench.md) — cómo instalar el servidor y el cliente en tu equipo; hace falta desde la UD6.
+- [JavaScript para el servidor, desde cero](../recursos/javascript-servidor-desde-cero.md) — variables, funciones flecha, objetos y listas, módulos, promesas con `async` y `await`, errores, JSON y `fetch`, con ejemplos que se ejecutan y ejercicios resueltos; conviene seguirla antes de la UD7.
 - [Rúbrica de defensa y de verificación de autoría](../recursos/rubrica-defensa.md) — cómo se valora la defensa de cada entrega evaluable, qué pasa si no se hace o no se supera y cómo funciona la verificación de autoría; común a los tres módulos.
