@@ -464,6 +464,50 @@ Recogido también: La base de datos no contesta
 - Un error dentro de una función `async` se recoge igual, **si la llamada lleva `await`**. Sin `await`, el `try` termina antes de que el error ocurra, y no lo recoge nadie.
 - Un error que nadie recoge para el programa, con las líneas que viste en el apartado 3.
 
+### 8.1 Tu propia clase de error {#clases}
+
+`Error` es una **clase**, y se puede extender para hacer errores propios que lleven algún dato más. En PHP lo hacías extendiendo `Exception`. La forma es casi la misma.
+
+```js
+// errores-propios.mjs — una clase de error propia, que lleva un dato más
+class ErrorDePlazas extends Error {
+  constructor(salida, mensaje) {
+    super(mensaje);
+    this.salida = salida;
+  }
+}
+
+function apuntar(salida) {
+  if (salida.inscritos >= salida.plazas) {
+    throw new ErrorDePlazas(salida.nombre, 'No quedan plazas');
+  }
+  return salida.inscritos + 1;
+}
+
+try {
+  console.log(apuntar({ nombre: 'Cañón de Añisclo', plazas: 15, inscritos: 9 }));
+  console.log(apuntar({ nombre: 'Peña Oroel', plazas: 25, inscritos: 25 }));
+} catch (error) {
+  console.log(error instanceof ErrorDePlazas, error instanceof Error);
+  console.log(error.message, '·', error.salida);
+}
+```
+
+**Tiene que salir:**
+
+```
+$ node errores-propios.mjs
+10
+true true
+No quedan plazas · Peña Oroel
+```
+
+- `class ErrorDePlazas extends Error` declara una clase nueva que **hereda** de `Error`: tiene todo lo que tiene un error, y lo que tú le añadas.
+- `constructor(…)` es la función que se ejecuta al crear un objeto con `new`. Es el `__construct()` de PHP.
+- **`super(mensaje)`** llama al constructor de la clase de la que se hereda, que es quien guarda el mensaje. En una clase que extiende a otra hay que llamarlo antes de usar `this`. Es el `parent::__construct()` de PHP.
+- `this.salida = salida` guarda un dato en el objeto. Las propiedades no se declaran antes: se crean al asignarlas.
+- **`instanceof`** pregunta si un objeto es de una clase. Un `ErrorDePlazas` lo es también de `Error`, porque hereda de ella. Sirve para que un `catch` distinga los errores que esperaba de los que no.
+
 ## 9. JSON {#json}
 
 **JSON** es un formato de texto para escribir datos. Se parece a como JavaScript escribe sus objetos, pero no es lo mismo: JSON es **un texto**, y un objeto es un valor del programa. Se pasa de uno a otro con dos funciones, las equivalentes a `json_encode()` y `json_decode()`.
