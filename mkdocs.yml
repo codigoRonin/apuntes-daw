@@ -66,6 +66,7 @@ nav:
       - "UD4 · Generación dinámica con tecnologías y frameworks que añaden código al lenguaje de marcas (plantillas)": desarrollo-web-en-entorno-servidor/ud4-generacion-dinamica-plantillas.md
       - "UD5 · Separación presentación/lógica: frameworks MVC, POO y patrones de diseño": desarrollo-web-en-entorno-servidor/ud5-separacion-mvc-poo-patrones.md
       - "UD6 · Acceso a datos desde el servidor (conexiones, capa de persistencia/ORM como herramienta)": desarrollo-web-en-entorno-servidor/ud6-acceso-datos.md
+      - "UD7 · Servicios web REST: diseño, consumo, prueba y documentación de la API": desarrollo-web-en-entorno-servidor/ud7-servicios-web-rest.md
       - "Cuaderno de prácticas": desarrollo-web-en-entorno-servidor/practicas-clase.md
   - Big Data e Inteligencia Artificial (AOP1089):
       - "Portada del módulo": big-data-e-inteligencia-artificial/index.md

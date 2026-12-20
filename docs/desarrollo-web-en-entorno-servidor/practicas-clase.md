@@ -3287,3 +3287,456 @@ $ php probar.php
 Antes: 6 hortelanos, 590 m². Después: 6 hortelanos, 590 m².
 (código de salida: 0)
 ```
+
+## UD7 · Servicios web REST: diseño, consumo, prueba y documentación de la API
+
+Las prácticas de esta unidad siguen con el caso del cuaderno, distinto del club de montaña de los apuntes y del obrador de la actividad evaluativa: la **Asociación de Huertos del Soto**. La base de datos es la `huerto` de la UD6, sin cambios: `parcelas`, `hortelanos` y `adjudicaciones`. Ahora le vas a poner delante un servicio web. Los datos son de aula, inventados. La CP7.1 cubre el apartado 2 de la unidad; la CP7.2, el 3 y el 4; la CP7.3, el 5; la CP7.4, el 6; y la CP7.5, el 7 y el 8.
+
+Cinco cosas valen para todas:
+
+- **Antes de la primera práctica se monta la carpeta**, una sola vez. En el repositorio de recursos, la carpeta `base/` trae `huerto.sql`, `package.json`, `package-lock.json`, `bd.mjs` y `.env.ejemplo`, y el `README.md` de arriba dice qué hacer con cada uno, en tres pasos. Son los pasos 2 a 4 del [entorno de trabajo de la unidad](ud7-servicios-web-rest.md#entorno-de-trabajo-de-la-unidad), con otra base de datos y otro usuario: `huerto`, el de las CP6.
+- **Hay una sola instalación y un solo `.env`**, en tu carpeta `cuaderno/ud7/`, junto a las carpetas de las prácticas. Por eso las órdenes se escriben **desde la carpeta de cada práctica** y nombran el `.env` de arriba: `node --env-file=../.env --watch servidor.mjs`. El grupo de conexiones también está en un solo sitio: `cuaderno/ud7/bd.mjs`.
+- **El puerto es el 3002.** Así no choca con la API del club de los apuntes, que usa el 3001. Antes de arrancar una práctica, para la anterior con Ctrl + C.
+- **`huerto.sql` es tu botón de volver a empezar.** Cárgalo como `root`, en Workbench, cada vez que una práctica te lo pida y siempre que dudes de cómo están los datos. Recién cargado hay 8 parcelas, 6 hortelanos, 5 adjudicaciones y 590 m².
+- **Las salidas esperadas son las de la práctica resuelta.** Los bloques que empiezan por `$` traen una orden y lo que escribe. Donde pone `un-token-inventado`, va el token de tu `.env`.
+
+### CP7.1 · El contrato de los huertos
+
+**Nivel** básico · **Tiempo orientativo** 30 min.
+
+**Qué refuerza.** El apartado 2 de la [UD7](ud7-servicios-web-rest.md): leer una petición y su respuesta, el recurso y su dirección, los métodos, los códigos de estado, y escribir un contrato antes de programar.
+
+**Ficheros de partida.** `cp7-1/servidor.mjs`, en el repositorio de recursos (enlace en Classroom).
+
+**Enunciado.** Hace años, alguien le hizo a la asociación una API con tres parcelas escritas a mano. Funciona. Pero quien intenta usarla desde otro programa acaba siempre preguntando lo mismo: «¿ha ido bien o no?». En esta práctica no programas: le haces peticiones, lees lo que contesta y escribes el contrato que debería tener.
+
+**Tareas.**
+
+- **(a) Caza el error.** Arranca la API antigua desde `cp7-1/` con `node servidor.mjs`. Pide con `curl -i` la parcela `H02` y la `H99`. Compara las dos respuestas línea a línea. Un programa que solo mire el código de estado, ¿qué creerá que ha pasado con la `H99`? Di qué código tendría que haber contestado.
+- **(b) Lo demás que está mal.** Pide la lista, borra la `H02` con la dirección que ofrece esta API y vuelve a pedir la lista. Intenta un alta sin referencia. Escribe una tabla con cada cosa que hace mal este contrato, por qué está mal y cómo sería. Tienes que encontrar al menos cinco.
+- **(c) El contrato nuevo.** En `contrato.md`, la tabla de la API que la asociación necesita, con el molde del apartado 2.7: método, ruta, qué hace y códigos. Tiene que cubrir ver las parcelas y una sola, cambiar la superficie de una, ver los hortelanos, dar de alta y de baja a uno, adjudicar una parcela y dejarla libre.
+- **(d) Seis situaciones.** Para cada una, el código de estado y una línea con el porqué: se da de alta a un hortelano; se deja libre una parcela; se pide la parcela `H99`; se adjudica una parcela que ya lleva alguien; se da de alta a un hortelano sin nombre; se intenta un alta sin token.
+
+**Cómo trabajar.** Lee siempre la primera línea de la respuesta antes que el cuerpo: es lo único que mira un programa con prisa. Salidas esperadas — la parcela que existe y la que no:
+
+```
+$ curl -i 'http://127.0.0.1:3002/parcela?ref=H02'
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+
+{"ref":"H02","zona":"Ribera","superficie":45,"estado":"libre"}
+
+$ curl -i 'http://127.0.0.1:3002/parcela?ref=H99'
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+
+{"error":"No existe esa parcela"}
+```
+
+Un `GET` que borra:
+
+```
+$ curl -s 'http://127.0.0.1:3002/listarParcelas'
+[{"ref":"H01","zona":"Ribera","superficie":60,"estado":"adjudicada"},{"ref":"H02","zona":"Ribera","superficie":45,"estado":"libre"},{"ref":"H05","zona":"Soto","superficie":40,"estado":"libre"}]
+$ curl -i 'http://127.0.0.1:3002/borrarParcela?ref=H02'
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+
+{"ok":true}
+
+$ curl -s 'http://127.0.0.1:3002/listarParcelas'
+[{"ref":"H01","zona":"Ribera","superficie":60,"estado":"adjudicada"},{"ref":"H05","zona":"Soto","superficie":40,"estado":"libre"}]
+```
+
+Y un alta que no entra:
+
+```
+$ curl -i -X POST http://127.0.0.1:3002/nuevaParcela -H 'Content-Type: application/json' -d '{"zona":"Eras"}'
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+
+{"ok":false,"motivo":"Falta la referencia"}
+```
+
+### CP7.2 · Las parcelas, por la API
+
+**Nivel** intermedio · **Tiempo orientativo** 45 min (30 + 15 de la tarea desde cero).
+
+**Qué refuerza.** Los apartados 3 y 4 de la [UD7](ud7-servicios-web-rest.md): un servidor de Express con sus rutas en un fichero, el grupo de conexiones, `async` y `await`, la consulta preparada y el tipo con el que vuelve cada columna.
+
+**Ficheros de partida.** `cp7-2/servidor.mjs` y `cp7-2/rutas/hortelanos.mjs`. Usan `cuaderno/ud7/bd.mjs`.
+
+**Enunciado.** La API nueva empieza por lo fácil: la lista de hortelanos. Sale a la primera. Pero la secretaria dice que Pilar Lacasa se dio de alta un 2 de marzo, y la API dice otra cosa.
+
+**Tareas.**
+
+- **(a) Caza el error.** Arranca la práctica y pide `/api/hortelanos`. Mira la fecha de alta de Pilar Lacasa y compárala con la de Workbench. ¿De cuánto es la diferencia, y de dónde sale esa `T23:00`? El arreglo es una línea y no va en la ruta: va en `bd.mjs`, para todas las prácticas.
+- **(b) Las parcelas, con filtros.** Escribe `rutas/parcelas.mjs` y móntalo en `/api/parcelas`. La lista, por referencia, con `total` y `datos`. Cada parcela trae sus cinco columnas y `hortelano`: el nombre de quien la lleva, o `null`. Admite `?zona=` y `?riego=`, juntos o por separado. El riego se lee contra una lista cerrada, y uno inventado contesta `400`. Los datos de fuera viajan por marcadores: lanza contra `?zona=` el ataque del apartado 4.3.
+- **(c) Una sola.** `GET /api/parcelas/H03` contesta esa parcela, y `GET /api/parcelas/H99`, un `404` en JSON.
+- **(d) Desde cero.** Fichero vacío. Haz `rutas/zonas.mjs`: `GET /api/zonas` contesta, por cada zona, cuántas parcelas tiene, cuántos metros suman y cuántas están libres. Las cuentas las hace MySQL. Mira con qué tipo llega cada cifra a Node antes de mandarla: en el JSON tienen que ser números.
+
+**Cómo trabajar.** Compara lo que dice la API con lo que dice Workbench, dato a dato. Salidas esperadas — la lista de partida y la tabla:
+
+```
+$ curl -s 'http://127.0.0.1:3002/api/hortelanos'
+{"total":6,"datos":[{"id":1,"nombre":"Pilar Lacasa","alta":"2024-03-01T23:00:00.000Z"},{"id":2,"nombre":"Ramón Ezquerra","alta":"2024-03-01T23:00:00.000Z"},{"id":3,"nombre":"Aurora Sancho","alta":"2025-01-17T23:00:00.000Z"},{"id":4,"nombre":"Vicente Longás","alta":"2025-02-07T23:00:00.000Z"},{"id":5,"nombre":"Carmen Bernal","alta":"2026-09-11T22:00:00.000Z"},{"id":6,"nombre":"Jesús Navarro","alta":"2026-10-02T22:00:00.000Z"}]}
+```
+
+```
+SELECT id, nombre, alta FROM hortelanos WHERE id = 1;
++----+--------------+------------+
+| id | nombre       | alta       |
++----+--------------+------------+
+|  1 | Pilar Lacasa | 2024-03-02 |
++----+--------------+------------+
+```
+
+La práctica resuelta:
+
+```
+$ curl -s 'http://127.0.0.1:3002/api/hortelanos'
+{"total":6,"datos":[{"id":1,"nombre":"Pilar Lacasa","alta":"2024-03-02"},{"id":2,"nombre":"Ramón Ezquerra","alta":"2024-03-02"},{"id":3,"nombre":"Aurora Sancho","alta":"2025-01-18"},{"id":4,"nombre":"Vicente Longás","alta":"2025-02-08"},{"id":5,"nombre":"Carmen Bernal","alta":"2026-09-12"},{"id":6,"nombre":"Jesús Navarro","alta":"2026-10-03"}]}
+```
+
+```
+$ curl -s 'http://127.0.0.1:3002/api/parcelas?zona=Soto&riego=goteo'
+{"total":2,"datos":[{"ref":"H05","zona":"Soto","superficie":40,"riego":"goteo","estado":"libre","hortelano":null},{"ref":"H06","zona":"Soto","superficie":120,"riego":"goteo","estado":"adjudicada","hortelano":"Vicente Longás"}]}
+
+$ curl -i 'http://127.0.0.1:3002/api/parcelas?riego=lluvia'
+HTTP/1.1 400 Bad Request
+Content-Type: application/json; charset=utf-8
+
+{"error":"riego tiene que ser uno de: goteo, manta"}
+```
+
+```
+$ curl -s 'http://127.0.0.1:3002/api/parcelas/H03'
+{"ref":"H03","zona":"Eras","superficie":80,"riego":"goteo","estado":"adjudicada","hortelano":"Ramón Ezquerra"}
+$ curl -s 'http://127.0.0.1:3002/api/parcelas/H02'
+{"ref":"H02","zona":"Ribera","superficie":45,"riego":"manta","estado":"libre","hortelano":null}
+
+$ curl -i http://127.0.0.1:3002/api/parcelas/H99
+HTTP/1.1 404 Not Found
+Content-Type: application/json; charset=utf-8
+
+{"error":"Esa parcela no existe"}
+```
+
+El ataque, contra la consulta preparada:
+
+```
+$ curl -s 'http://127.0.0.1:3002/api/parcelas?zona=x'%20OR%20'1'='1'
+{"total":0,"datos":[]}
+```
+
+```
+$ curl -s 'http://127.0.0.1:3002/api/zonas'
+{"total":3,"datos":[{"zona":"Eras","parcelas":2,"metros":180,"libres":0},{"zona":"Ribera","parcelas":3,"metros":195,"libres":1},{"zona":"Soto","parcelas":3,"metros":215,"libres":2}]}
+```
+
+### CP7.3 · Antes y después de cada ruta
+
+**Nivel** intermedio · **Tiempo orientativo** 40 min (25 + 15 de la tarea desde cero).
+
+**Qué refuerza.** El apartado 5 de la [UD7](ud7-servicios-web-rest.md): la cadena de middlewares y su orden, `next()`, lo que nadie contesta, los errores en un solo sitio y el token.
+
+**Ficheros de partida.** `cp7-3/servidor.mjs`, `cp7-3/middlewares/errores.mjs` y la carpeta `cp7-3/rutas/`, con las rutas de la CP7.2 ya resueltas.
+
+**Enunciado.** Alguien ha añadido a la API los dos middlewares de los errores. Desde entonces, la API contesta lo mismo a todo.
+
+**Tareas.**
+
+- **(a) Caza el error.** Arranca la práctica y pide una parcela que existe. Lee `servidor.mjs` de arriba abajo, como lo recorre una petición, y di en qué línea se acaba el viaje y por qué no llega a las rutas. Arréglalo sin tocar `errores.mjs`.
+- **(b) Un contador.** Escribe `middlewares/contador.mjs`: un middleware que cuente cada petición que pasa, y que guarde cuándo arrancó el servidor. Añade la ruta `GET /api/estado`, que conteste cuántas van y desde cuándo. Haz tres peticiones, una de ellas a una ruta que no existe, y pide el estado. ¿Cuántas dice? Explica por qué son esas, y qué habría contado si lo hubieras puesto después de las rutas.
+- **(c) Un fallo, a propósito.** Añade la ruta `GET /api/roto`, que lance un error con `throw`. Pídela. Comprueba qué ve quien llama y qué queda escrito en el terminal del servidor, y di qué línea de `errores.mjs` decide cada cosa.
+- **(d) Desde cero.** Escribe `middlewares/token.mjs`: leer es libre, y cualquier otro método pide el token del `.env` en la cabecera `Authorization`. Sin cabecera, `401`; con un token que no es, `403`. Va una sola vez, para toda la API. Pruébalo con un `DELETE`: todavía no hay ninguna ruta que borre, así que con el token bueno tiene que contestar el `404` de «esa ruta no existe».
+
+**Cómo trabajar.** El orden de `servidor.mjs` es el orden del viaje. Antes de cambiar nada, síguelo con el dedo. Salidas esperadas — la práctica de partida:
+
+```
+$ curl -i http://127.0.0.1:3002/api/parcelas/H03
+HTTP/1.1 404 Not Found
+Content-Type: application/json; charset=utf-8
+
+{"error":"Esa ruta no existe"}
+```
+
+La práctica resuelta:
+
+```
+$ curl -s -o /dev/null http://127.0.0.1:3002/api/zonas
+$ curl -s -o /dev/null http://127.0.0.1:3002/api/parcelas/H03
+$ curl -s -o /dev/null http://127.0.0.1:3002/api/nada
+$ curl -s 'http://127.0.0.1:3002/api/estado'
+{"peticiones":4,"desde":"…"}
+```
+
+```
+$ curl -i http://127.0.0.1:3002/api/roto
+HTTP/1.1 500 Internal Server Error
+Content-Type: application/json; charset=utf-8
+
+{"error":"Error interno"}
+
+En el terminal del servidor:
+ERROR Error Esto es un fallo provocado a propósito
+```
+
+```
+$ curl -i -X DELETE http://127.0.0.1:3002/api/hortelanos/6
+HTTP/1.1 401 Unauthorized
+WWW-Authenticate: Bearer
+Content-Type: application/json; charset=utf-8
+
+{"error":"Falta el token"}
+
+$ curl -i -X DELETE http://127.0.0.1:3002/api/hortelanos/6 -H 'Authorization: Bearer no-es-este'
+HTTP/1.1 403 Forbidden
+Content-Type: application/json; charset=utf-8
+
+{"error":"Ese token no vale"}
+
+$ curl -i -X DELETE http://127.0.0.1:3002/api/hortelanos/6 -H 'Authorization: Bearer un-token-inventado'
+HTTP/1.1 404 Not Found
+Content-Type: application/json; charset=utf-8
+
+{"error":"Esa ruta no existe"}
+```
+
+### CP7.4 · Un alta por la API
+
+**Nivel** intermedio · **Tiempo orientativo** 45 min (30 + 15 de la tarea desde cero).
+
+**Qué refuerza.** El apartado 6 de la [UD7](ud7-servicios-web-rest.md): `POST` con `201` y `Location`, la validación con `422` y el campo que falla, los errores de MySQL traducidos a `409`, y `DELETE` con `204`.
+
+**Ficheros de partida.** `cp7-4/servidor.mjs` y las carpetas `cp7-4/middlewares/` y `cp7-4/rutas/`, con lo de la CP7.3 ya resuelto.
+
+**Enunciado.** `rutas/hortelanos.mjs` trae ya un alta. Tiene dos errores, y el primero tapa el segundo.
+
+**Tareas.**
+
+- **(a) Caza el primer error.** Con `huerto.sql` recién cargado, da de alta a Marta Cinca con la orden de las salidas esperadas. Lee lo que ha escrito el servidor en su terminal: ¿qué le falta a `req.body`? El arreglo no está en la ruta. Es una línea de `servidor.mjs`, y su sitio en la cadena importa.
+- **(b) Caza el segundo.** Repite el alta. Ahora entra. Compara la respuesta con lo que el apartado 6.1 dice que contesta una creación: faltan dos cosas. Arréglalas.
+- **(c) Lo que no debe entrar.** Manda un alta con el nombre `A` y la fecha `2027-02-30`, y mira qué código contesta y qué ha dicho MySQL. Valida antes de llegar a la base de datos: el nombre, entre 3 y 60 letras, y el alta, una fecha que exista. Si algo falla, `422` con un objeto `campos` que diga qué campo y por qué. El nombre repetido lo para la tabla: comprueba que llega como `409`, y di qué línea lo traduce.
+- **(d) La baja.** `DELETE /api/hortelanos/:id`: `204` si lo borra, `404` si no existe y `409` si lleva parcelas. No preguntes antes si lleva parcelas: deja que lo diga la base de datos.
+- **(e) Desde cero.** En `rutas/parcelas.mjs`, `PATCH /api/parcelas/:ref` con el cuerpo `{ "superficie": 45 }`. Contesta la parcela, ya cambiada. Un valor que no es un número entero, `422`. Una parcela que no existe, `404`. Y una superficie fuera de la regla de la tabla (de 20 a 200 m²), lo que conteste la base de datos, traducido. Al acabar, carga `huerto.sql`.
+
+**Cómo trabajar.** Después de cada escritura, mira la tabla en Workbench. Salidas esperadas — el alta de partida:
+
+```
+$ curl -i -X POST http://127.0.0.1:3002/api/hortelanos -H 'Authorization: Bearer un-token-inventado' -H 'Content-Type: application/json' -d '{"nombre":"Marta Cinca","alta":"2027-02-06"}'
+HTTP/1.1 500 Internal Server Error
+Content-Type: application/json; charset=utf-8
+
+{"error":"Error interno"}
+
+En el terminal del servidor:
+ERROR TypeError Cannot destructure property 'nombre' of 'req.body' as it is undefined.
+```
+
+Con el primer error arreglado:
+
+```
+$ curl -i -X POST http://127.0.0.1:3002/api/hortelanos -H 'Authorization: Bearer un-token-inventado' -H 'Content-Type: application/json' -d '{"nombre":"Marta Cinca","alta":"2027-02-06"}'
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+
+{"id":7,"nombre":"Marta Cinca","alta":"2027-02-06"}
+```
+
+```
+$ curl -i -X POST http://127.0.0.1:3002/api/hortelanos -H 'Authorization: Bearer un-token-inventado' -H 'Content-Type: application/json' -d '{"nombre":"A","alta":"2027-02-30"}'
+HTTP/1.1 500 Internal Server Error
+Content-Type: application/json; charset=utf-8
+
+{"error":"Error interno"}
+
+En el terminal del servidor:
+ERROR ER_TRUNCATED_WRONG_VALUE Incorrect date value: '2027-02-30' for column 'alta' at row 1
+```
+
+La práctica resuelta, con `huerto.sql` recién cargado. El alta, dos veces:
+
+```
+$ curl -i -X POST http://127.0.0.1:3002/api/hortelanos -H 'Authorization: Bearer un-token-inventado' -H 'Content-Type: application/json' -d '{"nombre":"Marta Cinca","alta":"2027-02-06"}'
+HTTP/1.1 201 Created
+Location: /api/hortelanos/7
+Content-Type: application/json; charset=utf-8
+
+{"id":7,"nombre":"Marta Cinca","alta":"2027-02-06"}
+
+$ curl -i -X POST http://127.0.0.1:3002/api/hortelanos -H 'Authorization: Bearer un-token-inventado' -H 'Content-Type: application/json' -d '{"nombre":"Marta Cinca","alta":"2027-02-06"}'
+HTTP/1.1 409 Conflict
+Content-Type: application/json; charset=utf-8
+
+{"error":"Ya existe"}
+```
+
+```
+$ curl -i -X POST http://127.0.0.1:3002/api/hortelanos -H 'Authorization: Bearer un-token-inventado' -H 'Content-Type: application/json' -d '{"nombre":"A","alta":"2027-02-30"}'
+HTTP/1.1 422 Unprocessable Entity
+Content-Type: application/json; charset=utf-8
+
+{"error":"Datos no válidos","campos":{"nombre":"Entre 3 y 60 letras","alta":"Una fecha que exista, con la forma AAAA-MM-DD"}}
+```
+
+```
+$ curl -i -X DELETE http://127.0.0.1:3002/api/hortelanos/7 -H 'Authorization: Bearer un-token-inventado'
+HTTP/1.1 204 No Content
+
+$ curl -i -X DELETE http://127.0.0.1:3002/api/hortelanos/7 -H 'Authorization: Bearer un-token-inventado'
+HTTP/1.1 404 Not Found
+Content-Type: application/json; charset=utf-8
+
+{"error":"Ese hortelano no existe"}
+
+$ curl -i -X DELETE http://127.0.0.1:3002/api/hortelanos/1 -H 'Authorization: Bearer un-token-inventado'
+HTTP/1.1 409 Conflict
+Content-Type: application/json; charset=utf-8
+
+{"error":"No se puede borrar: hay datos que dependen de este"}
+```
+
+```
+$ curl -i -X PATCH http://127.0.0.1:3002/api/parcelas/H05 -H 'Authorization: Bearer un-token-inventado' -H 'Content-Type: application/json' -d '{"superficie":45}'
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+
+{"ref":"H05","zona":"Soto","superficie":45,"riego":"goteo","estado":"libre","hortelano":null}
+
+$ curl -i -X PATCH http://127.0.0.1:3002/api/parcelas/H05 -H 'Authorization: Bearer un-token-inventado' -H 'Content-Type: application/json' -d '{"superficie":201}'
+HTTP/1.1 409 Conflict
+Content-Type: application/json; charset=utf-8
+
+{"error":"Ese cambio rompe una regla de los datos"}
+
+$ curl -i -X PATCH http://127.0.0.1:3002/api/parcelas/H05 -H 'Authorization: Bearer un-token-inventado' -H 'Content-Type: application/json' -d '{"superficie":"mucho"}'
+HTTP/1.1 422 Unprocessable Entity
+Content-Type: application/json; charset=utf-8
+
+{"error":"Datos no válidos","campos":{"superficie":"Un número entero de metros"}}
+
+$ curl -i -X PATCH http://127.0.0.1:3002/api/parcelas/H99 -H 'Authorization: Bearer un-token-inventado' -H 'Content-Type: application/json' -d '{"superficie":45}'
+HTTP/1.1 404 Not Found
+Content-Type: application/json; charset=utf-8
+
+{"error":"Esa parcela no existe"}
+```
+
+### CP7.5 · Probar y consumir
+
+**Nivel** avanzado · **Tiempo orientativo** 45 min (30 + 15 de la tarea desde cero).
+
+**Qué refuerza.** Los apartados 7 y 8.3 de la [UD7](ud7-servicios-web-rest.md): pruebas que se lanzan solas con el ejecutor de Node, que comprueban también lo que no debe poder hacerse y que no dejan rastro; y un programa que consume el servicio.
+
+**Ficheros de partida.** `cp7-5/pruebas/api.test.mjs`, y `cp7-5/servidor.mjs` con las carpetas `middlewares/` y `rutas/`, con lo de la CP7.4 ya resuelto.
+
+**Enunciado.** La API ya tiene pruebas: dos. La primera vez salen en verde. La segunda, sin que nadie haya tocado nada, salen las dos en rojo.
+
+**Tareas.**
+
+- **(a) Caza el error.** Con `huerto.sql` recién cargado y la práctica en marcha, lanza las pruebas dos veces, desde `cp7-5/`, con `node --env-file=../.env --test --test-reporter=spec`. Lee qué esperaba y qué ha llegado en cada prueba de la segunda pasada. La API está bien: ¿qué dejó la primera pasada en la base de datos? Compruébalo en Workbench y vuelve a cargar `huerto.sql`.
+- **(b) Sin rastro.** Que la prueba del alta borre lo que crea, por la dirección que le da la cabecera `Location`. Y que la prueba de la lista no compare con un seis escrito a mano. Añade un recuento de hortelanos y de metros, tomado antes de la primera prueba, y una última prueba que lo compare con el de después.
+- **(c) Pruebas de verdad.** Llega al menos a ocho, y que tres sean de cosas que no deben poder hacerse: un alta sin token, un nombre repetido y la baja de un hortelano que lleva parcelas. Lánzalas dos veces seguidas: las dos salidas tienen que ser iguales.
+- **(d) Desde cero.** Fichero vacío. Haz `consumidores/informe.mjs`, un programa de Node que pida `/api/zonas` y escriba el informe de la asamblea: una línea por zona y el total de metros. Tiene que decir algo que se entienda en dos casos: si la API contesta un error y si la API está parada.
+
+**Cómo trabajar.** Una prueba que deja rastro estropea la siguiente pasada. Compara siempre con lo que había, no con un número escrito a mano. Salidas esperadas — las pruebas de partida, dos veces, y lo que dejan:
+
+```
+$ node --env-file=../.env --test --test-reporter=spec
+✔ hay seis hortelanos
+✔ se puede dar de alta a un hortelano
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms …
+
+$ node --env-file=../.env --test --test-reporter=spec
+✖ hay seis hortelanos
+✖ se puede dar de alta a un hortelano
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms …
+✖ failing tests:
+test at pruebas/api.test.mjs:9:1
+✖ hay seis hortelanos
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  7 !== 6
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 7,
+    expected: 6,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+test at pruebas/api.test.mjs:14:1
+✖ se puede dar de alta a un hortelano
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  409 !== 201
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 409,
+    expected: 201,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+```
+
+```
+SELECT id, nombre, alta FROM hortelanos WHERE id > 6;
++----+-------------+------------+
+| id | nombre      | alta       |
++----+-------------+------------+
+|  7 | Marta Cinca | 2027-02-06 |
++----+-------------+------------+
+```
+
+La práctica resuelta. La segunda pasada da lo mismo:
+
+```
+$ node --env-file=../.env --test --test-reporter=spec
+✔ la lista de hortelanos trae su total, y las fechas como texto
+✔ el filtro de las parcelas solo trae lo que se pide, y un riego inventado contesta 400
+✔ una parcela que no existe contesta 404
+✔ sin token no se da de alta a nadie
+✔ una fecha que no existe contesta 422 y dice qué campo
+✔ alta, nombre repetido y baja: todo vuelve a su sitio
+✔ no se puede borrar a un hortelano que lleva parcelas
+✔ una superficie fuera de la regla no entra, y la parcela queda como estaba
+✔ después de todo, los recuentos son los del principio
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms …
+```
+
+```
+$ node --env-file=../.env consumidores/informe.mjs
+Eras      2 parcelas  180 m²  0 libres
+Ribera    3 parcelas  195 m²  1 libres
+Soto      3 parcelas  215 m²  2 libres
+Total                 590 m²
+```
+
+Y con la API parada:
+
+```
+$ node --env-file=../.env consumidores/informe.mjs
+No se ha podido hablar con la API. ¿Está en marcha?
+```
+
+!!! info "La CP7.6 llega el 19 de febrero"
+    La última práctica de la unidad, **CP7.6 · La API de los huertos, de principio a fin**, junta todo lo anterior con una página y con la documentación. Se publica el viernes 19 de febrero, al cerrar la entrega de la actividad evaluativa. Te servirá para repasar antes del examen.
