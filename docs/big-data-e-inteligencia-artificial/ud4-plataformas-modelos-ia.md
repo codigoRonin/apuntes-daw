@@ -1688,7 +1688,7 @@ $contexto = stream_context_create(['http' => [
 ]]);
 $cuerpo = file_get_contents('http://127.0.0.1:5000/api/clasificar', false, $contexto);
 $datos  = json_decode($cuerpo, true);
-echo $http_response_header[0], PHP_EOL;
+echo http_get_last_response_headers()[0], PHP_EOL;
 echo isset($datos['categoria'])
     ? "Categoría: {$datos['categoria']} · Titular: {$datos['titular']}"
     : "Error: {$datos['error']}", PHP_EOL;

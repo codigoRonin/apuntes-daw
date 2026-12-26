@@ -2475,7 +2475,7 @@ $cuerpo = file_get_contents("http://127.0.0.1:3001/api/salidas/$id", false, $con
 if ($cuerpo === false) {
     exit("No se ha podido hablar con la API. ¿Está en marcha?\n");
 }
-echo $http_response_header[0], "\n";                                           // la primera línea de la respuesta: el código de estado
+echo http_get_last_response_headers()[0], "\n";                                // la primera línea de la respuesta: el código de estado
 $salida = json_decode($cuerpo, true);
 echo isset($salida['error']) ? $salida['error'] : $salida['nombre'] . ' · ' . $salida['fecha'] . ' · ' . ($salida['plazas'] - $salida['inscritos']) . ' plazas libres', "\n";
 ```
@@ -2494,7 +2494,7 @@ Esa salida no existe
 
 - `file_get_contents()` con una dirección `http://` hace una petición `GET` y devuelve el cuerpo.
 - Con `ignore_errors`, un `404` no es un aviso de PHP: el cuerpo llega igual, y lo lees tú.
-- `$http_response_header` es una variable que PHP rellena sola con las cabeceras de la respuesta. La primera es la línea de estado.
+- `http_get_last_response_headers()` devuelve las cabeceras de la última respuesta. La primera es la línea de estado. En código más antiguo verás la variable `$http_response_header`, que hace lo mismo y que PHP ya da por obsoleta. Si te dice que la función no existe, tu PHP es antiguo: actualízalo.
 - `json_decode($cuerpo, true)` convierte el JSON en un array asociativo.
 
 Los tres consumidores han hecho lo mismo: pedir, mirar el código y convertir el JSON. Ninguno sabe que detrás hay Node, ni MySQL. **Las tecnologías implicadas en el consumo** son solo las del contrato: HTTP y JSON. En cada lenguaje hay además librerías que lo hacen más cómodo; en JavaScript la más conocida es `axios`, que verás en muchos proyectos. Hace lo mismo que `fetch`, con otra forma de escribirlo.
