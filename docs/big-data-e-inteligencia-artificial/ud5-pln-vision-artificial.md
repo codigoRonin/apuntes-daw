@@ -38,7 +38,7 @@ Todas se instalan con `pip`, sin compilar nada, y funcionan sin tarjeta gráfica
 | **Herramientas pequeñas** | Reglas que escribes tú, un clasificador que entrenas tú y un lector de texto que se ejecuta en tu equipo | Dan siempre el mismo resultado, no cuestan nada por uso y ningún dato sale de tu equipo | Solo ven lo que les has enseñado a ver |
 | **Un modelo grande** | El modelo de lenguaje de la UD4, en local o en la plataforma | Entiende formas de escribir que no habías previsto | Puede inventar, no repite siempre la respuesta, y en la plataforma cuesta cuota y los datos salen de tu equipo |
 
-**El servidor de pruebas de esta unidad.** Como en la UD4, hay un `servidor_pruebas.py` que imita la API de una plataforma. **No es un modelo.** El de esta unidad funciona de otra manera: sus respuestas están **grabadas** en el fichero `respuestas_grabadas.json`. Las escribió una persona, con aciertos y con **fallos puestos a propósito**, del tipo de los que comete un modelo de verdad: un dato inventado, un JSON con texto alrededor, una clave que sobra. Tenlo presente toda la unidad:
+**El servidor de pruebas de esta unidad.** Como en la UD4, hay un `servidor_pruebas.py` que imita la API de una plataforma. **No es un modelo.** El de esta unidad funciona de otra manera: sus respuestas están **grabadas** en el fichero `respuestas_grabadas.json`. Están escritas a propósito para la práctica, con aciertos y con **fallos**, del tipo de los que comete un modelo de verdad: un dato inventado, un JSON con texto alrededor, una clave que sobra. Tenlo presente toda la unidad:
 
 - Cuando estos apuntes muestran una respuesta del servidor de pruebas, es **un ejemplo de respuesta**, no la respuesta de un modelo real. La tuya, contra el servidor de pruebas, será idéntica letra a letra.
 - Contra tu modelo en local o contra la plataforma, **tu respuesta será distinta**, y las cifras de aciertos también. No hay ninguna cifra de un modelo real en estos apuntes: las obtienes tú.
@@ -1443,7 +1443,9 @@ if __name__ == "__main__":
 
 **La salida, leída.** Ocho líneas, de arriba abajo, cada una con su confianza. El lote, la fecha y el peso están bien. Ahora mira la primera con atención: la etiqueta dice «AGRUPACIÓN APÍCOLA · ETIQUETA DE LOTE» y el lector ha leído **`AGRUPACION APiCOLA - ETIQUETA DE LOTE`**. Sin tildes, con una `i` minúscula donde había una `Í` y con un guion donde había un punto. Y lo dice con una confianza de 0,89.
 
-No es un fallo de tu instalación: te saldrá igual. El modelo de lectura que esta biblioteca trae por defecto **pierde la eñe y casi todas las tildes**: no está hecho pensando en el español. En nuestras pruebas, de las letras con tilde solo conservó la `é`; `á`, `í`, `ó`, `ú` y `ñ` salieron sin ella. Es un sesgo de origen, como los del apartado 7 de la UD3: un modelo sirve para lo que se parece a aquello con lo que se entrenó. Tiene una consecuencia práctica que verás en el 6.3.
+No es un fallo de tu instalación. El modelo de lectura que esta biblioteca trae por defecto **pierde la eñe y casi todas las tildes**: no está hecho pensando en el español. En nuestras pruebas, de las letras con tilde solo conservó la `é`; `á`, `í`, `ó`, `ú` y `ñ` salieron sin ella. Es un sesgo de origen, como los del apartado 7 de la UD3: un modelo sirve para lo que se parece a aquello con lo que se entrenó. Tiene una consecuencia práctica que verás en el 6.3.
+
+**Puede no salirte letra a letra igual.** Según tu versión de Python, `pip` instala una versión u otra del lector. La de estos apuntes separa las palabras. La otra da confianzas más altas y a veces junta lo que va detrás de los dos puntos: `Lote:MlL-2026-0741`. Las dos pierden las tildes y las dos confunden letras, pero **no siempre en las mismas etiquetas**.
 
 ### Apartado 6.2. De las líneas leídas al registro
 
@@ -1534,6 +1536,8 @@ ETI-11.png · confianza mínima 0.77 · problemas: ['falta lote']
 
 Es el fallo más típico de un lector de texto: **confunde caracteres que se parecen**. `I`, `l` y `1`; `O` y `0`; `S` y `5`. Y fíjate en lo que ha pasado después: la regla del lote es estricta, no ha casado con `MlL` y el campo ha quedado en `None`. La regla ha hecho de **validador**: ha preferido no dar el dato a darlo mal. El validador lo dice con todas las letras: `falta lote`.
 
+**Si tu lector es el otro,** la tabla no te saldrá igual: el lote falla en cinco etiquetas, y no son todas las mismas: alguna que aquí falla se lee bien, y alguna que aquí se lee, falla. Y se pierden dos pesos, porque pone una letra `o` donde hay un cero: `5o0 g`. El método no cambia: mira qué ha leído tu equipo y ajusta tus reglas a eso.
+
 **¿Avisa la confianza?** Las cuatro etiquetas que fallan tienen una confianza mínima de 0,83, 0,83, 0,83 y 0,77. Y `ETI-01`, que sale perfecta, tiene una línea con 0,78. La confianza de este lector **no separa** las lecturas buenas de las malas. El E20 te pide comprobarlo con las doce.
 
 ### Apartado 6.3. Tildes, eñes y cómo se compara lo leído
@@ -1579,6 +1583,8 @@ Tres consecuencias, que son las reglas de trabajo con este lector:
 **El error típico** es dar por bueno lo leído porque «se ve bien» al imprimirlo. `MlL` y `MIL` casi no se distinguen en pantalla. Se comprueba con una regla estricta y con una medición, no a ojo.
 
 **Ejercicios del apartado 6**
+
+**Los números de «Cómo comprobarlo» son los del lector de estos apuntes.** Si el tuyo es el otro (apartado 6.1), cambian: compara con lo que lee tu equipo.
 
 - **E18.** Lee con `leer.py` las etiquetas `ETI-11.png` (girada) y `ETI-12.png` (con poca tinta). ¿Cuántas líneas encuentra en cada una? ¿Cuál es la línea con menos confianza y qué ha leído en ella? Compara con lo que aguantaron las reglas del apartado 5.4. *Cómo comprobarlo:* ocho líneas en las dos; en `ETI-11`, la peor es `milfiores`, con 0,77.
 - **E19.** Copia `registro_imagen.py` como `e19.py` y arregla la lectura del lote: antes de buscar, corrige las confusiones que has visto en el prefijo, que siempre es `MIL-`. No toques las cifras. *Cómo comprobarlo:* el lote pasa de 8 a 12 de 12. Después contesta: ¿por qué es seguro corregir el prefijo y no lo sería «corregir» un cero dentro del número?
@@ -1670,7 +1676,7 @@ Los dos modelos del curso, el de tu equipo y los de la plataforma que usaste en 
 
 La forma de hablarle es la de la UD4 con un cambio. El contenido del mensaje deja de ser una cadena y pasa a ser una **lista de partes**: una de texto y una de imagen. Y la imagen viaja **dentro de la petición**, convertida en texto con una codificación llamada **base64**, que escribe cualquier fichero usando solo letras, cifras y dos signos.
 
-El servidor de pruebas acepta esa forma de petición y tiene **respuestas grabadas** para las tres primeras etiquetas. Como siempre: son ejemplos escritos por una persona, no respuestas de un modelo real.
+El servidor de pruebas acepta esa forma de petición y tiene **respuestas grabadas** para las tres primeras etiquetas. Como siempre: son ejemplos escritos a propósito para la práctica, no respuestas de un modelo real.
 
 ```python
 # ver.py — enviar una imagen a un modelo con visión y comprobar lo que contesta

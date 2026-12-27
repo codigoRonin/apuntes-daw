@@ -2333,7 +2333,7 @@ Palabras delatoras: 0
 
 **Qué refuerza.** El apartado 4.4 de la [UD5](ud5-pln-vision-artificial.md): qué ve cada comprobación de una respuesta y qué no puede ver.
 
-**Ficheros de partida.** `cp5-4/ocho_partes.csv`, con ocho partes; `cp5-4/respuestas_ejemplo.json`, con una respuesta para cada uno; y `cp5-4/revisar_respuestas.py`, el programa que decide cuáles se guardan. Se ejecuta desde `cp5-4/`. Las respuestas son **ejemplos escritos por una persona**, con aciertos y con fallos puestos a propósito, del tipo de los que comete un modelo de lenguaje: no son respuestas de ningún modelo.
+**Ficheros de partida.** `cp5-4/ocho_partes.csv`, con ocho partes; `cp5-4/respuestas_ejemplo.json`, con una respuesta para cada uno; y `cp5-4/revisar_respuestas.py`, el programa que decide cuáles se guardan. Se ejecuta desde `cp5-4/`. Las respuestas son **ejemplos escritos a propósito para la práctica**, con aciertos y con fallos, del tipo de los que comete un modelo de lenguaje: no son respuestas de ningún modelo.
 
 **Enunciado.** La red ha pedido, para cada parte, una ficha en JSON con cuatro campos: `anilla`, `ala_mm`, `gramos` y `edad`. Antes de volcar nada en el fichero de anillas, alguien tiene que revisar las ocho primeras respuestas. Ese alguien eres tú, y primero sin programa. Los ocho partes:
 
@@ -2532,7 +2532,7 @@ ESC-04.png · 9 renglones leídos · cajas halladas: 3
 
 **Qué refuerza.** El apartado 7 de la [UD5](ud5-pln-vision-artificial.md): medir campo a campo y con el registro entero, nombrar la clase de cada error y decidir según el contexto, no según una cifra.
 
-**Ficheros de partida.** `cp5-7/resultados_fichas.csv`, con doce fichas de la campaña «tal como llegaron del campo» y tres filas por ficha: lo que apuntó una **persona**, lo que obtuvo el **lector** de texto con sus reglas (el del CP5.6, sin ajustar nada a mano) y lo que contestó un sistema de **ejemplo**; `cp5-7/informe-proveedor.md`, el informe que ha recibido la junta; y `cp5-7/cotejo_fichas.py`. Se ejecuta desde `cp5-7/`. Las filas del lector salen de ejecutarlo; las del sistema de ejemplo están **escritas por una persona**, con fallos puestos a propósito: no son de ningún modelo.
+**Ficheros de partida.** `cp5-7/resultados_fichas.csv`, con doce fichas de la campaña «tal como llegaron del campo» y tres filas por ficha: lo que apuntó una **persona**, lo que obtuvo el **lector** de texto con sus reglas (el del CP5.6, sin ajustar nada a mano) y lo que contestó un sistema de **ejemplo**; `cp5-7/informe-proveedor.md`, el informe que ha recibido la junta; y `cp5-7/cotejo_fichas.py`. Se ejecuta desde `cp5-7/`. Las filas del lector salen de ejecutarlo; las del sistema de ejemplo están **escritas a propósito para la práctica**, con fallos: no son de ningún modelo.
 
 **Enunciado.** La junta ha recibido este informe y quiere votarlo el jueves:
 

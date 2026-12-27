@@ -1809,7 +1809,7 @@ Tres lecturas. El modelo pequeño escribe el doble de rápido: unos 950 tokens p
 
 ### Apartado 8.3. ¿Acierta?
 
-Rapidez y precio no sirven de nada si clasifica mal. Aquí vuelve entera la UD3: un **conjunto de prueba etiquetado** — `anuncios_etiquetados.csv`, 24 anuncios con la categoría puesta por una persona —, una **línea base** y una **matriz de confusión**. Lo único que cambia es que el modelo no lo has entrenado tú.
+Rapidez y precio no sirven de nada si clasifica mal. Aquí vuelve entera la UD3: un **conjunto de prueba etiquetado** — `anuncios_etiquetados.csv`, 24 anuncios con su categoría ya puesta —, una **línea base** y una **matriz de confusión**. Lo único que cambia es que el modelo no lo has entrenado tú.
 
 ```python
 # evaluar.py — ¿acierta? Conjunto etiquetado, línea base y matriz de confusión
