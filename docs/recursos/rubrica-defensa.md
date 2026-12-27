@@ -17,7 +17,7 @@ Tres ideas que conviene tener claras antes de entrar:
 
 **Regla de calendario.** Las actividades evaluativas se corrigen y se defienden siempre **antes del examen de la evaluación**. Así llegas al examen conociendo tus fallos y, si se abriera una verificación de autoría, queda resuelta antes de la sesión de evaluación.
 
-En Big Data e Inteligencia Artificial, la defensa individual del proyecto integrador de la 3.ª evaluación es otro instrumento, con nota propia, y tendrá su propia rúbrica. Esta vale para las defensas de las entregas de la 1.ª y la 2.ª evaluación.
+**La 3.ª evaluación es distinta** en Desarrollo Web en Entorno Servidor y en Big Data e Inteligencia Artificial. Allí la defensa individual del proyecto hace de examen: tiene **nota propia**, con un mínimo de 5, y su propia rúbrica en cada módulo. Esta vale para las defensas de las entregas de la 1.ª y la 2.ª evaluación, y el apartado 4, para la verificación de autoría en las tres.
 
 ## Apartado 2. Qué se observa: los cuatro criterios
 

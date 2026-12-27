@@ -65,7 +65,7 @@ En cada evaluación tu nota sale de dos bloques:
 
 | Bloque | Peso | Mínimo exigido |
 |---|---|---|
-| Examen de evaluación | 50% | **5,0** |
+| Examen de evaluación (escrito en la 1.ª y en la 2.ª; en la 3.ª, la **defensa individual del proyecto**) | 50% | **5,0** |
 | Prácticas y retos (con su defensa) | 50% | **4,0** (media del bloque) |
 
 **Nota de evaluación = 0,5 × examen + 0,5 × prácticas**, siempre que se cumplan los dos mínimos. Si un bloque no llega a su mínimo, la evaluación queda suspensa aunque la media salga aprobada — y en ese caso el acta refleja como máximo un 4, aunque tu media fuera mayor.
@@ -112,7 +112,7 @@ Hasta la UD5 no hay una aplicación común: la teoría de la UD1 a la UD5 sigue 
 
 La pila del curso tiene dos lenguajes con papeles claros. **PHP** es el lenguaje principal: código embebido nativo en las páginas, sesiones y autenticación con `password_hash`, acceso a datos con **PDO y consultas preparadas** sobre **MySQL** (el mismo gestor que usaste en primero), un **MVC artesanal** que construirás pieza a pieza — enrutador, controladores, vistas —. Los frameworks de PHP los conocerás leyendo su código, con **Laravel** como ejemplo: este curso no se instala. Primero los mecanismos, después el framework: es el orden que exigen los criterios que te evalúan. **JavaScript** no desaparece: lo trabajas en el módulo de cliente y vuelve aquí en la unidad de servicios, donde construirás una **API REST con Node.js y Express**, documentada con **OpenAPI/Swagger** y consumida con **fetch/axios**, operando sobre la **misma base de datos del ancla** — una base de datos, dos consumidores. El entorno: el servidor embebido de PHP (`php -S`) desde el primer día. Los materiales no fijan números de versión — trabajamos con la **versión soportada actual** de cada pieza — y este doble perfil, PHP en servidor y JavaScript en cliente y servicios, es de los que más contratan las empresas de nuestro entorno.
 
-El tramo final tiene una particularidad: **la UD8 se trabaja en grupos de máximo tres**, y si cursas el optativo de Big Data e Inteligencia Artificial, el producto resultante **alimenta también su unidad final**. Un mismo artefacto, dos miradas: pero **cada módulo lo evalúa por separado, con sus propios instrumentos y su propia nota** — aquí solo cuenta lo que evidencies del RA9. La defensa, como siempre, es individual.
+El tramo final tiene una particularidad: **el proyecto de la UD8 es individual**, y si cursas el optativo de Big Data e Inteligencia Artificial, el producto resultante **alimenta también su unidad final**. Un mismo artefacto, dos miradas: pero **cada módulo lo evalúa por separado, con sus propios instrumentos y su propia nota** — aquí solo cuenta lo que evidencies del RA9. En la 3.ª evaluación no hay examen escrito: **la defensa del proyecto es tu examen**. Se hace en clase, con tu programa delante y sin ayuda, e incluye un cambio pequeño en el momento. Un proyecto excelente que no sabes defender no aprueba.
 
 A lo largo del curso aparecerán también **otros dominios** en ejercicios de repaso, recuperaciones y exámenes: acostúmbrate a razonar sobre dominios nuevos, porque eso es exactamente lo que te pedirá cualquier empresa.
 
