@@ -2,7 +2,7 @@
 
 **Módulo 0613 — Desarrollo Web en Entorno Servidor · 2.º DAW · IES Río Arba · Curso 2026-27 · 24 horas · 2.ª evaluación**
 
-**Vinculación con el resultado de aprendizaje.** Esta unidad trabaja completo el **RA8** (RD 686/2010 en la redacción dada por el RD 405/2023): *"Genera páginas web dinámicas analizando y utilizando tecnologías y frameworks del servidor web que añadan código al lenguaje de marcas"*. El verbo es **genera**: páginas completas, con sus formularios y con una estructura que cambia según los datos y según quién mira. La tecnología que **utilizas** aquí son las plantillas PHP, sin instalar nada: con ellas construyes a mano las piezas que trae cualquier motor de plantillas. Los frameworks y sus motores (Blade, Twig) los **identificas** y los lees en el apartado 5; usarlos llega con Laravel, al final del curso.
+**Vinculación con el resultado de aprendizaje.** Esta unidad trabaja completo el **RA8** (RD 686/2010 en la redacción dada por el RD 405/2023): *"Genera páginas web dinámicas analizando y utilizando tecnologías y frameworks del servidor web que añadan código al lenguaje de marcas"*. El verbo es **genera**: páginas completas, con sus formularios y con una estructura que cambia según los datos y según quién mira. La tecnología que **utilizas** aquí son las plantillas PHP, sin instalar nada: con ellas construyes a mano las piezas que trae cualquier motor de plantillas. Los frameworks y sus motores (Blade, Twig) los **identificas** y los lees en el apartado 5, sin instalarlos.
 
 | CE | Qué exige (resumen) | Apartado donde se trabaja |
 |---|---|---|

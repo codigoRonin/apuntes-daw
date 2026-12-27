@@ -3829,7 +3829,7 @@ Un fichero. El bloque enseña las tres primeras líneas de las quince que salen.
 
 ## Apartado 11. Frameworks MVC y patrones de diseño: lo que has construido tiene nombre
 
-Has escrito un framework. Es pequeño, le faltan cien cosas y no debes usarlo en producción, pero tiene las mismas piezas que los que se usan en las empresas, y por eso ahora puedes leerlos. Este apartado es de **lectura**: no se instala ni se ejecuta nada. Usar un framework de verdad llega al final del curso, con Laravel, cuando haya base de datos.
+Has escrito un framework. Es pequeño, le faltan cien cosas y no debes usarlo en producción, pero tiene las mismas piezas que los que se usan en las empresas, y por eso ahora puedes leerlos. Este apartado es de **lectura**: no se instala ni se ejecuta nada. El framework con el que construirás este curso es Express, en la UD7.
 
 **Qué es un framework MVC.** Es una aplicación a medio hacer. Trae escritas las piezas que son iguales en todas: la entrada única, el enrutador, la clase base de los controladores, el motor de vistas, la configuración, la sesión y el acceso a datos. Tú escribes lo que es de tu negocio, en los huecos que deja. La diferencia con una librería es quién llama a quién: a una librería la llamas tú; un framework **te llama a ti**, como tu `aplicacion.php` llama a tus acciones.
 
