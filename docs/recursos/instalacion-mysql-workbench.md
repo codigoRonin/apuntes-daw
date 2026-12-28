@@ -24,7 +24,7 @@ Un aviso que conviene conocer desde el principio: el manual de Workbench 8.0 dic
 
 ## Apartado 2. Instalar en Windows
 
-**En los equipos del aula de 1.º no instalas tú:** la instalación necesita permisos de administrador y la hace el servicio de informática del centro, con una contraseña de `root` común a todos los puestos, que te dará el docente. En el aula de 1.º empiezas en el apartado 4. **En el aula de 2.º sí instalas tú**, en tu puesto y con estos mismos pasos: la contraseña de `root` la eliges tú, y dónde se guarda lo dice el «Entorno de trabajo» de la UD6 de Desarrollo Web en Entorno Servidor. En tu equipo de casa puedes seguir estos pasos tal cual.
+**En el aula de 1.º, el servidor y Workbench ya están instalados** en tu puesto, así que empiezas en el apartado 4. La contraseña de `root` es la que tú elegiste: cada puesto tiene la suya. **En el aula de 2.º sí instalas tú**, en tu puesto y con estos mismos pasos: la contraseña de `root` la eliges tú, y dónde se guarda lo dice el «Entorno de trabajo» de la UD6 de Desarrollo Web en Entorno Servidor. En tu equipo de casa puedes seguir estos pasos tal cual.
 
 ### Apartado 2.1. MySQL Server
 
@@ -67,7 +67,7 @@ Workbench no sabe todavía dónde está tu servidor: hay que decírselo una vez.
 
 1. En la pantalla inicial de Workbench, pulsa el **[+]** que hay junto a **MySQL Connections**. Se abre el cuadro **Setup New Connection**.
 2. En **Connection Name** escribe un nombre que reconozcas, por ejemplo `local-daw`. Los demás valores sirven como vienen para un servidor instalado en tu propio equipo: el puerto `3306` y el usuario `root`.
-3. Pulsa **Test Connection**. Cuando te pida la contraseña, es la de `root`: en casa y en el aula de 2.º, la que elegiste en el apartado 2.1; en el aula de 1.º, la común que te ha dado el docente. Si la prueba falla, casi siempre es por una de estas dos cosas: la contraseña no es la que apuntaste, o el servidor no está arrancado.
+3. Pulsa **Test Connection**. Cuando te pida la contraseña, es la de `root`: la que elegiste tú en ese equipo. Cada equipo tiene la suya. Si la prueba falla, casi siempre es por una de estas dos cosas: la contraseña no es la que apuntaste, o el servidor no está arrancado.
 4. Pulsa **OK**. La conexión queda en la pantalla inicial: un clic sobre ella abre el editor de SQL.
 
 ## Apartado 5. Ejecutar SQL y ver los resultados

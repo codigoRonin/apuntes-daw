@@ -3085,7 +3085,7 @@ Ejecuta tu guion para dejarlo todo como estaba.
 ### Ejercicios del apartado
 
 - **E36.** Añade a tu guion una vista `v_ejemplares` que enseñe, de cada ejemplar, el título de su libro, el número de ejemplar y su estado. Consúltala ordenada por título y número.
-- **E37.** Demuestra con tus propias filas que `v_ejemplares` no es una copia: cambia el estado de un ejemplar en la tabla, con `UPDATE`, y enseña la vista antes y después. Deshaz el cambio ejecutando el guion.
+- **E37.** Demuestra con tus propias filas que `v_ejemplares` no es una copia: cambia el estado de un ejemplar en la tabla, con `UPDATE`, y enseña la vista antes y después. Deshaz el cambio ejecutando el guion. En el `WHERE` pon la clave primaria completa, `isbn` y `num_ejemplar`: si filtras solo por el número, Workbench contesta con el error 1175 y no cambia nada.
 - **E38.** La biblioteca quiere publicar en su web la lista de propuestas de compra, **sin** decir quién hizo cada una. Escribe la vista. Después explica en dos líneas qué principio de la UD1 se está aplicando y por qué una vista lo cumple mejor que «acordarse de no enseñar esa columna».
 - **E39.** Escribe una vista `v_prestamos_por_lector` con una fila por lector: carné, nombre y número de préstamos que ha hecho. Jorge, que no tiene ninguno, debe salir con un 0. Pista: es una consulta de resumen con composición externa, como las de la UD4. Compruébala contra los datos del guion.
 
@@ -3458,6 +3458,7 @@ Todos estos mensajes han salido en la unidad, provocados a propósito. Cuando te
 | 1452 | `Cannot add or update a child row` | Clave ajena: la fila madre no existe | 5.1 |
 | 1451 | `Cannot delete or update a parent row` | Política de la clave ajena: hay hijas que lo impiden | 5.3 |
 | 3819 | `Check constraint '…' is violated` | Un `CHECK`. El mensaje dice su nombre | 6.1 |
+| 1175 | `You are using safe update mode` | Ninguna de las tuyas: es una protección de Workbench. Tu `WHERE` no usa la clave, y podría cambiar más filas de las que crees | E37 |
 | 1138 | `Invalid use of NULL value` | Un `ALTER TABLE` que los datos ya incumplen | 7.1 |
 | 3730 | `Cannot drop table '…' referenced by a foreign key constraint` | Se borra la madre antes que la hija | 7.2 |
 

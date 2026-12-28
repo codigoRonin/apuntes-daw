@@ -29,12 +29,12 @@ El curso recorre esos RA en **8 unidades** repartidas en tres evaluaciones:
 
 | Evaluación | Unidades |
 |---|---|
-| 1.ª | UD1 Sistemas de almacenamiento, SGBD y el valor del dato · UD2 Modelo entidad-relación · UD3 Modelo relacional y normalización · UD4 Consultas SQL (primera parte) |
-| 2.ª | UD4 (segunda parte: consultas avanzadas y optimización) · UD5 Definición de datos (DDL) · UD6 Manipulación de datos, transacciones y concurrencia |
-| 3.ª | UD7 Programación en la base de datos · UD8 Bases de datos no relacionales (NoSQL) |
+| 1.ª | UD1 Sistemas de almacenamiento, SGBD y el valor del dato · UD2 Modelo entidad-relación · UD3 Modelo relacional y normalización |
+| 2.ª | UD4 Consultas SQL · UD5 Definición de datos (DDL) · UD6 Manipulación de datos, transacciones y concurrencia (primera parte) |
+| 3.ª | UD6 (segunda parte) · UD7 Programación en la base de datos · UD8 Bases de datos no relacionales (NoSQL) |
 
 !!! tip "La FEOE de febrero"
-    En febrero harás la formación en empresa (FEOE). No es casualidad que antes de irte hayamos trabajado a fondo las consultas y la modificación de datos: llegarás a la empresa sabiendo hacer lo que allí se hace a diario. Una pequeña parte de tres RA (RA2, RA3 y RA4) se adquiere precisamente allí.
+    En febrero harás la formación en empresa (FEOE). No es casualidad que antes de irte hayamos trabajado a fondo las consultas: llegarás a la empresa sabiendo consultar datos, que es lo que allí se hace a diario. Crear tablas y modificar datos lo verás a la vuelta, en la UD5 y la UD6. Una pequeña parte de tres RA (RA2, RA3 y RA4) se adquiere precisamente allí.
 
 <div style="page-break-before: always;"></div>
 
