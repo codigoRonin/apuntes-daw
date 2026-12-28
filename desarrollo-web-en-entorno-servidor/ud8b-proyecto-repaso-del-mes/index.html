@@ -1,0 +1,2708 @@
+
+<!doctype html>
+<html lang="es" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Apuntes de los módulos del CFGS Desarrollo de Aplicaciones Web">
+      
+      
+        <meta name="author" content="Arba">
+      
+      
+        <link rel="canonical" href="https://codigoronin.github.io/apuntes-daw/desarrollo-web-en-entorno-servidor/ud8b-proyecto-repaso-del-mes/">
+      
+      
+        <link rel="prev" href="../ud8a-aplicaciones-web-hibridas/">
+      
+      
+        <link rel="next" href="../ud8b-hoja-panel-y-pruebas/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>UD8 · Proyecto: el repaso del mes (segunda parte) - Apuntes DAW</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#ud8-segunda-parte-proyecto-el-repaso-del-mes" class="md-skip">
+          Saltar a contenido
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Cabecera">
+    <a href="../.." title="Apuntes DAW" class="md-header__button md-logo" aria-label="Apuntes DAW" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Apuntes DAW
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              UD8 · Proyecto: el repaso del mes (segunda parte)
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Modo oscuro"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Modo oscuro" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Modo claro"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Modo claro" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Búsqueda" placeholder="Búsqueda" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Buscar">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Limpiar" aria-label="Limpiar" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Inicializando búsqueda
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/codigoronin/apuntes-daw" title="Ir al repositorio" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Pestañas" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Inicio
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../bases-de-datos/" class="md-tabs__link">
+          
+  
+  
+  Bases de Datos (0484)
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  
+  Desarrollo Web en Entorno Servidor (0613)
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../big-data-e-inteligencia-artificial/" class="md-tabs__link">
+          
+  
+  
+  Big Data e Inteligencia Artificial (AOP1089)
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../recursos/" class="md-tabs__link">
+          
+  
+  
+  Recursos
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navegación" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Apuntes DAW" class="md-nav__button md-logo" aria-label="Apuntes DAW" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Apuntes DAW
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/codigoronin/apuntes-daw" title="Ir al repositorio" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inicio
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bases de Datos (0484)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Bases de Datos (0484)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../bases-de-datos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Portada del módulo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../bases-de-datos/ud0-presentacion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UD0 · Presentación del módulo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../bases-de-datos/ud1-almacenamiento-sgbd-valor-del-dato/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UD1 · Almacenamiento, SGBD y el valor del dato
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../bases-de-datos/ud2-modelo-entidad-relacion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UD2 · Modelo entidad-relación
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../bases-de-datos/ud3-modelo-relacional-normalizacion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UD3 · Modelo relacional y normalización
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../bases-de-datos/ud4-consultas-sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UD4 · Consultas de datos con SQL
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../bases-de-datos/ud5-definicion-de-datos-ddl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UD5 · Definición de datos (DDL)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../bases-de-datos/practicas-clase/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cuaderno de prácticas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Desarrollo Web en Entorno Servidor (0613)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Desarrollo Web en Entorno Servidor (0613)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Portada del módulo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ud0-presentacion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UD0 · Presentación del módulo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ud1-arquitecturas-tecnologias-servidor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UD1 · Arquitecturas y tecnologías de programación en servidor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ud2-codigo-embebido-php/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UD2 · Código embebido en lenguajes de marcas: sintaxis, estructuras, funciones y formularios
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ud3-estado-sesiones-autenticacion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UD3 · Estado, cookies, sesiones y autenticación; seguridad (usuarios, perfiles, roles)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ud4-generacion-dinamica-plantillas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UD4 · Generación dinámica con tecnologías y frameworks que añaden código al lenguaje de marcas (plantillas)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ud5-separacion-mvc-poo-patrones/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UD5 · Separación presentación/lógica: frameworks MVC, POO y patrones de diseño
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ud6-acceso-datos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UD6 · Acceso a datos desde el servidor (conexiones, capa de persistencia/ORM como herramienta)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ud7-servicios-web-rest/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UD7 · Servicios web REST: diseño, consumo, prueba y documentación de la API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ud8a-aplicaciones-web-hibridas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UD8 · Aplicaciones web híbridas (primera parte)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UD8 · Proyecto: el repaso del mes (segunda parte)
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UD8 · Proyecto: el repaso del mes (segunda parte)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Tabla de contenidos">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Tabla de contenidos
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#apartado-1-que-vas-a-construir" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Apartado 1. Qué vas a construir
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#apartado-2-el-contrato" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Apartado 2. El contrato
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#apartado-3-tres-alturas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Apartado 3. Tres alturas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#apartado-4-que-se-hace-en-cada-sesion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Apartado 4. Qué se hace en cada sesión
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Apartado 4. Qué se hace en cada sesión">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#que-puedes-hacer-en-casa-despues-de-la-vuelta" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Qué puedes hacer en casa, después de la vuelta
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#apartado-5-puesta-en-marcha" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Apartado 5. Puesta en marcha
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#apartado-6-las-tres-piezas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Apartado 6. Las tres piezas
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Apartado 6. Las tres piezas">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pieza-1-la-poblacion-de-cada-pueblo-ra9e" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pieza 1. La población de cada pueblo (RA9.e)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pieza-2-los-partes-de-un-mes-ra9f" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pieza 2. Los partes de un mes (RA9.f)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pieza-3-la-ruta-que-lo-junta-ra9c" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pieza 3. La ruta que lo junta (RA9.c)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#los-documentos-del-suelo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Los documentos del suelo
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#apartado-7-la-altura-normal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Apartado 7. La altura normal
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#apartado-8-la-entrega" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Apartado 8. La entrega
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#apartado-9-la-defensa" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Apartado 9. La defensa
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#apartado-10-la-ia-en-este-proyecto" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Apartado 10. La IA en este proyecto
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ud8b-hoja-panel-y-pruebas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UD8 · Hoja del panel y de las pruebas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../practicas-clase/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cuaderno de prácticas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Big Data e Inteligencia Artificial (AOP1089)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Big Data e Inteligencia Artificial (AOP1089)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../big-data-e-inteligencia-artificial/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Portada del módulo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../big-data-e-inteligencia-artificial/ud0-presentacion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UD0 · Presentación del módulo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../big-data-e-inteligencia-artificial/ud1-python-datos-ia/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UD1 · Python para datos e IA: lenguaje especializado, entorno y librerías
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../big-data-e-inteligencia-artificial/ud2-preparacion-visualizacion-datos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UD2. Preparación, análisis y visualización de datos; protección de datos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../big-data-e-inteligencia-artificial/ud3-aprendizaje-automatico/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UD3 · Aprendizaje automático
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../big-data-e-inteligencia-artificial/ud4-plataformas-modelos-ia/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UD4 · Plataformas de modelos de IA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../big-data-e-inteligencia-artificial/ud5-pln-vision-artificial/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UD5 · Procesamiento de lenguaje natural y visión artificial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../big-data-e-inteligencia-artificial/ud6-proyecto-integrador/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UD6 · Proyecto integrador
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../big-data-e-inteligencia-artificial/practicas-clase/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cuaderno de prácticas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Recursos
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Recursos
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../recursos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Portada de recursos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../recursos/entorno-vscode-php/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Entorno de trabajo: VS Code para PHP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../recursos/entorno-vscode-python/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Entorno de trabajo: VS Code para Python
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../recursos/instalacion-mysql-workbench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Instalación de MySQL Server y MySQL Workbench
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../recursos/javascript-servidor-desde-cero/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    JavaScript para el servidor, desde cero
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../recursos/guia-git-entregas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Git para entregar: guía básica
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../recursos/guia-drawio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guía rápida de draw.io
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../recursos/estandar-estilo-sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Estándar de estilo SQL
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../recursos/chuleta-markdown/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chuleta de Markdown
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../recursos/rubrica-defensa/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rúbrica de defensa y de verificación de autoría
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Tabla de contenidos">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Tabla de contenidos
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#apartado-1-que-vas-a-construir" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Apartado 1. Qué vas a construir
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#apartado-2-el-contrato" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Apartado 2. El contrato
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#apartado-3-tres-alturas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Apartado 3. Tres alturas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#apartado-4-que-se-hace-en-cada-sesion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Apartado 4. Qué se hace en cada sesión
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Apartado 4. Qué se hace en cada sesión">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#que-puedes-hacer-en-casa-despues-de-la-vuelta" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Qué puedes hacer en casa, después de la vuelta
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#apartado-5-puesta-en-marcha" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Apartado 5. Puesta en marcha
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#apartado-6-las-tres-piezas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Apartado 6. Las tres piezas
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Apartado 6. Las tres piezas">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pieza-1-la-poblacion-de-cada-pueblo-ra9e" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pieza 1. La población de cada pueblo (RA9.e)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pieza-2-los-partes-de-un-mes-ra9f" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pieza 2. Los partes de un mes (RA9.f)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pieza-3-la-ruta-que-lo-junta-ra9c" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pieza 3. La ruta que lo junta (RA9.c)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#los-documentos-del-suelo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Los documentos del suelo
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#apartado-7-la-altura-normal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Apartado 7. La altura normal
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#apartado-8-la-entrega" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Apartado 8. La entrega
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#apartado-9-la-defensa" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Apartado 9. La defensa
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#apartado-10-la-ia-en-este-proyecto" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Apartado 10. La IA en este proyecto
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="ud8-segunda-parte-proyecto-el-repaso-del-mes">UD8, segunda parte. Proyecto: el repaso del mes<a class="headerlink" href="#ud8-segunda-parte-proyecto-el-repaso-del-mes" title="Permanent link">&para;</a></h1>
+<p><strong>Módulo 0613 — Desarrollo Web en Entorno Servidor · 2.º DAW · IES Río Arba · Curso 2026-27 · 3.ª evaluación</strong></p>
+<p>Aquí está el enunciado del proyecto: qué se construye, qué se hace en cada sesión y dónde está explicado lo que vas a usar. Continúa la <a href="../ud8a-aplicaciones-web-hibridas/">primera parte de la UD8</a>. El proyecto es <strong>individual</strong>.</p>
+<p><strong>Vinculación con el resultado de aprendizaje.</strong> El proyecto trabaja el <strong>RA9</strong> entero:</p>
+<table>
+<thead>
+<tr>
+<th>CE</th>
+<th>Qué exige</th>
+<th>Con qué lo demuestras</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>RA9.c</strong> · mínimo</td>
+<td>Crear una aplicación web que recupere y procese repositorios de información ya existentes</td>
+<td>La ruta que junta las tres fuentes</td>
+</tr>
+<tr>
+<td><strong>RA9.e</strong> · mínimo</td>
+<td>Utilizar librerías y frameworks para incorporar funcionalidades específicas</td>
+<td>La población, leída con una librería</td>
+</tr>
+<tr>
+<td><strong>RA9.f</strong> · mínimo</td>
+<td>Programar servicios y aplicaciones con información y código de terceros</td>
+<td>Los partes, pedidos a su servicio</td>
+</tr>
+<tr>
+<td>RA9.a y b</td>
+<td>Reconocer las ventajas de reutilizar, e identificar tecnologías</td>
+<td>La ficha de fuentes y <code>DECISIONES.md</code></td>
+</tr>
+<tr>
+<td>RA9.d</td>
+<td>Crear repositorios propios a partir de información existente</td>
+<td>Tu fichero de datos</td>
+</tr>
+<tr>
+<td>RA9.g</td>
+<td>Utilizar librerías de análisis de datos</td>
+<td>El panel</td>
+</tr>
+<tr>
+<td>RA9.h</td>
+<td>Probar, depurar y documentar</td>
+<td>El README y las pruebas</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Que tres sean mínimos</strong> quiere decir que sin ellos no se aprueba. Son los tres del suelo.</p>
+<h2 id="apartado-1-que-vas-a-construir">Apartado 1. Qué vas a construir<a class="headerlink" href="#apartado-1-que-vas-a-construir" title="Permanent link">&para;</a></h2>
+<p>El <strong>Obrador Farinetas</strong> quiere sentarse una vez al mes y repasar qué pasó con sus entregas. Lo que necesita saber está repartido en tres sitios que no se conocen entre sí:</p>
+<table>
+<thead>
+<tr>
+<th>Fuente</th>
+<th>Qué sabe</th>
+<th>Cómo llega</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Los pedidos</strong></td>
+<td>Qué pidió cada cliente, de qué pueblo y qué día</td>
+<td>Una API como la de la UD7, que contesta por páginas</td>
+</tr>
+<tr>
+<td><strong>Los municipios</strong></td>
+<td>Cuántos habitantes tiene cada pueblo</td>
+<td>Un fichero CSV de datos abiertos del Instituto Geográfico Nacional</td>
+</tr>
+<tr>
+<td><strong>Los partes de entrega</strong></td>
+<td>Cómo acabó la entrega: completa, con faltas o sin entregar, y por qué</td>
+<td>Otro servicio web, que no es tuyo y puede fallar</td>
+</tr>
+</tbody>
+</table>
+<p>Tu aplicación las junta. Se le pide un mes, y contesta los pedidos de ese mes con los habitantes de cada pueblo y lo que dice su parte:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pedidos  ─┐
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>municipios ├──&gt;  tu aplicación  ──&gt;  la página de repaso
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>partes   ─┘
+</code></pre></div>
+<p><strong>Para qué sirve.</strong> Ejea es de los pueblos que más piden, pero también tiene muchos más habitantes. Con los tres datos juntos se ve si un pueblo pequeño pide mucho para lo que es, y si las entregas que fallan se repiten en el mismo sitio.</p>
+<p><strong>No hace falta cursar Big Data.</strong> El servicio de partes se te da hecho y es igual para todo el grupo: contra él se corrige tu aplicación. Si cursas el módulo, allí construirás un servicio que contesta lo mismo. Son dos entregas y dos notas, y ninguna depende de que la otra funcione. Cuando tengas las dos, puedes juntarlas cambiando una línea de tu <code>.env</code>.</p>
+<h2 id="apartado-2-el-contrato">Apartado 2. El contrato<a class="headerlink" href="#apartado-2-el-contrato" title="Permanent link">&para;</a></h2>
+<p>Lo que se ve desde fuera está decidido y no cambia. Lo de dentro es tuyo.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>GET /api/mes/2027-01
+</code></pre></div>
+<p>Contesta un <code>200</code> como este. Los datos son un ejemplo inventado:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>{
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>  "mes": "2027-01",
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>  "total": 2,
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>  "con_parte": 1,
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>  "sin_parte": 1,
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>  "datos": [
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>    {
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>      "id": 999,
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>      "fecha": "2027-01-15",
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>      "cliente": "Tienda de ejemplo",
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>      "pueblo": "Sádaba",
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>      "habitantes": 1284,
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>      "situacion": "con faltas",
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>      "motivo": "falta"
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>    },
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>    {
+<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a>      "id": 1000,
+<a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>      "fecha": "2027-01-16",
+<a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>      "cliente": "Bar de ejemplo",
+<a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a>      "pueblo": "Sádaba",
+<a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a>      "habitantes": 1284,
+<a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a>      "situacion": null,
+<a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a>      "motivo": null
+<a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a>    }
+<a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a>  ],
+<a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a>  "fuentes": ["Obra derivada de NGMEP 2026 CC-BY 4.0 ign.es", "Partes de entrega del Obrador Farinetas"]
+<a id="__codelineno-2-27" name="__codelineno-2-27" href="#__codelineno-2-27"></a>}
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Caso</th>
+<th>Qué contesta</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Un mes con pedidos</td>
+<td><code>200</code>. Salen <strong>todos</strong> los pedidos de ese mes, tengan parte o no</td>
+</tr>
+<tr>
+<td>Un pedido sin parte</td>
+<td><code>situacion</code> y <code>motivo</code> valen <code>null</code></td>
+</tr>
+<tr>
+<td>Un pueblo que no está en el fichero</td>
+<td><code>habitantes</code> vale <code>null</code>. No es un <code>0</code></td>
+</tr>
+<tr>
+<td>Un mes sin pedidos</td>
+<td><code>200</code>, con los tres recuentos a 0 y la lista vacía. No es un error</td>
+</tr>
+<tr>
+<td>Un mes mal escrito, como <code>2027-1</code>, <code>2027-13</code> o <code>enero</code></td>
+<td><code>400</code>, con <code>{ "error": "…" }</code></td>
+</tr>
+<tr>
+<td>Una fuente falla, o contesta <code>200</code> pero sin lo que tenía que traer</td>
+<td><code>502</code>, con su error. La aplicación sigue en marcha</td>
+</tr>
+<tr>
+<td>Una fuente tarda demasiado</td>
+<td><code>504</code>, con su error</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Dos avisos sobre los partes.</strong> Un mes sin partes trae <code>datos</code> con la lista vacía: está bien, y no es un fallo. Un <code>200</code> en el que no viene <code>datos</code> sí lo es. Y algunos partes traen <code>pedido_id</code> con valor <code>null</code>: nadie pudo leer el número. No son de ningún pedido, así que no se casan con ninguno. No se adivinan.</p>
+<h2 id="apartado-3-tres-alturas">Apartado 3. Tres alturas<a class="headerlink" href="#apartado-3-tres-alturas" title="Permanent link">&para;</a></h2>
+<p>El proyecto se puede entregar a tres alturas. Cada una incluye la anterior.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Qué haces</th>
+<th>Qué demuestras</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Suelo</strong></td>
+<td>Las tres piezas del apartado 6, la ficha de fuentes, el README y <code>DECISIONES.md</code></td>
+<td>Que juntas información de otros en una aplicación que aguanta sus fallos. Es lo que hace falta para aprobar</td>
+</tr>
+<tr>
+<td><strong>Normal</strong></td>
+<td>Además, tu propio fichero de datos, un panel con su gráfico y pruebas</td>
+<td>Que conviertes esos datos en algo con lo que se decide, y compruebas que funciona</td>
+</tr>
+<tr>
+<td><strong>Por delante</strong></td>
+<td>Además, cambias una fuente dada por una de verdad: tu API de la UD7, con su base de datos, o el servicio del tiempo, para ver si las entregas que fallan coinciden con la lluvia</td>
+<td>Que tu aplicación no está atada a una fuente concreta</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Empieza por el suelo, y termínalo.</strong> Tres piezas terminadas valen más que cinco a medias. Ir por delante no da puntos aparte: es otra manera de demostrar lo mismo que en la altura normal. Lo que vale cada parte está en la rúbrica, en Classroom.</p>
+<h2 id="apartado-4-que-se-hace-en-cada-sesion">Apartado 4. Qué se hace en cada sesión<a class="headerlink" href="#apartado-4-que-se-hace-en-cada-sesion" title="Permanent link">&para;</a></h2>
+<p>Todo se hace a la vuelta de la empresa, en sesiones de 100 minutos.</p>
+<table>
+<thead>
+<tr>
+<th>Sesión</th>
+<th>Qué se hace</th>
+<th>Minutos</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Vie 21 de mayo</strong></td>
+<td>Volver a entrar: el entorno, arrancar todo y releer tu código de la primera parte</td>
+<td>40</td>
+</tr>
+<tr>
+<td></td>
+<td>Pieza 1: la población</td>
+<td>35</td>
+</tr>
+<tr>
+<td></td>
+<td>Pieza 2: los partes, cuando todo va bien</td>
+<td>25</td>
+</tr>
+<tr>
+<td><strong>Lun 24 de mayo</strong></td>
+<td>Pieza 2: los partes, cuando algo falla</td>
+<td>20</td>
+</tr>
+<tr>
+<td></td>
+<td>Pieza 3: la ruta que lo junta todo</td>
+<td>70</td>
+</tr>
+<tr>
+<td></td>
+<td>Lo que no haya salido, y <code>git push</code></td>
+<td>10</td>
+</tr>
+<tr>
+<td><strong>Vie 28 de mayo</strong></td>
+<td>Ficha de fuentes, README y <code>DECISIONES.md</code></td>
+<td>25</td>
+</tr>
+<tr>
+<td></td>
+<td>Ensayo de la defensa, por parejas</td>
+<td>25</td>
+</tr>
+<tr>
+<td></td>
+<td>Lo que no haya salido, y <code>git push</code></td>
+<td>50</td>
+</tr>
+<tr>
+<td><strong>Vie 28 de mayo, 13:30</strong></td>
+<td><strong>Fin del plazo de entrega</strong></td>
+<td></td>
+</tr>
+<tr>
+<td><strong>Lun 31 de mayo</strong></td>
+<td><strong>Defensa individual</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Mié 2 de junio</td>
+<td>Segunda oportunidad de defensa</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p><strong>El primer día de clase a la vuelta es para volver a entrar.</strong> La tabla está hecha para que sea el viernes 21. Si es antes, ese día se vuelve a entrar y se hace la población, y todo lo demás se adelanta.</p>
+<p><strong>El suelo se hace en clase.</strong> Está calculado para que quepa en estas sesiones, con una hora de margen.</p>
+<p><strong>Durante la empresa no hay nada obligatorio de este módulo.</strong> Si no abres el repositorio hasta el primer día de clase, no pasa nada.</p>
+<p><strong>Si te atascas en una pieza,</strong> dilo. El lunes 24 puedes pedirla hecha: pierdes en el proyecto los puntos de esa pieza y sigues con las demás. En la defensa se te pregunta por ella igual que por las otras. <strong>Es una pieza por persona:</strong> con dos, el suelo se queda en un 3,5 y no llega al 4. Una segunda solo se da a quien ya tenga hecha parte de la altura normal.</p>
+<h3 id="que-puedes-hacer-en-casa-despues-de-la-vuelta">Qué puedes hacer en casa, después de la vuelta<a class="headerlink" href="#que-puedes-hacer-en-casa-despues-de-la-vuelta" title="Permanent link">&para;</a></h3>
+<p>Puedes terminar lo que te falte y seguir con las otras dos alturas. <strong>Lo que hagas en casa se defiende igual</strong> que lo que hagas en clase.</p>
+<table>
+<thead>
+<tr>
+<th>Qué</th>
+<th>Qué necesitas en ese equipo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>La ficha de fuentes, el README y <code>DECISIONES.md</code></td>
+<td>Un navegador: se pueden escribir en la web de GitHub</td>
+</tr>
+<tr>
+<td>Las tres piezas, el fichero propio, el panel y las pruebas</td>
+<td>Node y tu repositorio. Internet, solo para <code>npm ci</code></td>
+</tr>
+<tr>
+<td>Por delante, con tu API de la UD7</td>
+<td>Además, MySQL, con la base de datos del obrador</td>
+</tr>
+<tr>
+<td>Por delante, con el servicio del tiempo</td>
+<td>Además, internet</td>
+</tr>
+</tbody>
+</table>
+<p>Los servicios de pedidos y de partes vienen en tu repositorio y funcionan sin red y sin base de datos. Antes de empezar en otro equipo, <code>git pull</code>; al acabar, <code>git push</code>.</p>
+<p><strong>Si no tienes un equipo en casa,</strong> dilo en clase cuanto antes. El suelo no depende de tenerlo.</p>
+<h2 id="apartado-5-puesta-en-marcha">Apartado 5. Puesta en marcha<a class="headerlink" href="#apartado-5-puesta-en-marcha" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Acepta la tarea en el aula de código, con el enlace de Classroom, y clona tu repositorio.</li>
+<li>Instala lo que hace falta con <code>npm ci</code>.</li>
+<li>Copia el fichero de configuración de ejemplo como <code>.env</code>. Lleva los puertos y las direcciones de los dos servicios. No se sube nunca.</li>
+<li>Arranca, en dos terminales, el servicio de pedidos y el de partes. Se quedan ocupados.</li>
+<li>En un tercero, tu aplicación, con <code>npm start</code>.</li>
+</ol>
+<p>Las órdenes exactas de cada paso están en el README de tu repositorio.</p>
+<p><strong>Lo que ya viene hecho:</strong> los dos servicios, el fichero de municipios con su ficha, la tabla que dice el código oficial de cada pueblo, la función que trae todos los pedidos página a página, el Express montado con su tratamiento de errores, y la página de repaso, que pinta lo que contesta tu ruta.</p>
+<h2 id="apartado-6-las-tres-piezas">Apartado 6. Las tres piezas<a class="headerlink" href="#apartado-6-las-tres-piezas" title="Permanent link">&para;</a></h2>
+<p>Se pueden hacer y probar por separado.</p>
+<h3 id="pieza-1-la-poblacion-de-cada-pueblo-ra9e">Pieza 1. La población de cada pueblo (RA9.e)<a class="headerlink" href="#pieza-1-la-poblacion-de-cada-pueblo-ra9e" title="Permanent link">&para;</a></h3>
+<p>Una función a la que le das un pueblo y te dice sus habitantes, sacados del CSV, y su nombre tal como sale de él.</p>
+<table>
+<thead>
+<tr>
+<th>Qué hay que resolver</th>
+<th>Dónde está explicado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Leer el fichero con <code>csv-parse</code>: su separador y su cabecera</td>
+<td><a href="../ud8a-aplicaciones-web-hibridas/#32-un-csv-de-verdad-y-la-libreria-que-lo-lee">UD8, 3.2</a></td>
+</tr>
+<tr>
+<td>Que «Sádaba» se lea «Sádaba»</td>
+<td><a href="../ud8a-aplicaciones-web-hibridas/#33-la-codificacion-y-una-letra-invisible">UD8, 3.3</a></td>
+</tr>
+<tr>
+<td>Que los habitantes sean un número</td>
+<td><a href="../ud8a-aplicaciones-web-hibridas/#34-los-numeros-que-parecen-numeros">UD8, 3.4</a></td>
+</tr>
+<tr>
+<td>Encontrar el pueblo por su código, y no por su nombre</td>
+<td><a href="../ud8a-aplicaciones-web-hibridas/#42-casar-dos-fuentes-la-llave">UD8, 4.2</a></td>
+</tr>
+</tbody>
+</table>
+<p><strong>El error típico</strong> es copiar las opciones de lectura de la primera parte sin mirar este fichero. Es otro, y viene de otra manera. <strong>Cómo se comprueba:</strong> pide Sádaba, que tiene 1284 habitantes, y un pueblo que no exista, que da <code>null</code>.</p>
+<h3 id="pieza-2-los-partes-de-un-mes-ra9f">Pieza 2. Los partes de un mes (RA9.f)<a class="headerlink" href="#pieza-2-los-partes-de-un-mes-ra9f" title="Permanent link">&para;</a></h3>
+<p>Una función a la que le das un mes y te devuelve la lista de partes que contesta el otro servicio. Lee antes su contrato, que está en tu repositorio.</p>
+<table>
+<thead>
+<tr>
+<th>Qué hay que resolver</th>
+<th>Dónde está explicado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pedirlos, con el mes en la consulta. Vale <code>axios</code>, y vale <code>pedirJson()</code>, que ya viene en <code>fuentes/pedir.mjs</code>. Elige tú, y di por qué en <code>DECISIONES.md</code></td>
+<td><a href="../ud8a-aplicaciones-web-hibridas/#22-la-consulta-escrita-por-programa">UD8, 2.2</a> y <a href="../ud8a-aplicaciones-web-hibridas/#26-la-misma-peticion-con-una-libreria-axios">2.6</a></td>
+</tr>
+<tr>
+<td>Mirar lo que llega antes de usarlo</td>
+<td><a href="../ud8a-aplicaciones-web-hibridas/#23-el-codigo-de-estado-y-lo-que-hay-dentro">UD8, 2.3</a></td>
+</tr>
+<tr>
+<td>Que no te deje esperando</td>
+<td><a href="../ud8a-aplicaciones-web-hibridas/#24-cuando-tarda-y-cuando-no-es-json">UD8, 2.4</a></td>
+</tr>
+<tr>
+<td>Qué contestas tú cuando falla él</td>
+<td><a href="../ud8a-aplicaciones-web-hibridas/#27-que-contestas-tu-cuando-falla-el-otro">UD8, 2.7</a></td>
+</tr>
+</tbody>
+</table>
+<p><strong>El error típico</strong> es probar solo con el servicio sano. <strong>Cómo se comprueba:</strong> el servicio de partes tiene un mando para portarse mal. Ponlo a fallar, a contestar sin datos y a tardar, y mira qué contesta tu aplicación cada vez.</p>
+<h3 id="pieza-3-la-ruta-que-lo-junta-ra9c">Pieza 3. La ruta que lo junta (RA9.c)<a class="headerlink" href="#pieza-3-la-ruta-que-lo-junta-ra9c" title="Permanent link">&para;</a></h3>
+<p><code>GET /api/mes/:mes</code>: comprueba el mes, trae los pedidos, se queda con los de ese mes y le pone a cada uno lo que saben las otras dos fuentes.</p>
+<table>
+<thead>
+<tr>
+<th>Qué hay que resolver</th>
+<th>Dónde está explicado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Traer todos los pedidos, no solo la primera página</td>
+<td>Viene hecho. Por qué hace falta: <a href="../ud8a-aplicaciones-web-hibridas/#41-todas-las-salidas-pasar-las-paginas">UD8, 4.1</a></td>
+</tr>
+<tr>
+<td>Encontrar el parte de cada pedido</td>
+<td><a href="../ud8a-aplicaciones-web-hibridas/#42-casar-dos-fuentes-la-llave">UD8, 4.2</a></td>
+</tr>
+<tr>
+<td>Una ruta que junta varias fuentes</td>
+<td><a href="../ud8a-aplicaciones-web-hibridas/#44-tu-fichero-servidormjs">UD8, 4.4</a></td>
+</tr>
+</tbody>
+</table>
+<p><strong>El error típico</strong> es recorrer los partes en vez de los pedidos: salen solo los pedidos que tienen parte, y faltan casi todos. <strong>Cómo se comprueba:</strong> enero de 2027 tiene 18 pedidos, y 4 de ellos tienen parte.</p>
+<p><strong>Si vas mal de tiempo,</strong> haz primero la ruta solo con los pedidos del mes. Después añade los habitantes, y al final, los partes. Cada paso funciona sin el siguiente.</p>
+<h3 id="los-documentos-del-suelo">Los documentos del suelo<a class="headerlink" href="#los-documentos-del-suelo" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>La ficha de fuentes</strong>, media página: de cada fuente, de quién es, con qué condiciones se usa y qué trabajo te ahorra. El fichero de municipios obliga a citar a quien lo publica, y esa cita tiene que verse en la página.</li>
+<li><strong>El README:</strong> qué hace tu aplicación y cómo se arranca, con las órdenes. Tiene que servirle a quien no la conoce.</li>
+<li><strong><code>DECISIONES.md</code></strong>, con sus dos apartados: decisiones técnicas, donde dices qué librerías usas y por qué, y uso de inteligencia artificial.</li>
+</ul>
+<h2 id="apartado-7-la-altura-normal">Apartado 7. La altura normal<a class="headerlink" href="#apartado-7-la-altura-normal" title="Permanent link">&para;</a></h2>
+<p>Son tres cosas, y cada una se puede hacer sin las otras.</p>
+<ul>
+<li><strong>Tu propio fichero de datos (RA9.d).</strong> Un programa que lea las fuentes y escriba un fichero pequeño, con lo que tu aplicación necesita y nada más. Es lo que hiciste en <a href="../ud8a-aplicaciones-web-hibridas/#35-tu-fichero-construir-lugaresmjs">UD8, 3.5</a>. Si se lanza dos veces, da lo mismo, y tu aplicación lo usa.</li>
+<li><strong>El panel (RA9.g).</strong> Un resumen calculado con una librería de análisis de datos, con su gráfico y una frase que diga qué se ve en él. Por ejemplo, qué pueblos piden más <strong>para los habitantes que tienen</strong>.</li>
+<li><strong>Las pruebas (RA9.h).</strong> Al menos tres, tuyas, que se lancen con <code>npm test</code>. Una, con una fuente que falla.</li>
+</ul>
+<p>El panel y las pruebas tienen <a href="../ud8b-hoja-panel-y-pruebas/">una hoja propia</a>. Para el suelo no hace falta.</p>
+<h2 id="apartado-8-la-entrega">Apartado 8. La entrega<a class="headerlink" href="#apartado-8-la-entrega" title="Permanent link">&para;</a></h2>
+<p>Se entrega en tu repositorio, hasta el <strong>viernes 28 de mayo de 2027 a las 13:30</strong>. Cuenta lo que esté allí a esa hora.</p>
+<ul>
+<li>La aplicación, con sus tres piezas.</li>
+<li>La ficha de fuentes, el README y <code>DECISIONES.md</code>. <strong>Sin <code>DECISIONES.md</code>, la entrega no se admite.</strong></li>
+<li>Si has llegado, el fichero propio con el programa que lo hace, el panel y las pruebas.</li>
+</ul>
+<p>No subas <code>.env</code> ni <code>node_modules/</code>.</p>
+<p><strong>Se tiene que poder arrancar.</strong> Quien corrige clona tu repositorio en una carpeta limpia, hace <code>npm ci</code>, pone su <code>.env</code> y sigue tu README. Pruébalo así antes del último commit: clónalo en otra carpeta y arráncalo desde allí.</p>
+<h2 id="apartado-9-la-defensa">Apartado 9. La defensa<a class="headerlink" href="#apartado-9-la-defensa" title="Permanent link">&para;</a></h2>
+<p><strong>Es individual, el lunes 31 de mayo, en clase.</strong> En la 3.ª evaluación es tu prueba individual, y tiene nota propia. Con tu programa delante, sin internet y sin ayuda:</p>
+<ol>
+<li><strong>Harás un cambio en tu código.</strong> Todo el grupo a la vez, cada persona con una tarjeta distinta, en 20 minutos. Tiene tres piezas pequeñas: una en cómo procesas lo que recoges (RA9.c), otra en lo que sacas del fichero con la librería (RA9.e) y otra en lo que haces con el servicio de partes (RA9.f). Pide un resultado, no una línea concreta.</li>
+<li><strong>Lo explicarás.</strong> Diez minutos por persona: qué has cambiado, qué pasa cuando el servicio de partes falla, el camino de un dato desde su fuente hasta la página, para qué te sirve una de tus librerías y por qué esa, qué debes a una de tus fuentes, cómo compruebas que tu aplicación hace lo que dice, y un fallo que encontraste y cómo diste con él. Si has hecho el panel o tu fichero de datos, también se te pregunta por eso.</li>
+</ol>
+<p><strong>Cómo se prepara.</strong> Ponte tú los cambios: ordena de otra manera, saca otra columna del fichero, enseña otro dato del parte. Si puedes hacer uno de cada clase en 20 minutos y contar qué has tocado, llegas bien.</p>
+<p>Un proyecto que funciona y no sabes explicar ni cambiar no aprueba. Cómo se valora el proyecto y cómo se valora la defensa está en sus rúbricas, en Classroom.</p>
+<h2 id="apartado-10-la-ia-en-este-proyecto">Apartado 10. La IA en este proyecto<a class="headerlink" href="#apartado-10-la-ia-en-este-proyecto" title="Permanent link">&para;</a></h2>
+<p>Puedes usar un asistente con la regla de todo el módulo: <strong>el uso se declara en <code>DECISIONES.md</code></strong>, y lo que entregas lo sabes explicar.</p>
+<ul>
+<li><strong>Usos razonables:</strong> que te explique un mensaje de error, que te diga qué hace una opción de la librería o que te proponga casos para probar.</li>
+<li><strong>Lo que debes comprobar siempre:</strong> las opciones de lectura, contra este fichero; y lo que contesta tu ruta, contra el contrato. Un asistente no ha visto tus datos.</li>
+<li><strong>Lo que no debes darle:</strong> tu <code>.env</code>.</li>
+</ul>
+<p>En la defensa no se usa.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Volver al principio
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Apuntes DAW · <a href="https://github.com/codigoRonin">Código Ronin</a> · IES Río Arba
+    </div>
+  
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+    <a href="https://github.com/codigoRonin" target="_blank" rel="noopener" title="Código Ronin en GitHub" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "search.suggest", "content.code.copy"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado al portapapeles", "clipboard.copy": "Copiar al portapapeles", "search.result.more.one": "1 m\u00e1s en esta p\u00e1gina", "search.result.more.other": "# m\u00e1s en esta p\u00e1gina", "search.result.none": "No se encontraron documentos", "search.result.one": "1 documento encontrado", "search.result.other": "# documentos encontrados", "search.result.placeholder": "Teclee para comenzar b\u00fasqueda", "search.result.term.missing": "Falta", "select.version": "Seleccionar versi\u00f3n"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
