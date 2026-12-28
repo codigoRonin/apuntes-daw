@@ -216,7 +216,7 @@ Son tres cosas, y cada una se puede hacer sin las otras.
 - **El panel (RA9.g).** Un resumen calculado con una librería de análisis de datos, con su gráfico y una frase que diga qué se ve en él. Por ejemplo, qué pueblos piden más **para los habitantes que tienen**.
 - **Las pruebas (RA9.h).** Al menos tres, tuyas, que se lancen con `npm test`. Una, con una fuente que falla.
 
-El panel y las pruebas tienen una hoja propia, que se publica a la vuelta. Para el suelo no hace falta.
+El panel y las pruebas tienen [una hoja propia](ud8b-hoja-panel-y-pruebas.md). Para el suelo no hace falta.
 
 ## Apartado 8. La entrega
 
