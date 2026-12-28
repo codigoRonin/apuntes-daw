@@ -117,7 +117,7 @@ La primera línea de `pruebas.sql` será `USE biblioteca;` en cuanto la base exi
 |---|---|---|
 | `biblioteca` | La que construyes en la unidad | La crea y la rehace tu guion |
 | `pruebas_ud5` | Experimentos de un rato | Se puede borrar siempre |
-| `tiendadaw` | La de la UD4 | **Solo se mira.** El examen de la evaluación también pregunta consultas sobre ella y los resultados de la UD4 dependen de sus datos |
+| `tiendadaw` | La de la UD4 | **Solo se mira.** Los resultados de la UD4 dependen de sus datos. El examen de la evaluación también pregunta consultas, pero sobre otra base que se te dará ese día |
 
 ### Cómo se leen los resultados y los errores
 
