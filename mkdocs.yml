@@ -68,6 +68,7 @@ nav:
       - "UD6 · Acceso a datos desde el servidor (conexiones, capa de persistencia/ORM como herramienta)": desarrollo-web-en-entorno-servidor/ud6-acceso-datos.md
       - "UD7 · Servicios web REST: diseño, consumo, prueba y documentación de la API": desarrollo-web-en-entorno-servidor/ud7-servicios-web-rest.md
       - "UD8 · Aplicaciones web híbridas (primera parte)": desarrollo-web-en-entorno-servidor/ud8a-aplicaciones-web-hibridas.md
+      - "UD8 · Proyecto: el repaso del mes (segunda parte)": desarrollo-web-en-entorno-servidor/ud8b-proyecto-repaso-del-mes.md
       - "Cuaderno de prácticas": desarrollo-web-en-entorno-servidor/practicas-clase.md
   - Big Data e Inteligencia Artificial (AOP1089):
       - "Portada del módulo": big-data-e-inteligencia-artificial/index.md
@@ -77,6 +78,7 @@ nav:
       - "UD3 · Aprendizaje automático": big-data-e-inteligencia-artificial/ud3-aprendizaje-automatico.md
       - "UD4 · Plataformas de modelos de IA": big-data-e-inteligencia-artificial/ud4-plataformas-modelos-ia.md
       - "UD5 · Procesamiento de lenguaje natural y visión artificial": big-data-e-inteligencia-artificial/ud5-pln-vision-artificial.md
+      - "UD6 · Proyecto integrador": big-data-e-inteligencia-artificial/ud6-proyecto-integrador.md
       - "Cuaderno de prácticas": big-data-e-inteligencia-artificial/practicas-clase.md
  # - Proyecto Intermodular (0616):
  #     - "Portada del módulo": proyecto-intermodular/index.md
