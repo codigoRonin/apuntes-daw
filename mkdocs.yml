@@ -67,6 +67,7 @@ nav:
       - "UD5 · Separación presentación/lógica: frameworks MVC, POO y patrones de diseño": desarrollo-web-en-entorno-servidor/ud5-separacion-mvc-poo-patrones.md
       - "UD6 · Acceso a datos desde el servidor (conexiones, capa de persistencia/ORM como herramienta)": desarrollo-web-en-entorno-servidor/ud6-acceso-datos.md
       - "UD7 · Servicios web REST: diseño, consumo, prueba y documentación de la API": desarrollo-web-en-entorno-servidor/ud7-servicios-web-rest.md
+      - "UD8 · Aplicaciones web híbridas (primera parte)": desarrollo-web-en-entorno-servidor/ud8a-aplicaciones-web-hibridas.md
       - "Cuaderno de prácticas": desarrollo-web-en-entorno-servidor/practicas-clase.md
   - Big Data e Inteligencia Artificial (AOP1089):
       - "Portada del módulo": big-data-e-inteligencia-artificial/index.md

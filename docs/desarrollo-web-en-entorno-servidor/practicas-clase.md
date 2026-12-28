@@ -3740,3 +3740,284 @@ No se ha podido hablar con la API. ¿Está en marcha?
 
 !!! info "La CP7.6 llega el 19 de febrero"
     La última práctica de la unidad, **CP7.6 · La API de los huertos, de principio a fin**, junta todo lo anterior con una página y con la documentación. Se publica el viernes 19 de febrero, al cerrar la entrega de la actividad evaluativa. Te servirá para repasar antes del examen.
+
+## UD8 · Aplicaciones web híbridas (primera parte)
+
+Las prácticas de esta unidad siguen con el caso del cuaderno: la **Asociación de Huertos del Soto**, que ahora mira fuera de su base de datos. Pregunta por el viento y la lluvia, recibe ficheros de otros y los junta con sus parcelas. Todos los datos son de aula, inventados: también los ficheros y las cifras del tiempo. La CP8.1 cubre el apartado 2 de la unidad; la CP8.2, el 3; la CP8.3, el 4; y la CP8.4, los tres juntos.
+
+**Estas prácticas son voluntarias y para casa.** En las horas de clase de la unidad no caben. Elige según para qué las quieras:
+
+| Práctica | Para repasar al volver de la formación en empresa | Si vas por delante | Qué necesita en marcha |
+|---|---|---|---|
+| CP8.1 | **Sí, la primera** | | El servicio de pruebas |
+| CP8.2 | **Sí** | | Nada |
+| CP8.3 | **Sí, si tienes MySQL a mano** | Sí | El servicio de pruebas, la API de los huertos y MySQL |
+| CP8.4 | | **Sí** | Lo mismo que la CP8.3 |
+
+Cinco cosas valen para todas:
+
+- **Antes de la primera práctica se monta la carpeta** `cuaderno/ud8/`, una sola vez. El `README.md` de los ficheros de partida lo explica en tres pasos, con una sola instalación y un solo `.env`.
+- **Las órdenes se escriben desde la carpeta de cada práctica** y nombran el `.env` de arriba: `node --env-file=../.env viento.mjs`.
+- **Todo se hace contra el servicio de pruebas**, en el puerto 3004. Ninguna práctica necesita internet, y no hay que lanzar estos guiones contra el servicio real. Antes de cada una, déjalo en `modo=normal`.
+- **Los puertos.** La API de los huertos es la de la UD7, en el 3002, con `huerto.sql` recién cargado. Si no tienes la tuya, vale la que traen los ficheros de partida de la CP7.5. La aplicación de la CP8.3 escucha en el 3005.
+- **Las salidas esperadas son las de la práctica resuelta**, salvo donde dice «de partida».
+
+### CP8.1 · Los días de viento
+
+**Nivel** básico · **Tiempo orientativo** 40 min (25 + 15 de la tarea desde cero).
+
+**Qué refuerza.** El apartado 2 de la [UD8](ud8a-aplicaciones-web-hibridas.md): la consulta con `URLSearchParams`, el código de estado, mirar lo que llega, el tiempo de espera y `axios`.
+
+**Ficheros de partida.** `cp8-1/viento.mjs`, en el repositorio de recursos (enlace en Classroom).
+
+**Enunciado.** Cuando el viento pasa de 35 km/h, alguien tiene que ir al huerto a recoger la malla. La asociación quiere saber cuántos días tocó en noviembre. El guion contesta sin protestar: ninguno. Quienes fueron a recogerla no están de acuerdo.
+
+**Tareas.**
+
+- **(a) Caza el error.** Lanza el guion de partida con las fechas de las salidas esperadas. No hay ningún error a la vista. Imprime `respuesta.status` y `cuerpo` antes de usarlos: ¿qué ha contestado el servicio? Di qué línea del guion lo ha tapado, y cómo. Busca el nombre bueno de la variable en la ficha del apartado 2 o en `servicio-de-pruebas.mjs`, y corrígelo.
+- **(b) Que no vuelva a callarse.** Con un código que no sea de la familia del 200, el guion escribe el código y el motivo, y termina con `process.exit(1)`. Compruébalo con una fecha que no existe.
+- **(c) Lo demás que puede fallar.** Añade un tiempo de espera, y una frase distinta para cada caso: el servicio tarda (`modo=lento`), contesta una página (`modo=html`), contesta sin cifras (`modo=nulos`) o está parado. En ninguno puede decir que hubo cero días.
+- **(d) Desde cero.** Fichero vacío. Haz `calma.mjs`, con `axios`: recibe una fecha y dice cuál es el primer día tranquilo de los siete que empiezan en ella. Tranquilo es menos de 20 km/h y nada de lluvia. Pide los siete días en una sola petición. Si no hay ninguno, lo dice.
+
+**Cómo trabajar.** Desconfía de un cero. Antes de creértelo, mira si alguien ha contado algo. Salidas esperadas — el guion de partida:
+
+```
+$ node --env-file=../.env viento.mjs 2026-11-02 2026-11-15
+Del 2026-11-02 al 2026-11-15: 0 días de recoger la malla
+```
+
+La práctica resuelta:
+
+```
+$ node --env-file=../.env viento.mjs 2026-11-02 2026-11-15
+Del 2026-11-02 al 2026-11-15: 3 días de recoger la malla
+  2026-11-02
+  2026-11-07
+  2026-11-09
+```
+
+```
+$ node --env-file=../.env viento.mjs 2026-11-02 2026-11-31
+El servicio del tiempo ha rechazado la petición (400): start_date y end_date tienen que ser fechas AAAA-MM-DD
+$ curl -s -o /dev/null 'http://127.0.0.1:3004/_mando?modo=lento'
+$ node --env-file=../.env viento.mjs 2026-11-02 2026-11-15
+El servicio del tiempo tarda demasiado: prueba más tarde
+$ curl -s -o /dev/null 'http://127.0.0.1:3004/_mando?modo=html'
+$ node --env-file=../.env viento.mjs 2026-11-02 2026-11-15
+El servicio del tiempo ha contestado algo que no son datos
+$ curl -s -o /dev/null 'http://127.0.0.1:3004/_mando?modo=nulos'
+$ node --env-file=../.env viento.mjs 2026-11-02 2026-11-15
+El servicio del tiempo no trae el viento de esos días
+$ curl -s -o /dev/null 'http://127.0.0.1:3004/_mando?modo=normal'
+```
+
+```
+$ node --env-file=../.env calma.mjs 2026-11-02
+Ningún día tranquilo entre el 2026-11-02 y el 2026-11-08
+$ node --env-file=../.env calma.mjs 2026-11-09
+El 2026-11-14, con 17.3 km/h y sin lluvia
+```
+
+### CP8.2 · El catálogo que venía de fuera
+
+**Nivel** intermedio · **Tiempo orientativo** 45 min (25 + 20 de la tarea desde cero).
+
+**Qué refuerza.** El apartado 3 de la [UD8](ud8a-aplicaciones-web-hibridas.md): la codificación, el separador y las comillas, los números escritos a la española, los códigos y el repositorio propio.
+
+**Ficheros de partida.** `cp8-2/pedido.mjs`, `cp8-2/datos/catalogo.csv` y `cp8-2/datos/pedido.json`. El catálogo es **inventado**, y trae a propósito tres cosas que el fichero de municipios no traía: puntos de millares, un separador dentro de unas comillas y códigos que empiezan por cero.
+
+**Enunciado.** La asociación compra las semillas entre todos. La casa de semillas manda su catálogo en un CSV, y el guion calcula cuántos sobres hacen falta. Según él, hay que pedir más de doce mil euros en semillas para ocho parcelas.
+
+**Tareas.**
+
+- **(a) Caza el error.** Lanza el guion de partida. ¿Cuántos sobres de tomate pide, y cuántos harían falta de verdad? Calcula a mano cuántas semillas cree que trae cada sobre. Di por qué no ha saltado ningún error, y por qué la acelga sí sale bien.
+- **(b) Y otro, que se ve.** Una de las variedades sale con una letra rota. Arréglala donde toca, que no es en el `console.log()`.
+- **(c) Un `aNumero()` que no se calle.** Escríbelo en `numeros.mjs`: entiende `1.200`, `3,10` y `1.234,5`, y se para con un error si le llega `1,2.3`, `12.34` o un texto vacío. Prueba los seis. Después, que `pedido.mjs` lo use y que diga una frase que se entienda si una referencia del pedido no está en el catálogo.
+- **(d) Desde cero.** Fichero vacío. Haz `construir-catalogo.mjs`, que escriba `datos/semillas.json` solo con lo que usa la asociación: referencia, nombre (especie y variedad), semillas por sobre y precio en céntimos, ordenado por referencia. Dos pasadas tienen que escribir lo mismo. ¿Qué habría pasado con la `00418` si hubieras convertido la referencia en número?
+
+**Cómo trabajar.** Antes de tocar el código, abre el CSV en VS Code y léelo con los ojos. Salidas esperadas — el guion de partida:
+
+```
+$ node pedido.mjs
+00418  Tomate, Pera; para conserva: 2000 sobres, 6200.00 €
+00502  Borraja, Flor blanca: 2000 sobres, 3900.00 €
+00503  Acelga, Penca ancha, tard�a: 3 sobres, 5.40 €
+01020  Cebolla, De Fuentes: 1000 sobres, 2200.00 €
+Total: 12305.40 €
+```
+
+La práctica resuelta:
+
+```
+$ node pedido.mjs
+00418  Tomate, Pera; para conserva: 2 sobres, 6.20 €
+00502  Borraja, Flor blanca: 2 sobres, 3.90 €
+00503  Acelga, Penca ancha, tardía: 3 sobres, 5.40 €
+01020  Cebolla, De Fuentes: 1 sobres, 2.20 €
+Total: 17.70 €
+```
+
+```
+$ node -e "import('./numeros.mjs').then((m) => console.log(m.aNumero('1.200'))).catch((e) => console.log(e.message))"
+1200
+$ node -e "import('./numeros.mjs').then((m) => console.log(m.aNumero('3,10'))).catch((e) => console.log(e.message))"
+3.1
+$ node -e "import('./numeros.mjs').then((m) => console.log(m.aNumero('1.234,5'))).catch((e) => console.log(e.message))"
+1234.5
+$ node -e "import('./numeros.mjs').then((m) => console.log(m.aNumero('1,2.3'))).catch((e) => console.log(e.message))"
+«1,2.3» no es un número escrito a la española
+$ node -e "import('./numeros.mjs').then((m) => console.log(m.aNumero('12.34'))).catch((e) => console.log(e.message))"
+«12.34» no es un número escrito a la española
+$ node -e "import('./numeros.mjs').then((m) => console.log(m.aNumero(''))).catch((e) => console.log(e.message))"
+«» no es un número escrito a la española
+```
+
+```
+$ node construir-catalogo.mjs
+8 semillas en datos/semillas.json
+$ cksum datos/semillas.json
+3665484746 944 datos/semillas.json
+$ node construir-catalogo.mjs
+8 semillas en datos/semillas.json
+$ cksum datos/semillas.json
+3665484746 944 datos/semillas.json
+$ head -n 13 datos/semillas.json
+[
+  {
+    "referencia": "00417",
+    "nombre": "Tomate, Rosa del país",
+    "semillas": 150,
+    "centimos": 235
+  },
+  {
+    "referencia": "00418",
+    "nombre": "Tomate, Pera; para conserva",
+    "semillas": 1200,
+    "centimos": 310
+  },
+```
+
+### CP8.3 · ¿Riego o no riego?
+
+**Nivel** intermedio · **Tiempo orientativo** 50 min (35 + 15 de la tarea desde cero).
+
+**Qué refuerza.** El apartado 4 de la [UD8](ud8a-aplicaciones-web-hibridas.md): juntar fuentes por su llave, `Promise.allSettled()`, contestar con lo que se tiene y no pedir dos veces lo mismo.
+
+**Ficheros de partida.** `cp8-3/servidor.mjs`, `cp8-3/fuentes/lluvia.mjs` y `cp8-3/datos/ultimo-riego.json`, que dice cuándo se regó cada parcela por última vez.
+
+**Enunciado.** Una parcela con goteo aguanta sin riego si han caído 10 milímetros desde la última vez; una a manta, 20. La aplicación pregunta las parcelas a la API de los huertos y la lluvia al servicio del tiempo. El 26 de noviembre funcionaba. Para el 18, contesta un `502`, y la asociación entera se queda sin saber si riega.
+
+**Tareas.**
+
+- **(a) Caza el error.** Pide `/api/riego` para los dos días de las salidas esperadas. Los tres programas están en marcha y el servicio de pruebas, en `modo=normal`. ¿Qué parcela estropea la respuesta, y qué tiene de raro su fecha? Di qué línea hace que una se lleve por delante a las otras siete.
+- **(b) Contestar con lo que hay.** Cámbialo para que la respuesta traiga siempre las ocho. La que no se puede decidir lleva `lluvia_mm` y `regar` a `null` y un `motivo`. Añade los recuentos `decididas` y `sin_decidir`. No arregles la fecha del fichero: mañana habrá otra mal. Y si `dia` no es una fecha, un `400`.
+- **(c) Ocho parcelas, ¿cuántas peticiones?** Pon a cero `/_contador`, pide el riego y mira cuántas han llegado al servicio. ¿Cuántas eran distintas? Haz que `lluviaEntre()` no pida dos veces lo mismo, **ni siquiera cuando las ocho preguntan a la vez**. Pista: si guardas la respuesta, llegas tarde; guarda la promesa. Y un fallo no se puede quedar guardado.
+- **(d) Desde cero.** La ruta `GET /api/riego/:ref`, para una sola parcela. Aquí no hay medias respuestas. Decide qué contesta si la parcela no existe, si el día no es una fecha y si falla el servicio del tiempo.
+
+**Cómo trabajar.** Reinicia la aplicación antes de contar peticiones. Salidas esperadas — la práctica de partida:
+
+```
+$ curl -s 'http://127.0.0.1:3005/api/riego?dia=2026-11-26'
+{"dia":"2026-11-26","total":8,"datos":[{"ref":"H01","riego":"goteo","desde":"2026-11-09","lluvia_mm":77.2,"regar":false},{"ref":"H02","riego":"manta","desde":"2026-11-15","lluvia_mm":47.7,"regar":false},{"ref":"H03","riego":"goteo","desde":"2026-11-12","lluvia_mm":66.8,"regar":false},{"ref":"H04","riego":"manta","desde":"2026-11-12","lluvia_mm":66.8,"regar":false},{"ref":"H05","riego":"goteo","desde":"2026-11-15","lluvia_mm":47.7,"regar":false},{"ref":"H06","riego":"goteo","desde":"2026-11-12","lluvia_mm":66.8,"regar":false},{"ref":"H07","riego":"manta","desde":"2026-11-25","lluvia_mm":15.7,"regar":true},{"ref":"H08","riego":"goteo","desde":"2026-11-09","lluvia_mm":77.2,"regar":false}]}
+$ curl -i -s 'http://127.0.0.1:3005/api/riego?dia=2026-11-18'
+HTTP/1.1 502 Bad Gateway
+Content-Type: application/json; charset=utf-8
+
+{"error":"El servicio del tiempo ha contestado un error"}
+```
+
+```
+$ curl -s -o /dev/null 'http://127.0.0.1:3005/api/riego?dia=2026-11-26'
+$ curl -s http://127.0.0.1:3004/_contador
+{"recibidas":8}
+```
+
+La práctica resuelta:
+
+```
+$ curl -s 'http://127.0.0.1:3005/api/riego?dia=2026-11-18'
+{"dia":"2026-11-18","total":8,"decididas":7,"sin_decidir":1,"datos":[{"ref":"H01","riego":"goteo","desde":"2026-11-09","lluvia_mm":29.5,"regar":false},{"ref":"H02","riego":"manta","desde":"2026-11-15","lluvia_mm":0,"regar":true},{"ref":"H03","riego":"goteo","desde":"2026-11-12","lluvia_mm":19.1,"regar":false},{"ref":"H04","riego":"manta","desde":"2026-11-12","lluvia_mm":19.1,"regar":true},{"ref":"H05","riego":"goteo","desde":"2026-11-15","lluvia_mm":0,"regar":true},{"ref":"H06","riego":"goteo","desde":"2026-11-12","lluvia_mm":19.1,"regar":false},{"ref":"H07","riego":"manta","desde":"2026-11-25","lluvia_mm":null,"regar":null,"motivo":"El servicio del tiempo ha contestado un error"},{"ref":"H08","riego":"goteo","desde":"2026-11-09","lluvia_mm":29.5,"regar":false}]}
+```
+
+```
+$ curl -s -o /dev/null 'http://127.0.0.1:3005/api/riego?dia=2026-11-18'
+$ curl -s http://127.0.0.1:3004/_contador
+{"recibidas":4}
+$ curl -s -o /dev/null 'http://127.0.0.1:3005/api/riego?dia=2026-11-18'
+$ curl -s http://127.0.0.1:3004/_contador
+{"recibidas":5}
+```
+
+```
+$ curl -s -w '\ncódigo %{http_code}\n' 'http://127.0.0.1:3005/api/riego/H04?dia=2026-11-18'
+{"dia":"2026-11-18","ref":"H04","riego":"manta","desde":"2026-11-12","lluvia_mm":19.1,"regar":true}
+código 200
+$ curl -s -w '\ncódigo %{http_code}\n' 'http://127.0.0.1:3005/api/riego/H07?dia=2026-11-18'
+{"error":"El servicio del tiempo ha contestado un error"}
+código 502
+$ curl -s -w '\ncódigo %{http_code}\n' 'http://127.0.0.1:3005/api/riego/H99?dia=2026-11-18'
+{"error":"Esa parcela no existe"}
+código 404
+$ curl -s -w '\ncódigo %{http_code}\n' 'http://127.0.0.1:3005/api/riego/H04?dia=ayer'
+{"error":"dia tiene que ser una fecha AAAA-MM-DD"}
+código 400
+```
+
+### CP8.4 · Las cartas del agua
+
+**Nivel** avanzado · **Tiempo orientativo** 70 min. Toda la práctica es desde cero.
+
+**Qué refuerza.** Los apartados 2, 3 y 4 de la [UD8](ud8a-aplicaciones-web-hibridas.md), en un programa que no es una web: un guion que lee tres fuentes y escribe ficheros.
+
+**Ficheros de partida.** `cp8-4/datos/tarifas.csv`, inventado, y `cp8-4/datos/zonas.json`, que dice qué código tiene cada zona. No hay programa de partida.
+
+**Enunciado.** Cada mes, la asociación reparte lo que cuesta el agua. El tesorero escribe a mano una carta por parcela adjudicada. Quiere un guion, `cartas.mjs`, que reciba un mes y las deje escritas en `cartas/2026-11/H01.txt`, y así con todas.
+
+Las cuentas son estas. Se paga la cuota fija de la zona, más la superficie de la parcela por el precio del metro. Si en el mes han caído 150 milímetros o más, la parte por metros baja un 20 %; la cuota fija, no. Todo se redondea al céntimo.
+
+**Tareas.**
+
+- **(a) Las tarifas.** Léelas de `tarifas.csv`. Los nombres de zona no están escritos como en la API: cásalas por código. Mira el fichero entero antes de elegir cómo lo partes.
+- **(b) La lluvia.** La del mes completo, en una sola petición. Cuidado con el último día: no todos los meses tienen treinta. Comprueba que han llegado todos.
+- **(c) Las cartas.** Una por parcela con hortelano, con la forma de las salidas esperadas. Trabaja en céntimos, y pásalos a euros solo al escribir.
+- **(d) O todas, o ninguna.** En la CP8.3 se contestaba con lo que hubiera. Aquí hay dinero: si falta una fuente, o una parcela no tiene tarifa, el guion no escribe **ninguna** carta, dice por qué y termina con error. Demuéstralo con el servicio del tiempo en `modo=500`, con la API de los huertos parada y con un mes mal escrito. Escribe en dos líneas por qué una aplicación contesta a medias y la otra no.
+- **(e) Se puede repetir.** Lanza el mismo mes dos veces y compara las huellas de las cartas con `cksum`.
+
+**Cómo trabajar.** Primero reúne todo y calcula; escribe al final. Haz a mano la cuenta de una carta antes de creerte las demás. Salidas esperadas:
+
+```
+$ node --env-file=../.env cartas.mjs 2026-11
+5 cartas en cartas/2026-11/ · en total, 69,52 €
+$ cat cartas/2026-11/H03.txt
+Ramón Ezquerra, parcela H03 (Eras, 80 m²)
+Agua de 2026-11. Lluvia del mes: 156,3 mm
+
+Cuota fija         6,50 €
+Por metros         9,00 €
+Rebaja por lluvia  1,80 €
+A pagar            13,70 €
+```
+
+```
+$ node --env-file=../.env cartas.mjs 2026-09
+5 cartas en cartas/2026-09/ · en total, 78,40 €
+$ cat cartas/2026-09/H03.txt
+Ramón Ezquerra, parcela H03 (Eras, 80 m²)
+Agua de 2026-09. Lluvia del mes: 56,5 mm
+
+Cuota fija         6,50 €
+Por metros         9,00 €
+Rebaja por lluvia  0,00 €
+A pagar            15,50 €
+```
+
+```
+$ curl -s -o /dev/null 'http://127.0.0.1:3004/_mando?modo=500'
+$ node --env-file=../.env cartas.mjs 2026-11
+No se ha escrito ninguna carta: el servicio del tiempo ha contestado 500
+$ curl -s -o /dev/null 'http://127.0.0.1:3004/_mando?modo=normal'
+$ node --env-file=../.env cartas.mjs 2026-13
+No se ha escrito ninguna carta: falta el mes, con la forma AAAA-MM
+$ ls cartas
+ls: cannot access 'cartas': No such file or directory
+```
